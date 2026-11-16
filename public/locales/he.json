@@ -2098,5 +2098,10 @@
   "That question is too long.": "השאלה ארוכה מדי.",
   "Patient not found.": "המטופל לא נמצא.",
   "Less than a minute recorded": "הוקלטה פחות מדקה",
-  "Recording stopped early · less than a minute saved": "ההקלטה נעצרה מוקדם · נשמרה פחות מדקה"
+  "Recording stopped early · less than a minute saved": "ההקלטה נעצרה מוקדם · נשמרה פחות מדקה",
+  "messages failed to send": "הודעות לא נשלחו",
+  "Send them again with the same or a different template. Only the failed recipients are selected.": "אפשר לשלוח אותן שוב עם אותה תבנית או עם תבנית אחרת. רק הנמענים שהשליחה אליהם נכשלה יסומנו.",
+  "Resend to failed": "שליחה חוזרת לנכשלים",
+  "Resending to": "שליחה חוזרת אל",
+  "failed recipients": "נמענים שהשליחה אליהם נכשלה"
 }

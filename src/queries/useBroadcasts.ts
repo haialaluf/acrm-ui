@@ -80,16 +80,53 @@ export function useBroadcastBatchMessages(
       createdAt,
       scheduledDate,
     ),
-    queryFn: async () =>
-      await supabase
-        .rpc("broadcast_batch_messages", {
-          p_organization_id: orgId!,
-          p_created_at: createdAt!,
-          p_scheduled_date: scheduledDate!,
-        })
-        .throwOnError(),
+    queryFn: async () => {
+      // PostgREST caps each response at 1000 rows, so a large batch is read in
+      // pages. message_id breaks timestamp ties: a broadcast's immediate rows
+      // are inserted in one transaction and share the same timestamp, which
+      // would make offset paging skip or repeat rows.
+      const rows: BroadcastBatchMessageRow[] = [];
+      for (let from = 0; ; from += MESSAGES_PAGE_SIZE) {
+        const { data } = await supabase
+          .rpc("broadcast_batch_messages", {
+            p_organization_id: orgId!,
+            p_created_at: createdAt!,
+            p_scheduled_date: scheduledDate!,
+          })
+          .order("timestamp")
+          .order("message_id")
+          .range(from, from + MESSAGES_PAGE_SIZE - 1)
+          .throwOnError();
+        rows.push(...(data ?? []));
+        if ((data?.length ?? 0) < MESSAGES_PAGE_SIZE) return rows;
+      }
+    },
     enabled: !!userId && !!orgId && !!createdAt && !!scheduledDate,
     refetchInterval: live ? LIVE_REFRESH_MS : false,
+  });
+}
+
+type BroadcastBatchMessageRow =
+  Database["public"]["Functions"]["broadcast_batch_messages"]["Returns"][number];
+
+const MESSAGES_PAGE_SIZE = 1000;
+
+export function useBroadcastMessageContents(messageIds: string[]) {
+  const orgId = useBoundStore((state) => state.ui.activeOrgId);
+
+  return useQuery({
+    queryKey: [
+      ...queryKeys.broadcasts.batches(orgId),
+      "message_contents",
+      messageIds,
+    ],
+    queryFn: async () =>
+      await supabase
+        .from("messages")
+        .select("id, content")
+        .in("id", messageIds)
+        .throwOnError(),
+    enabled: !!orgId && messageIds.length > 0,
     select: (data) => data.data ?? [],
   });
 }

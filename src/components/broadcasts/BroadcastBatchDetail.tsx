@@ -1,8 +1,9 @@
 import { useState } from "react";
-import { LoaderCircle, Pause, Play } from "lucide-react";
+import { LoaderCircle, Pause, Play, RotateCcw } from "lucide-react";
 import { useNavigate } from "@tanstack/react-router";
 import Button from "@/components/Button";
 import ConfirmModal from "@/components/ConfirmModal";
+import HideIfNotPermitted from "@/components/HideIfNotPermitted";
 import SectionHeader from "@/components/SectionHeader";
 import StatTile from "@/components/StatTile";
 import StatusBadge from "@/components/StatusBadge";
@@ -16,6 +17,7 @@ import {
   useResumeBroadcastBatch,
 } from "@/queries/useBroadcasts";
 import { failureReason } from "@/utils/failureReason";
+import { encodeBatchKey } from "./batchKey";
 import { batchStatus, batchStatusLabel, batchStatusTone } from "./batchStatus";
 import {
   formatBatchDayLong,
@@ -90,6 +92,7 @@ export default function BroadcastBatchDetail({
     cancelled_count: batch.cancelled_count ?? 0,
   });
   const canCancel = (batch.pending_count ?? 0) > 0;
+  const failedCount = batch.failed_count ?? 0;
   const paused = status === "paused";
   const pausedCount = batch.paused_count ?? 0;
   const schedule = {
@@ -111,6 +114,14 @@ export default function BroadcastBatchDetail({
       { createdAt, scheduledDate },
       { onSuccess: () => setConfirming(false) },
     );
+  }
+
+  function resendToFailed() {
+    void navigate({
+      to: "/conversations/bulk-send",
+      search: { resendBatch: encodeBatchKey(createdAt, scheduledDate) },
+      hash: (prevHash: string | undefined) => prevHash!,
+    });
   }
 
   function openContact(contactId: string | null) {
@@ -272,6 +283,33 @@ export default function BroadcastBatchDetail({
               {t("Resume")}
             </Button>
           </div>
+        )}
+
+        {failedCount > 0 && (
+          <HideIfNotPermitted surface="broadcasts.create">
+            <div className="flex items-center gap-[14px] rounded-xl border border-destructive/30 bg-card px-[16px] py-[14px]">
+              <div className="flex items-center justify-center shrink-0 w-[36px] h-[36px] rounded-full bg-destructive/10">
+                <RotateCcw className="w-[16px] h-[16px] text-destructive" />
+              </div>
+              <div className="min-w-0 grow">
+                <div className="text-[14px] font-semibold">
+                  {failedCount} {t("messages failed to send")}
+                </div>
+                <div className="text-[13px] text-muted-foreground leading-snug">
+                  {t(
+                    "Send them again with the same or a different template. Only the failed recipients are selected.",
+                  )}
+                </div>
+              </div>
+              <Button
+                className="primary shrink-0 flex items-center gap-[6px] rounded-full px-4 py-2 text-[14px]"
+                onClick={resendToFailed}
+              >
+                <RotateCcw className="w-[14px] h-[14px]" />
+                {t("Resend to failed")}
+              </Button>
+            </div>
+          </HideIfNotPermitted>
         )}
 
         <div className="grid grid-cols-3 gap-[8px]">

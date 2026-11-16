@@ -52,6 +52,20 @@ import {
 import { bookingButtonIndex } from "@/components/templateButtons";
 import { useCalendars } from "@/queries/useCalendars";
 import {
+  useBroadcastBatches,
+  useBroadcastBatchMessages,
+  useBroadcastMessageContents,
+} from "@/queries/useBroadcasts";
+import {
+  inferWhatsAppVars,
+  type SentSample,
+  sentEmailOverrides,
+  sentHeaderMedia,
+  sentTemplateData,
+} from "@/components/bulkSend/resendPrefill";
+import { decodeBatchKey } from "@/components/broadcasts/batchKey";
+import { messageMatchesStatus } from "@/components/broadcasts/messageStatus";
+import {
   DEFAULT_BOOKING_DURATION,
   useMintBookingLinks,
 } from "@/queries/useBookingLinks";
@@ -105,6 +119,8 @@ type BulkSendSearch = {
   /** Pre-fill the chosen template; combined with `contactId` it jumps the
    *  wizard straight to the Variables step. */
   templateId?: string;
+  /** Batch key of a broadcast batch whose failed recipients start selected. */
+  resendBatch?: string;
 };
 
 export const Route = createFileRoute("/_auth/conversations/bulk-send")({
@@ -116,6 +132,8 @@ export const Route = createFileRoute("/_auth/conversations/bulk-send")({
   validateSearch: (raw: Record<string, unknown>): BulkSendSearch => ({
     contactId: typeof raw.contactId === "string" ? raw.contactId : undefined,
     templateId: typeof raw.templateId === "string" ? raw.templateId : undefined,
+    resendBatch:
+      typeof raw.resendBatch === "string" ? raw.resendBatch : undefined,
   }),
 });
 
@@ -125,8 +143,41 @@ export const Route = createFileRoute("/_auth/conversations/bulk-send")({
 function BulkSendWizard() {
   const { translate: t } = useTranslation();
   const navigate = useNavigate();
-  const { contactId: prefillContactId, templateId: prefillTemplateId } =
-    useSearch({ from: "/_auth/conversations/bulk-send" });
+  const {
+    contactId: prefillContactId,
+    templateId: prefillTemplateId,
+    resendBatch,
+  } = useSearch({ from: "/_auth/conversations/bulk-send" });
+  const resendKey = useMemo(
+    () => (resendBatch ? decodeBatchKey(resendBatch) : null),
+    [resendBatch],
+  );
+  const { data: resendBatches } = useBroadcastBatches();
+  const resendSource = resendKey
+    ? resendBatches?.find(
+        (b) =>
+          b.created_at === resendKey.createdAt &&
+          b.scheduled_date === resendKey.scheduledDate,
+      )
+    : undefined;
+  const { data: resendMessages } = useBroadcastBatchMessages(
+    resendKey?.createdAt ?? null,
+    resendKey?.scheduledDate ?? null,
+  );
+  const failedMessages = useMemo(
+    () =>
+      (resendMessages ?? []).filter((m) =>
+        messageMatchesStatus(m.status, "failed"),
+      ),
+    [resendMessages],
+  );
+  // A sample is enough to tell a contact-field variable from static text.
+  const sampleIds = useMemo(
+    () => failedMessages.slice(0, 25).map((m) => m.message_id),
+    [failedMessages],
+  );
+  const { data: sampleContents, isFetched: samplesFetched } =
+    useBroadcastMessageContents(sampleIds);
   const activeOrgId = useBoundStore((s) => s.ui.activeOrgId);
   const { data: agent } = useCurrentAgent();
   const agentId = agent?.id;
@@ -299,6 +350,90 @@ function BulkSendWizard() {
     setVars(initVars(headN, bodyN));
     setStage("variables");
   }, [prefillContactId, prefillTemplateId, contacts, approved]);
+
+  // Opt-outs and unreachable addresses are left out, the same rows
+  // RecipientsStep refuses to select. When the original template can no longer
+  // be sent, the wizard stays on the template step with the selection made.
+  const appliedResendRef = useRef(false);
+  const [resendCount, setResendCount] = useState(0);
+  useEffect(() => {
+    if (
+      appliedResendRef.current ||
+      !resendSource ||
+      !resendMessages ||
+      !contacts?.length ||
+      (sampleIds.length > 0 && !samplesFetched)
+    ) {
+      return;
+    }
+    const resendChannel: Channel =
+      resendSource.service === "email" ? "email" : "whatsapp";
+    if (!available.includes(resendChannel)) return;
+    if (resendChannel === "whatsapp" ? loadingTemplates : loadingEmailTemplates)
+      return;
+    appliedResendRef.current = true;
+
+    const failedAddresses = new Set(
+      failedMessages.map((m) => m.contact_address),
+    );
+    const selectable = expandRecipients(contacts, resendChannel)
+      .filter(
+        (r) =>
+          failedAddresses.has(r.address) &&
+          r.contact.status !== "removed" &&
+          r.status !== "inactive",
+      )
+      .map((r) => r.address);
+    setChannel(resendChannel);
+    setSelectedIds(new Set(selectable));
+    setResendCount(selectable.length);
+
+    const contactById = new Map(contacts.map((c) => [c.id, c]));
+    const messageById = new Map(failedMessages.map((m) => [m.message_id, m]));
+    const samples: SentSample[] = (sampleContents ?? []).flatMap((row) => {
+      const data = sentTemplateData(row.content);
+      const contactId = messageById.get(row.id)?.contact_id;
+      const contact = contactId ? contactById.get(contactId) : undefined;
+      return data && contact ? [{ data, contact }] : [];
+    });
+    const sent = samples[0]?.data;
+    if (!sent || !selectable.length) return;
+
+    if (resendChannel === "email") {
+      const tpl = sendableEmailTemplates.find(
+        (e) => e.id === sent.email_template_id,
+      );
+      if (!tpl) return;
+      setEmailTemplateId(tpl.id);
+      setEmailVars(sentEmailOverrides(sent));
+      setStage("review");
+      return;
+    }
+
+    const tpl =
+      approved.find(
+        (a) => a.name === sent.name && a.language === sent.language?.code,
+      ) ?? approved.find((a) => a.name === sent.name);
+    if (!tpl) return;
+    setTemplate(tpl);
+    setVars(inferWhatsAppVars(tpl, samples));
+    const media = sentHeaderMedia(sent);
+    pickHeaderMedia(media?.url ?? "", media?.name ?? "");
+    setStage("review");
+  }, [
+    resendSource,
+    resendMessages,
+    failedMessages,
+    sampleIds,
+    samplesFetched,
+    sampleContents,
+    contacts,
+    available,
+    approved,
+    loadingTemplates,
+    sendableEmailTemplates,
+    loadingEmailTemplates,
+  ]);
 
   /* Resolved recipients - one per selected ADDRESS on the chosen channel.
    *
@@ -580,6 +715,7 @@ function BulkSendWizard() {
   function reset() {
     setStage("template");
     setSelectedIds(new Set());
+    setResendCount(0);
     setTemplate(null);
     setVars({});
     setEmailTemplateId(null);
@@ -607,7 +743,9 @@ function BulkSendWizard() {
       case "template":
         return {
           title: t("Choose a template"),
-          subtitle: t("This decides who you can send to"),
+          subtitle: resendCount
+            ? `${t("Resending to")} ${resendCount} ${t("failed recipients")}`
+            : t("This decides who you can send to"),
           step,
           showProgress: true,
         };
@@ -664,6 +802,7 @@ function BulkSendWizard() {
           channel={channel}
           onChannel={(next) => {
             setChannel(next);
+            setResendCount(0);
             // Switching channel invalidates any selection made for the other
             // one: reachability differs, so keeping it would silently drop
             // whoever is unreachable on the new channel at send time.
