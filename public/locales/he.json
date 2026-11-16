@@ -1774,5 +1774,10 @@
   "Stops the messages that have not gone out yet. You can resume at any time.": "עוצר את ההודעות שעדיין לא נשלחו. אפשר להמשיך בכל עת.",
   "Every broadcast you schedule shows up here - you can pause or cancel it up until it goes out.": "כל שליחה מתוזמנת מופיעה כאן - אפשר להשהות או לבטל אותה עד שהיא יוצאת.",
   "Update contact": "עדכון איש קשר",
-  "Lets the agent save notes, tags, and contact details the client gives, and move their lead to the next stage.": "מאפשר לסוכן לשמור הערות, תגיות ופרטי קשר שהלקוח מוסר, ולהעביר את הליד שלו לשלב הבא."
+  "Lets the agent save notes, tags, and contact details the client gives, and move their lead to the next stage.": "מאפשר לסוכן לשמור הערות, תגיות ופרטי קשר שהלקוח מוסר, ולהעביר את הליד שלו לשלב הבא.",
+  "messages failed to send": "הודעות לא נשלחו",
+  "Send them again with the same or a different template. Only the failed recipients are selected.": "אפשר לשלוח אותן שוב עם אותה תבנית או עם תבנית אחרת. רק הנמענים שהשליחה אליהם נכשלה יסומנו.",
+  "Resend to failed": "שליחה חוזרת לנכשלים",
+  "Resending to": "שליחה חוזרת אל",
+  "failed recipients": "נמענים שהשליחה אליהם נכשלה"
 }
