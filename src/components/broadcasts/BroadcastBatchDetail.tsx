@@ -297,7 +297,7 @@ export default function BroadcastBatchDetail({
                 </div>
                 <div className="text-[13px] text-muted-foreground leading-snug">
                   {t(
-                    "Send them again with the same or a different template. Only the failed recipients are selected.",
+                    "Opens the same message, ready to send to the failed recipients only. You can change anything before sending.",
                   )}
                 </div>
               </div>
