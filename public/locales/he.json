@@ -2120,5 +2120,8 @@
   "You selected more than the daily limit - how to send": "בחרת יותר מהמגבלה היומית - איך לשלוח",
   "Exceeds the limit - messages above": "חריגה מהמגבלה - הודעות מעבר ל-",
   "Fill in": "יש למלא את",
-  "a custom slot left empty is a gap in every copy.": "משתנה מותאם שנשאר ריק יופיע כחור בכל עותק."
+  "a custom slot left empty is a gap in every copy.": "משתנה מותאם שנשאר ריק יופיע כחור בכל עותק.",
+  "Image removed": "התמונה הוסרה",
+  "Video removed": "הסרטון הוסר",
+  "Broadcast media is kept for 30 days after it is sent, then deleted automatically. The message text was not changed.": "מדיה של דיוור נשמרת 30 יום מרגע השליחה ואז נמחקת אוטומטית. טקסט ההודעה לא השתנה."
 }

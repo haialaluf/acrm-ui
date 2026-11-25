@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import { ConfigProvider, DatePicker } from "antd";
 import dayjs, { type Dayjs } from "dayjs";
+import { isOutsideBroadcastWindow } from "@/utils/broadcastSchedule";
 
 import Avatar from "@/components/Avatar";
 import Button from "@/components/Button";
@@ -531,9 +532,7 @@ export default function ReviewStep({
                                 d ? d.format("YYYY-MM-DDTHH:mm") : "",
                               )
                             }
-                            disabledDate={(d) =>
-                              d && d.isBefore(dayjs().startOf("day"))
-                            }
+                            disabledDate={isOutsideBroadcastWindow}
                             placeholder={t("Choose date and time")}
                             allowClear
                           />

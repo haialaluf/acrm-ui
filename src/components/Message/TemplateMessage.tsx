@@ -4,7 +4,7 @@ import { type MessageRow, type Template } from "@/supabase/client";
 import { TextMessage } from "./Message";
 import { useTemplates } from "@/queries/useTemplates";
 import { useTranslation } from "@/hooks/useTranslation";
-import { useSignedMediaUrl } from "@/hooks/useSignedMediaUrl";
+import { useSignedMedia } from "@/hooks/useSignedMediaUrl";
 import {
   buttonDefToPreview,
   type PreviewButton,
@@ -69,7 +69,7 @@ function HeaderMedia({
   onWidth: (width: number) => void;
 }) {
   const { translate: t } = useTranslation();
-  const url = useSignedMediaUrl(media.link);
+  const { url, missing } = useSignedMedia(media.link);
   const [box, setBox] = useState({
     width: LANDSCAPE_WIDTH,
     height: MAX_LANDSCAPE_HEIGHT,
@@ -125,6 +125,29 @@ function HeaderMedia({
           <use href="/icons.svg#download" />
         </svg>
       </a>
+    );
+  }
+
+  if (missing) {
+    return (
+      <div
+        className="rounded-md flex flex-col items-center justify-center gap-2 px-4 text-center bg-black/5 dark:bg-white/5 text-muted-foreground text-[13px]"
+        style={{ width: LANDSCAPE_WIDTH, minHeight: 120 }}
+      >
+        <svg className="w-[26px] h-[26px] shrink-0">
+          <use
+            href={`/icons.svg#${media.format === "VIDEO" ? "chat-video" : "chat-image"}`}
+          />
+        </svg>
+        <div className="font-medium text-foreground">
+          {media.format === "VIDEO" ? t("Video removed") : t("Image removed")}
+        </div>
+        <div>
+          {t(
+            "Broadcast media is kept for 30 days after it is sent, then deleted automatically. The message text was not changed.",
+          )}
+        </div>
+      </div>
     );
   }
 

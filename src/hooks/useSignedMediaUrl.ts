@@ -39,6 +39,15 @@ export function mediaBucketPath(url: string): string | null {
  *  signature's lifetime so a virtualized chat row can mount repeatedly without
  *  re-signing. */
 export function useSignedMediaUrl(url?: string): string | undefined {
+  return useSignedMedia(url).url;
+}
+
+/** Like `useSignedMediaUrl`, also telling whether the object is gone from the
+ *  bucket - broadcast header media is deleted after its retention period. */
+export function useSignedMedia(url?: string): {
+  url: string | undefined;
+  missing: boolean;
+} {
   const path = url ? mediaBucketPath(url) : null;
 
   const { data } = useQuery({
@@ -47,14 +56,21 @@ export function useSignedMediaUrl(url?: string): string | undefined {
       const { data, error } = await supabase.storage
         .from("media")
         .createSignedUrl(path!, PREVIEW_SIGNED_URL_TTL_SECONDS);
-      // A failed signature is not worth surfacing: the stored link may well
-      // still be within its own TTL, so let the browser try it.
-      return error || !data?.signedUrl ? url! : data.signedUrl;
+      if (error && /not found/i.test(error.message)) {
+        return { url: undefined, missing: true };
+      }
+      // Any other failure: the stored link may well still be within its own
+      // TTL, so let the browser try it.
+      return {
+        url: error || !data?.signedUrl ? url! : data.signedUrl,
+        missing: false,
+      };
     },
     enabled: !!path,
     staleTime: 24 * 60 * 60 * 1000,
     gcTime: 24 * 60 * 60 * 1000,
   });
 
-  return path ? data : url;
+  if (!path) return { url, missing: false };
+  return { url: data?.url, missing: data?.missing ?? false };
 }

@@ -1,6 +1,7 @@
 import { AlertTriangle, CalendarClock, Check, Info } from "lucide-react";
 import { ConfigProvider, DatePicker } from "antd";
 import dayjs, { type Dayjs } from "dayjs";
+import { isOutsideBroadcastWindow } from "@/utils/broadcastSchedule";
 
 import { useTranslation } from "@/hooks/useTranslation";
 import { datePickerTokens } from "@/components/antdTokens";
@@ -144,9 +145,7 @@ export default function ScheduleEditor({
                           time: d.format("HH:mm"),
                         });
                       }}
-                      disabledDate={(d) =>
-                        !!d && d.isBefore(dayjs().startOf("day"))
-                      }
+                      disabledDate={isOutsideBroadcastWindow}
                       allowClear={false}
                       className="w-full"
                     />
