@@ -90,6 +90,7 @@ export default function ChatFooter() {
   const [timer, setTimer] = useState<ReturnType<typeof setTimeout>>();
 
   const editableDiv = useRef<HTMLDivElement>(null);
+  const sentAt = useRef(new Map<string, number>());
   const fileInput = useRef<HTMLInputElement>(null);
 
   const { translate: t } = useTranslation();
@@ -160,7 +161,12 @@ export default function ChatFooter() {
     }
 
     // Note: conv.extra.draft is a DB stored draft; message (textDraft) is just an UI buffer
-    const shouldLoadDraft = inCSWindow && draft?.text && !message; // do not overwrite a current message
+    // A conv update racing the send can still carry the draft we just sent.
+    const draftIsStale =
+      !!draft &&
+      Date.parse(draft.timestamp) <= (sentAt.current.get(activeThreadKey) ?? 0);
+    const shouldLoadDraft =
+      inCSWindow && draft?.text && !message && !draftIsStale; // do not overwrite a current message
 
     if (draft?.origin === "bot" || draft?.origin === "human-as-organization") {
       // Draft defaults to send as organization
@@ -221,10 +227,11 @@ export default function ChatFooter() {
     pushMessageToStore(record);
     await pushMessageToDb(record);
 
+    sentAt.current.set(activeThreadKey, Date.now());
     setMessage("");
     clearReplyDraft();
     // TODO: optimization: combine with the updateConvExtra call - cabra 2025-01-16
-    draft && saveDraft(conv, "", sendAsContact);
+    void saveDraft(conv, "", sendAsContact);
 
     if (editableDiv.current) {
       editableDiv.current.textContent = "";
@@ -343,7 +350,7 @@ export default function ChatFooter() {
                   onDiscard={() => {
                     clearTimeout(timer);
                     setMessage("");
-                    if (draft) void saveDraft(conv, "", sendAsContact);
+                    void saveDraft(conv, "", sendAsContact);
                   }}
                   onAttach={() => fileInput.current?.click()}
                   focusKey={replyTargetId}
