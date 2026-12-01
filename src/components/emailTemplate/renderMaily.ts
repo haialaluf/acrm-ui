@@ -105,7 +105,12 @@ export async function renderMaily(
     body: { backgroundColor: extra.bodyBg ?? DEFAULT_BODY_BG },
   });
 
-  return zeroBodyMargin(await maily.render());
+  return dirOnOuterTable(zeroBodyMargin(await maily.render()), dir);
+}
+
+// Gmail strips the `<html dir>` set above; a `dir` on a table survives.
+function dirOnOuterTable(html: string, dir: "ltr" | "rtl"): string {
+  return html.replace(/(<body[^>]*>[\s\S]*?<table)(\s)/i, `$1 dir="${dir}"$2`);
 }
 
 /**
