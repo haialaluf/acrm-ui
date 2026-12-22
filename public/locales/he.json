@@ -280,6 +280,7 @@
   "Expiration": "תפוגה",
   "Expired": "פג תוקף",
   "Expires": "פג בתאריך",
+  "Couldn't load the Facebook SDK. Disable tracking protection or your ad blocker for this site, or try another browser.": "לא הצלחנו לטעון את ה-SDK של Facebook. כבו את ההגנה מפני מעקב או את חוסם הפרסומות באתר הזה, או נסו דפדפן אחר.",
   "Facebook SDK not available. Reload the page.": "ערכת ה-SDK של Facebook אינה זמינה. רענן את הדף.",
   "Failed": "נכשלו",
   "Feb": "פבר",
