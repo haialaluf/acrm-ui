@@ -148,7 +148,9 @@ export default function ConversationAgentSelect({
           ) : (
             <Bot className="w-[14px] h-[14px] shrink-0" />
           )}
-          <span className="hidden sm:inline truncate">{shown.name}</span>
+          <span dir="auto" className="hidden sm:inline truncate">
+            {shown.name}
+          </span>
           {state === "paused" && (
             <span className="hidden sm:inline shrink-0">· {pauseLabel}</span>
           )}

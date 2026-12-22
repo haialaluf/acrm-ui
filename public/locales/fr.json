@@ -1354,5 +1354,8 @@
   "Lets the agent save notes, tags, and contact details the client gives, and move their lead to the next stage.": "Permet à l'agent d'enregistrer des notes, des tags et les coordonnées que le client donne, et de faire passer son lead à l'étape suivante.",
   "Image removed": "Image supprimée",
   "Video removed": "Vidéo supprimée",
-  "Broadcast media is kept for 30 days after it is sent, then deleted automatically. The message text was not changed.": "Les médias des diffusions sont conservés 30 jours après l'envoi, puis supprimés automatiquement. Le texte du message n'a pas changé."
+  "Broadcast media is kept for 30 days after it is sent, then deleted automatically. The message text was not changed.": "Les médias des diffusions sont conservés 30 jours après l'envoi, puis supprimés automatiquement. Le texte du message n'a pas changé.",
+  "AI assistants": "Assistants IA",
+  "Connect Claude": "Connecter Claude",
+  "Connect ChatGPT": "Connecter ChatGPT"
 }

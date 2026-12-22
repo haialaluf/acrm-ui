@@ -132,7 +132,7 @@ export default function Header() {
           disabled={!contact?.id}
           onClick={openContactDetails}
         >
-          <div className="profile-picture pr-[15px]">
+          <div className="profile-picture pe-[15px]">
             <div className="relative">
               <Avatar
                 src={addressPicture(contactAddress) ?? contactPicture(contact)}
@@ -148,10 +148,13 @@ export default function Header() {
           </div>
         </button>
 
-        <div className="info flex flex-col justify-center mr-[12px] min-w-0">
+        <div className="info flex flex-col justify-center me-[12px] min-w-0">
           <div className="flex items-center gap-[8px] min-w-0">
+            {/* `dir="auto"` so a name too long to fit loses its end, not its
+                start, when its script runs against the app's direction. */}
             <button
               type="button"
+              dir="auto"
               className={
                 "text-[16px] text-foreground truncate text-start " +
                 (contact?.id ? "cursor-pointer" : "cursor-default")
@@ -198,11 +201,15 @@ export default function Header() {
               `@${igExtra.username}`}
             {service === "facebook_messenger" && t("Messenger")}
             {service === "email" && (
-              <span dir="auto">
-                {conversation?.extra?.subject
-                  ? `${conversation.extra.subject} · ${address}`
-                  : address}
-              </span>
+              // The flex wrapper keeps the line on the app's side; the inner
+              // element truncates in the subject's own direction.
+              <div className="flex">
+                <span dir="auto" className="truncate min-w-0">
+                  {conversation?.extra?.subject
+                    ? `${conversation.extra.subject} · ${address}`
+                    : address}
+                </span>
+              </div>
             )}
           </div>
         </div>
@@ -224,12 +231,14 @@ export default function Header() {
 
       {/* Who answers this thread. Not offered on `local` test chats: there the
           conversation exists to talk to one specific agent, and reassigning it
-          would leave the chat pointing at someone else. */}
-      <div className="flex items-center justify-end grow min-w-0 gap-[10px]">
-        {conversation && service !== "local" && (
+          would leave the chat pointing at someone else.
+          Never squeezed below its controls: a long email subject would
+          otherwise push the switch off the edge of the screen. */}
+      {conversation && service !== "local" && (
+        <div className="flex items-center justify-end grow shrink-0 sm:shrink sm:min-w-[190px] gap-[10px]">
           <ConversationAgentSelect conversation={conversation} />
-        )}
-      </div>
+        </div>
+      )}
 
       {unlinked && address && (
         <LinkAddressToContactModal

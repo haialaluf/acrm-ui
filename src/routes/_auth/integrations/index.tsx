@@ -2,7 +2,7 @@ import SectionBody from "@/components/SectionBody";
 import SectionHeader from "@/components/SectionHeader";
 import SectionItem from "@/components/SectionItem";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { Mail, Webhook } from "lucide-react";
+import { Bot, Mail, Webhook } from "lucide-react";
 import { useTranslation } from "@/hooks/useTranslation";
 import { useOnboarding } from "@/hooks/useOnboarding";
 import NoIntegrationNotice from "@/components/NoIntegrationNotice";
@@ -24,6 +24,8 @@ export const Route = createFileRoute("/_auth/integrations/")({
  *    Statistics need before they are worth opening.
  *  - Lead sources only create contacts. They fill Contacts and can fire an
  *    automation, but there is nothing to send on.
+ *  - AI assistants connect the other way round: Claude or ChatGPT operates
+ *    this account. They bring in neither messages nor contacts.
  *
  * Facebook is both - Messenger plus Lead Ads on one Page connection - and is
  * listed as a channel.
@@ -136,6 +138,35 @@ function IntegrationsIndex() {
             onClick={() =>
               navigate({
                 to: "/integrations/api",
+                hash: (prevHash) => prevHash!,
+              })
+            }
+          />
+          <GroupLabel>{t("AI assistants")}</GroupLabel>
+          <SectionItem
+            title={t("Connect Claude")}
+            aside={
+              <div className="p-[8px]">
+                <Bot className="w-[24px] h-[24px] text-muted-foreground" />
+              </div>
+            }
+            onClick={() =>
+              navigate({
+                to: "/settings/connect-claude",
+                hash: (prevHash) => prevHash!,
+              })
+            }
+          />
+          <SectionItem
+            title={t("Connect ChatGPT")}
+            aside={
+              <div className="p-[8px]">
+                <Bot className="w-[24px] h-[24px] text-muted-foreground" />
+              </div>
+            }
+            onClick={() =>
+              navigate({
+                to: "/settings/connect-chatgpt",
                 hash: (prevHash) => prevHash!,
               })
             }

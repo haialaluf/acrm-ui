@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import SectionBody from "@/components/SectionBody";
 import SectionHeader from "@/components/SectionHeader";
 import { useTranslation } from "@/hooks/useTranslation";
@@ -17,6 +17,7 @@ const CLI_COMMAND = `claude mcp add --transport http acrm ${MCP_URL}`;
 
 function ConnectClaude() {
   const { translate: t } = useTranslation();
+  const navigate = useNavigate();
   const [copiedUrl, setCopiedUrl] = useState(false);
   const [copiedCommand, setCopiedCommand] = useState(false);
 
@@ -28,7 +29,12 @@ function ConnectClaude() {
 
   return (
     <>
-      <SectionHeader title={t("Connect Claude")} />
+      <SectionHeader
+        title={t("Connect Claude")}
+        onBack={() =>
+          navigate({ to: "/integrations", hash: (prevHash) => prevHash! })
+        }
+      />
 
       <SectionBody className="gap-6">
         <p className="text-[13px] text-muted-foreground">
@@ -86,7 +92,7 @@ function ConnectClaude() {
 
         <div className="flex flex-col gap-[8px]">
           <div className="label">{t("What Claude can do today")}</div>
-          <ul className="list-disc pl-[20px] text-[13px] text-muted-foreground flex flex-col gap-[4px]">
+          <ul className="list-disc ps-[20px] text-[13px] text-muted-foreground flex flex-col gap-[4px]">
             <li>
               {t(
                 "Read and search your conversations, contacts and appointments, and reply in an open thread",
@@ -127,7 +133,7 @@ function ConnectClaude() {
               "These you start by name - type them in Claude Code, or pick them from the + menu in Claude Desktop. Claude won't offer them on its own, so it is worth knowing they are there.",
             )}
           </p>
-          <ul className="list-disc pl-[20px] text-[13px] text-muted-foreground flex flex-col gap-[4px]">
+          <ul className="list-disc ps-[20px] text-[13px] text-muted-foreground flex flex-col gap-[4px]">
             <li>
               <code className="font-mono" dir="ltr">
                 setup_agent

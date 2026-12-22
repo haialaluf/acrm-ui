@@ -251,7 +251,11 @@ export function TextMessage({
               className="text-primary cursor-pointer mt-1"
               onClick={() => setExpanded(!expanded)}
             >
-              {expanded ? t("show less...") : t("show more...")}
+              {/* The bubble may run the other way; without its own direction the
+                  trailing dots land in front of the words. */}
+              <span dir="auto">
+                {expanded ? t("show less...") : t("show more...")}
+              </span>
             </div>
           )}
 

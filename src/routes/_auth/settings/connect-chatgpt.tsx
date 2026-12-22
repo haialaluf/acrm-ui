@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { Check, Copy, ExternalLink } from "lucide-react";
 import SectionBody from "@/components/SectionBody";
@@ -14,6 +14,7 @@ const MCP_URL = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/mcp/operator`
 
 function ConnectChatGPT() {
   const { translate: t } = useTranslation();
+  const navigate = useNavigate();
   const [copyStatus, setCopyStatus] = useState<"idle" | "copied" | "error">(
     "idle",
   );
@@ -35,7 +36,12 @@ function ConnectChatGPT() {
 
   return (
     <>
-      <SectionHeader title={t("Connect ChatGPT")} />
+      <SectionHeader
+        title={t("Connect ChatGPT")}
+        onBack={() =>
+          navigate({ to: "/integrations", hash: (prevHash) => prevHash! })
+        }
+      />
 
       <SectionBody className="gap-6">
         <p className="text-[13px] text-muted-foreground">
