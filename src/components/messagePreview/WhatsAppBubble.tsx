@@ -2,6 +2,7 @@ import { useState } from "react";
 import ReadMoreText from "./ReadMoreText";
 import MediaHeader from "./MediaHeader";
 import BubbleButtons from "./BubbleButtons";
+import { collapsedLines } from "./collapse";
 import { renderInline } from "./renderWhatsAppText";
 import type { MessagePreviewData } from "./types";
 
@@ -12,10 +13,12 @@ export default function WhatsAppBubble({
   data,
   time,
   showIcons = true,
+  onCollapsible,
 }: {
   data: MessagePreviewData;
   time: string;
   showIcons?: boolean;
+  onCollapsible?: (collapsible: boolean) => void;
 }) {
   const hasText = data.headerType === "TEXT" && !!data.headerText;
   const hasMedia =
@@ -60,7 +63,14 @@ export default function WhatsAppBubble({
               {renderInline(data.headerText, data.headerVars)}
             </div>
           )}
-          {data.body && <ReadMoreText text={data.body} vars={data.bodyVars} />}
+          {data.body && (
+            <ReadMoreText
+              text={data.body}
+              vars={data.bodyVars}
+              maxLines={collapsedLines(data)}
+              onCollapsible={onCollapsible}
+            />
+          )}
           {data.footer && (
             <div className="wa-footer" dir="auto">
               {data.footer}

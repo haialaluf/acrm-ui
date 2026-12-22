@@ -1,4 +1,7 @@
-import { useMessagePreview } from "@/hooks/useMessagePreview";
+import {
+  useMessagePreview,
+  useSetBodyCollapsible,
+} from "@/hooks/useMessagePreview";
 import WhatsAppPreview from "./WhatsAppPreview";
 
 /** Sources preview data from the shared `useMessagePreview` cache and renders
@@ -12,11 +15,13 @@ export default function LiveMessagePreview({
   businessName?: string;
 }) {
   const data = useMessagePreview();
+  const setBodyCollapsible = useSetBodyCollapsible();
   return (
     <WhatsAppPreview
       data={data}
       variant={variant}
       businessName={businessName}
+      onCollapsible={setBodyCollapsible}
     />
   );
 }

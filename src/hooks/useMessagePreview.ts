@@ -28,3 +28,29 @@ export function useSetMessagePreview() {
     [queryClient],
   );
 }
+
+// The reverse direction: the rendered preview is the only place that knows
+// whether the body wraps past WhatsApp's line limit, and the editor's length
+// hint has to agree with it.
+const BODY_COLLAPSIBLE_KEY = ["messagePreview", "bodyCollapsible"] as const;
+
+/** Whether the live preview cuts the body behind "Read more". */
+export function useBodyCollapsible() {
+  return useQuery<boolean>({
+    queryKey: BODY_COLLAPSIBLE_KEY,
+    queryFn: () => false,
+    initialData: false,
+    staleTime: Infinity,
+    gcTime: Infinity,
+  }).data;
+}
+
+/** Stable setter for the live preview to report whether it cuts the body. */
+export function useSetBodyCollapsible() {
+  const queryClient = useQueryClient();
+  return useCallback(
+    (collapsible: boolean) =>
+      queryClient.setQueryData(BODY_COLLAPSIBLE_KEY, collapsible),
+    [queryClient],
+  );
+}

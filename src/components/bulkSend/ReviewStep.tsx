@@ -169,6 +169,7 @@ export default function ReviewStep({
 
     return templatePreviewData({
       components: template.components,
+      category: template.category,
       values: {
         head: resolveSlots("head", head?.type === "HEADER" ? head.text : ""),
         body: resolveSlots("body", body?.type === "BODY" ? body.text : ""),

@@ -37,6 +37,7 @@ import {
  */
 export function templatePreviewData(params: {
   components: TemplateData["components"];
+  category?: TemplateData["category"];
   /** Per-slot values, indexed by `n - 1`. */
   values: Record<Scope, string[]>;
   substitute?: boolean;
@@ -48,6 +49,7 @@ export function templatePreviewData(params: {
 }): MessagePreviewData {
   const {
     components,
+    category,
     values,
     substitute = false,
     language,
@@ -84,6 +86,7 @@ export function templatePreviewData(params: {
       : [];
 
   return {
+    category,
     headerType: mediaFormat ?? (headerText ? "TEXT" : "NONE"),
     headerText,
     // In substitute mode the values are already in the text; passing them again

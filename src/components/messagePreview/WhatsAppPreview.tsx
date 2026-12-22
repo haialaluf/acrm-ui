@@ -30,11 +30,14 @@ export default function WhatsAppPreview({
   variant = "phone",
   businessName = "",
   time,
+  onCollapsible,
 }: {
   data: MessagePreviewData | null;
   variant?: "phone" | "bubble";
   businessName?: string;
   time?: string;
+  /** Told whether WhatsApp would cut the body behind "Read more". */
+  onCollapsible?: (collapsible: boolean) => void;
 }) {
   const { translate: t } = useTranslation();
   const [dark, setDark] = useState(false);
@@ -49,7 +52,12 @@ export default function WhatsAppPreview({
       )}
     </div>
   ) : (
-    <WhatsAppBubble data={d} time={clock} showIcons />
+    <WhatsAppBubble
+      data={d}
+      time={clock}
+      showIcons
+      onCollapsible={onCollapsible}
+    />
   );
 
   const surface = (

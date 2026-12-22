@@ -5,6 +5,7 @@ import type {
   UseFormSetValue,
 } from "react-hook-form";
 import { useTranslation } from "@/hooks/useTranslation";
+import { useBodyCollapsible } from "@/hooks/useMessagePreview";
 import { isRtl, type Language } from "@/stores/uiSlice";
 import type { TemplateFormData } from "@/components/templateEditorTypes";
 import { getVarNumbers } from "@/components/templateVars";
@@ -13,14 +14,15 @@ import { insertAtCursor } from "./formatHelpers";
 
 function useLengthState() {
   const { translate: t } = useTranslation();
+  const collapsible = useBodyCollapsible();
   return (len: number): { cls: string; text: string } | null => {
     if (len === 0) return null;
-    if (len <= 250)
-      return { cls: "good", text: t("Good length - fits on one screen") };
+    if (!collapsible)
+      return { cls: "good", text: t("Good length - shown in full") };
     if (len <= 600)
       return {
         cls: "warn",
-        text: t("Getting long - WhatsApp may add “Read more”"),
+        text: t("Only the first lines show - the rest is behind “Read more”"),
       };
     return {
       cls: "over",

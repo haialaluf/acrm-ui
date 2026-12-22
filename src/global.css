@@ -1207,7 +1207,7 @@ select.mapping:focus {
   min-height: 2px;
 }
 .wa-line.empty {
-  height: 12px;
+  height: 20px;
 }
 .wa-body strong {
   font-weight: 700;
@@ -1263,18 +1263,30 @@ select.mapping:focus {
   color: oklch(0.5 0.15 60);
   background: oklch(0.72 0.16 75 / 0.22);
 }
+/* Sits on the last visible line, right after its text; the bubble colour hides
+   what it cuts off. */
 .wa-readmore {
-  display: block;
-  margin-top: 2px;
-  background: none;
+  position: absolute;
+  overflow: hidden;
+  background: #fff;
   border: none;
   padding: 0;
+  text-align: start;
+  white-space: nowrap;
   color: #027eb5;
   font-size: 14.5px;
+  line-height: 20px;
   cursor: pointer;
 }
 .wa-chat.dark .wa-readmore {
+  background: #202c33;
   color: #53bdeb;
+}
+.wa-ellipsis {
+  color: #111b21;
+}
+.wa-chat.dark .wa-ellipsis {
+  color: #e9edef;
 }
 .wa-footer {
   font-size: 13px;

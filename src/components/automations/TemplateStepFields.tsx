@@ -191,6 +191,7 @@ export default function TemplateStepFields({
                 variant="bubble"
                 data={templatePreviewData({
                   components,
+                  category: row.category as TemplateData["category"],
                   values: bindingPreviewValues({
                     components,
                     bindings,

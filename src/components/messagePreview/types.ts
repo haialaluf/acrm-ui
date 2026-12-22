@@ -14,6 +14,9 @@ export type PreviewHeaderType =
  * `rtl` is precomputed by the producer (first-strong-char direction ‖ language).
  */
 export interface MessagePreviewData {
+  /** Template category; decides how early WhatsApp cuts the body. Treated as
+      marketing when unknown. */
+  category?: "MARKETING" | "UTILITY";
   headerType: PreviewHeaderType;
   headerText: string;
   /** Sample values for header {{n}} placeholders. */

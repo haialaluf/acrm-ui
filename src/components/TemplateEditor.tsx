@@ -181,6 +181,7 @@ export default function TemplateEditor({
   // submitted (see buildHeaderComponent); the edge function resolves it there.
   const previewMediaUrl = useSignedMediaUrl(mediaUrl || undefined);
   const previewData: MessagePreviewData = {
+    category,
     headerType,
     headerText: headerType === "TEXT" ? headerText : "",
     headerVars,

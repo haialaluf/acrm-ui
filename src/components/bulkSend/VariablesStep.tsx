@@ -116,6 +116,7 @@ export default function VariablesStep({
               variant="bubble"
               data={templatePreviewData({
                 components: template.components,
+                category: template.category,
                 values: bindingPreviewValues({
                   components: template.components,
                   bindings: vars,
