@@ -5,6 +5,11 @@ import {
   setWaSessionInfo,
   waitForWaSessionInfo,
 } from "@/utils/whatsappSessionInfo";
+import {
+  reportSignupEvent,
+  startSignupEvents,
+} from "@/utils/whatsappSignupEvents";
+import useBoundStore from "@/stores/useBoundStore";
 
 const FB_API_VERSION = "v24.0";
 
@@ -147,15 +152,19 @@ export function WhatsAppIntegrationProvider({
         return;
       }
 
-      // Handle cancel events (abandoned or error flows)
       if (data.event === "CANCEL") {
-        // TypeScript now knows data.data is AbandonedFlowData | ErrorFlowData
         if ("error_message" in data.data) {
-          // ErrorFlowData
           console.warn("Embedded signup error:", data.data);
+          reportSignupEvent("error", {
+            error_message: data.data.error_message,
+            error_id: data.data.error_id,
+            session_id: data.data.session_id,
+          });
         } else {
-          // AbandonedFlowData
           console.log("User abandoned flow at step:", data.data.current_step);
+          reportSignupEvent("abandoned", {
+            current_step: data.data.current_step,
+          });
         }
         return;
       }
@@ -222,7 +231,19 @@ export function WhatsAppIntegrationProvider({
 
       resetWaSessionInfo();
 
-      (window as any).FB.login(
+      const organization_id = useBoundStore.getState().ui.activeOrgId;
+      if (organization_id) startSignupEvents({ organization_id, signup_mode });
+
+      const FB = (window as any).FB;
+      if (!FB) {
+        reportSignupEvent("sdk_unavailable");
+        onError?.(
+          "Couldn't load the Facebook SDK. Disable tracking protection or your ad blocker for this site, or try another browser.",
+        );
+        return;
+      }
+
+      FB.login(
         function (response: any) {
           if (response.authResponse) {
             // Exchange this code for a business integration system user access token
@@ -230,6 +251,7 @@ export function WhatsAppIntegrationProvider({
 
             if (!code) {
               console.log("User cancelled login or did not fully authorize.");
+              reportSignupEvent("no_code");
               return;
             }
 
@@ -259,6 +281,7 @@ export function WhatsAppIntegrationProvider({
               });
           } else {
             console.log("User cancelled login or did not fully authorize.");
+            reportSignupEvent("no_code");
           }
         },
         {

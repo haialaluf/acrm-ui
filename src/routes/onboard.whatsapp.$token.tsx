@@ -7,6 +7,10 @@ import {
   resetWaSessionInfo,
   waitForWaSessionInfo,
 } from "@/utils/whatsappSessionInfo";
+import {
+  reportSignupEvent,
+  startSignupEvents,
+} from "@/utils/whatsappSignupEvents";
 
 export const Route = createFileRoute("/onboard/whatsapp/$token")({
   component: Onboard,
@@ -64,7 +68,10 @@ function Onboard() {
   const handleSignup = useCallback(() => {
     const FB = (window as any).FB;
 
+    startSignupEvents({ token, signup_mode: mode });
+
     if (!FB) {
+      reportSignupEvent("sdk_unavailable");
       // The SDK is served from connect.facebook.net, which tracking protection
       // (e.g. Firefox ETP) and ad/privacy blockers commonly block.
       setState({
@@ -84,6 +91,7 @@ function Onboard() {
           const code = response.authResponse.code;
 
           if (!code) {
+            reportSignupEvent("no_code");
             return;
           }
 
@@ -135,6 +143,8 @@ function Onboard() {
             .finally(() => {
               setLoading(false);
             });
+        } else {
+          reportSignupEvent("no_code");
         }
       },
       {

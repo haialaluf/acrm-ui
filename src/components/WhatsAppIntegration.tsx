@@ -110,7 +110,7 @@ export default function WhatsAppIntegration({
             onSuccess || (() => {}),
             setLoading,
             { ...signupOptions, signup_mode: mode },
-            setError,
+            (message) => setError(t(message)),
           );
         }}
       >
