@@ -41,6 +41,11 @@ function fieldSpecs(t: (s: string) => string): FieldSpec[] {
     { path: "contact.notes", label: t("Notes"), kind: "text" },
     { path: "contact.status", label: t("Contact status"), kind: "text" },
     {
+      path: "contact.hours_since_last_outgoing",
+      label: t("Hours since we last messaged the contact"),
+      kind: "hours",
+    },
+    {
       path: "conversation.window24h",
       label: t("Inside the 24-hour window"),
       kind: "boolean",
