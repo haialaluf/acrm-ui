@@ -24,6 +24,7 @@ import {
   Segmented,
   selectClass,
 } from "./Fields";
+import { isMissingAudienceTags } from "./audience";
 
 // antd has no separate "TimePicker" theme key - it reuses DatePicker's.
 const timePickerTheme = { components: { DatePicker: timePickerTokens } };
@@ -328,9 +329,15 @@ export default function TriggerPanel({
         <>
           <Field
             label={t("Run at")}
-            hint={t(
-              "At each of these times the flow picks up every open conversation.",
-            )}
+            hint={
+              trigger.audience === "contacts"
+                ? t(
+                    "At each of these times the flow picks up every contact with one of the chosen tags.",
+                  )
+                : t(
+                    "At each of these times the flow picks up every open conversation.",
+                  )
+            }
           >
             <div className="flex flex-wrap items-center gap-[6px] py-1">
               {(trigger.times ?? []).map((time, index) => (
@@ -412,13 +419,72 @@ export default function TriggerPanel({
 
           <Divider />
 
-          <Callout>
-            <span>
-              {t(
-                "The sweep picks up every open conversation. To narrow it, make the first step a Filter - it can match on tags, the 24-hour window, or anything else, and it shows on the canvas.",
-              )}
-            </span>
-          </Callout>
+          <Field label={t("Audience")}>
+            <Segmented
+              value={trigger.audience === "contacts" ? "contacts" : "open"}
+              onChange={(value) => {
+                const { kind, times, days, tz } = trigger;
+                onChange({
+                  kind,
+                  times,
+                  days,
+                  tz,
+                  ...(value === "contacts" && {
+                    audience: "contacts",
+                    tags: trigger.tags ?? [],
+                  }),
+                });
+              }}
+              options={[
+                { value: "open", label: t("Open conversations") },
+                { value: "contacts", label: t("Contacts by tag") },
+              ]}
+            />
+          </Field>
+
+          {trigger.audience === "contacts" ? (
+            <>
+              <Field
+                label={t("Tags")}
+                hint={
+                  isMissingAudienceTags(trigger) ? (
+                    <span className="text-destructive">
+                      {t("Choose at least one tag to save.")}
+                    </span>
+                  ) : (
+                    t("Contacts with any of these tags enter the flow.")
+                  )
+                }
+              >
+                <CheckList
+                  items={asOptions([
+                    ...new Set([...(tags ?? []), ...(trigger.tags ?? [])]),
+                  ])}
+                  value={trigger.tags ?? []}
+                  onChange={(tagNames) =>
+                    onChange({ ...trigger, tags: tagNames })
+                  }
+                  empty={t("No tags on your contacts yet.")}
+                />
+              </Field>
+
+              <Callout>
+                <span>
+                  {t(
+                    "Includes contacts who never had a conversation. Contacts who opted out or have no WhatsApp number are skipped. Messages go out gradually, about 700 an hour, and pausing the automation does not stop a send that already started.",
+                  )}
+                </span>
+              </Callout>
+            </>
+          ) : (
+            <Callout>
+              <span>
+                {t(
+                  "The sweep picks up every open conversation. To narrow it, make the first step a Filter - it can match on tags, the 24-hour window, or anything else, and it shows on the canvas.",
+                )}
+              </span>
+            </Callout>
+          )}
         </>
       )}
     </>

@@ -1414,7 +1414,7 @@
   "{{1}} entered": "{{1}} entraron",
   "At each of these times the flow picks up every open conversation.": "En cada una de estas horas el flujo recoge todas las conversaciones abiertas.",
   "Every open conversation": "Todas las conversaciones abiertas",
-  "The sweep picks up every open conversation. To narrow it, make the first step a Filter — it can match on tags, the 24-hour window, or anything else, and it shows on the canvas.": "El recorrido recoge todas las conversaciones abiertas. Para acotarlo, pon un Filtro como primer paso — puede filtrar por etiquetas, por la ventana de 24 horas o por lo que necesites, y se ve en el lienzo.",
+  "The sweep picks up every open conversation. To narrow it, make the first step a Filter - it can match on tags, the 24-hour window, or anything else, and it shows on the canvas.": "El recorrido recoge todas las conversaciones abiertas. Para acotarlo, pon un Filtro como primer paso — puede filtrar por etiquetas, por la ventana de 24 horas o por lo que necesites, y se ve en el lienzo.",
   "Added manually or imported": "Añadido a mano o importado",
   "Facebook Lead Ads": "Facebook Lead Ads",
   "Instagram Lead Ads": "Instagram Lead Ads",
@@ -1664,5 +1664,12 @@
   "Broadcast media is kept for 30 days after it is sent, then deleted automatically. The message text was not changed.": "Los archivos multimedia de las difusiones se conservan 30 días después del envío y luego se eliminan automáticamente. El texto del mensaje no cambió.",
   "AI assistants": "Asistentes de IA",
   "Connect Claude": "Conectar Claude",
-  "Connect ChatGPT": "Conectar ChatGPT"
+  "Connect ChatGPT": "Conectar ChatGPT",
+  "At each of these times the flow picks up every contact with one of the chosen tags.": "En cada una de estas horas el flujo recoge todos los contactos con alguna de las etiquetas elegidas.",
+  "Open conversations": "Conversaciones abiertas",
+  "Contacts by tag": "Contactos por etiqueta",
+  "Choose at least one tag to save.": "Elige al menos una etiqueta para guardar.",
+  "Contacts with any of these tags enter the flow.": "Los contactos con alguna de estas etiquetas entran en el flujo.",
+  "Contacts tagged {{1}}": "Contactos con la etiqueta {{1}}",
+  "Includes contacts who never had a conversation. Contacts who opted out or have no WhatsApp number are skipped. Messages go out gradually, about 700 an hour, and pausing the automation does not stop a send that already started.": "Incluye contactos que nunca tuvieron una conversación. Se omiten los que se dieron de baja o no tienen número de WhatsApp. Los mensajes salen poco a poco, unos 700 por hora, y pausar la automatización no detiene un envío que ya empezó."
 }

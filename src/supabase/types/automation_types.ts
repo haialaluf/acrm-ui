@@ -62,23 +62,23 @@ export type DateTrigger = {
 };
 
 /**
- * A recurring sweep over every open conversation.
- *
- * Deliberately has no audience of its own. The design gave it one - tags in,
- * tags out, a 24-hour-window checkbox - but that is the `filter` step said a
- * second time, in a weaker form: the step can express those three conditions
- * and everything else besides. Two ways to narrow the same flow is one concept
- * too many, and the one that loses is the one you cannot see on the canvas.
- *
- * So the trigger sweeps everyone, and a `filter` placed first is how a flow
- * says who it is for.
+ * `open_conversations` has no filter of its own: a `filter` step placed first
+ * narrows it, visibly on the canvas. `contacts` requires tags because it
+ * reaches people who never wrote, so an unfiltered one would message the whole
+ * CRM.
  */
+export type ScheduleAudience = "open_conversations" | "contacts";
+
 export type ScheduleTrigger = {
   kind: "schedule";
   /** "HH:MM" wall-clock times in `tz`. */
   times: string[];
   days: WeekDay[];
   tz: string;
+  /** Absent means "open_conversations". */
+  audience?: ScheduleAudience;
+  /** "contacts" only: contacts with any of these. Empty enrolls nobody. */
+  tags?: string[];
 };
 
 export type AutomationTrigger = EventTrigger | DateTrigger | ScheduleTrigger;
@@ -301,4 +301,6 @@ export type RunState = {
    *  scanner's reconcile pass. */
   appointmentId?: string;
   anchorAt?: string;
+  /** Leave this run's messages to the paced dispatcher, like a broadcast. */
+  paced?: boolean;
 };

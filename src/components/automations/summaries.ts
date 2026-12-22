@@ -84,10 +84,15 @@ export function triggerInfo(
           "{{1}}",
           (trigger.times ?? []).join(" · "),
         ) || t("Every day"),
-      // The trigger has no audience of its own - it sweeps everyone, and a
-      // Filter step is how a flow narrows that. So the subtitle says the scope
-      // plainly rather than listing conditions that no longer live here.
-      sub: t("Every open conversation") + " · " + trigger.tz,
+      sub:
+        (trigger.audience === "contacts"
+          ? t("Contacts tagged {{1}}").replace(
+              "{{1}}",
+              () => (trigger.tags ?? []).join(", ") || "-",
+            )
+          : t("Every open conversation")) +
+        " · " +
+        trigger.tz,
     };
   }
 

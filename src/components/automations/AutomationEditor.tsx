@@ -19,6 +19,7 @@ import {
 import FlowCanvas from "./flow/FlowCanvas";
 import type { FlowContextValue } from "./flow/context";
 import TriggerPanel from "./TriggerPanel";
+import { isMissingAudienceTags } from "./audience";
 import StepPanel from "./StepPanel";
 import { InsertMenu, StepMenu } from "./InsertMenu";
 import BottomSheet from "./BottomSheet";
@@ -131,6 +132,7 @@ export default function AutomationEditor({ id }: { id: string }) {
 
   const sentence = flowSentence(trigger, steps, lookups, t);
   const status = patchStatus(automation.status);
+  const cannotSave = isMissingAudienceTags(trigger);
 
   const openNode = (nodeId: Selection) => {
     setSelected(nodeId);
@@ -215,7 +217,7 @@ export default function AutomationEditor({ id }: { id: string }) {
   const finishButton = (
     <button
       type="button"
-      disabled={updateAutomation.isPending}
+      disabled={updateAutomation.isPending || (dirty && cannotSave)}
       className={
         "rounded-lg border px-[10px] py-[5px] text-[12.5px] disabled:opacity-45 max-md:px-5 max-md:py-[10px] max-md:text-[15px] max-md:font-medium " +
         (dirty
@@ -307,6 +309,7 @@ export default function AutomationEditor({ id }: { id: string }) {
             className="shrink-0"
             size={isMobile ? "default" : "small"}
             checked={automation.status === "live"}
+            disabled={cannotSave}
             aria-label={t(status.label)}
             onChange={(checked) =>
               void save({ status: checked ? "live" : "paused" })
@@ -315,7 +318,7 @@ export default function AutomationEditor({ id }: { id: string }) {
 
           <button
             type="button"
-            disabled={!dirty || updateAutomation.isPending}
+            disabled={!dirty || cannotSave || updateAutomation.isPending}
             className="shrink-0 rounded-lg border border-primary bg-primary px-[13px] py-[5px] text-[12.5px] text-white disabled:opacity-45 max-md:px-3 max-md:py-2 max-md:text-[14px]"
             onClick={() => void save()}
           >

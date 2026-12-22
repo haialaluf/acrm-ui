@@ -1390,7 +1390,7 @@
   "{{1}} entered": "{{1}} נכנסו",
   "At each of these times the flow picks up every open conversation.": "בכל אחת מהשעות האלה התהליך אוסף את כל השיחות הפתוחות.",
   "Every open conversation": "כל שיחה פתוחה",
-  "The sweep picks up every open conversation. To narrow it, make the first step a Filter — it can match on tags, the 24-hour window, or anything else, and it shows on the canvas.": "המעבר אוסף את כל השיחות הפתוחות. כדי לצמצם, שים שלב סינון ראשון — הוא יכול לסנן לפי תגיות, לפי חלון 24 השעות או לפי כל דבר אחר, והוא נראה על הלוח.",
+  "The sweep picks up every open conversation. To narrow it, make the first step a Filter - it can match on tags, the 24-hour window, or anything else, and it shows on the canvas.": "המעבר אוסף את כל השיחות הפתוחות. כדי לצמצם, שים שלב סינון ראשון — הוא יכול לסנן לפי תגיות, לפי חלון 24 השעות או לפי כל דבר אחר, והוא נראה על הלוח.",
   "Added manually or imported": "נוסף ידנית או יובא",
   "Facebook Lead Ads": "Facebook Lead Ads",
   "Instagram Lead Ads": "Instagram Lead Ads",
@@ -2185,5 +2185,12 @@
   "Sections": "חלקים",
   "New section": "חלק חדש",
   "Add section": "הוספת חלק",
-  "When you record a session, the AI fills in one of these templates from the conversation.": "כשמקליטים פגישה, ה-AI ממלא אחת מהתבניות האלה מתוך השיחה."
+  "When you record a session, the AI fills in one of these templates from the conversation.": "כשמקליטים פגישה, ה-AI ממלא אחת מהתבניות האלה מתוך השיחה.",
+  "At each of these times the flow picks up every contact with one of the chosen tags.": "בכל אחת מהשעות האלה התהליך אוסף את כל אנשי הקשר שיש להם אחת מהתגיות שנבחרו.",
+  "Open conversations": "שיחות פתוחות",
+  "Contacts by tag": "אנשי קשר לפי תגית",
+  "Choose at least one tag to save.": "כדי לשמור, בחרו לפחות תגית אחת.",
+  "Contacts with any of these tags enter the flow.": "אנשי קשר עם אחת מהתגיות האלה ייכנסו לתהליך.",
+  "Contacts tagged {{1}}": "אנשי קשר עם התגית {{1}}",
+  "Includes contacts who never had a conversation. Contacts who opted out or have no WhatsApp number are skipped. Messages go out gradually, about 700 an hour, and pausing the automation does not stop a send that already started.": "כולל אנשי קשר שמעולם לא הייתה איתם שיחה. מי שביקש הסרה או שאין לו מספר WhatsApp לא ייכלל. ההודעות נשלחות בהדרגה, כ-700 בשעה, והשהיית האוטומציה לא עוצרת שליחה שכבר התחילה."
 }
