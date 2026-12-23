@@ -250,7 +250,7 @@ export default function ContactFilesTab({
                     {" · "}
                     {dayjs(item.date)
                       .locale(currentLanguage)
-                      .format("D MMM YYYY")}
+                      .format("D MMM YYYY, HH:mm")}
                     {formatSize(item.size) && ` · ${formatSize(item.size)}`}
                   </div>
                   {item.row?.text_status === "reading" && (
