@@ -165,6 +165,20 @@ async function signedUrl(location: StoredFile): Promise<string> {
     if (error) await throwFunctionError(error);
     return data!.url;
   }
+  if (location.storage === "chat") {
+    if (location.uri.startsWith("patient://")) {
+      const { data, error } = await supabase.functions.invoke<{ url: string }>(
+        "patient-data/media/download-link",
+        {
+          method: "POST",
+          body: { messageId: location.messageId, uri: location.uri },
+        },
+      );
+      if (error) await throwFunctionError(error);
+      return data!.url;
+    }
+    return signedUrl({ storage: "media", path: location.uri });
+  }
   const path = mediaBucketPath(location.path) ?? location.path;
   const { data, error } = await supabase.storage
     .from("media")
@@ -175,7 +189,8 @@ async function signedUrl(location: StoredFile): Promise<string> {
 
 export type StoredFile =
   | { storage: "s3"; fileId: string }
-  | { storage: "media"; path: string };
+  | { storage: "media"; path: string }
+  | { storage: "chat"; messageId: string; uri: string };
 
 /** The tab is opened before signing because a `window.open` after an await
  *  is no longer tied to the click, and popup blockers drop it. */

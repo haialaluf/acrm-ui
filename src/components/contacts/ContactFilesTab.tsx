@@ -134,7 +134,11 @@ export default function ContactFilesTab({
         size: file.file.size,
         date: file.timestamp,
         source: "chat" as const,
-        location: { storage: "media" as const, path: file.file.uri },
+        location: {
+          storage: "chat" as const,
+          messageId: file.id,
+          uri: file.file.uri,
+        },
       })),
     ];
     return all
