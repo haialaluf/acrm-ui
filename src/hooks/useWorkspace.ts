@@ -52,6 +52,7 @@ export function useWorkspace() {
 
   return {
     isTherapy,
+    hasFileStorage: !!org?.extra?.data_region,
     terms,
     currency,
     money: (amount: number) => formatMoney(amount, currency),

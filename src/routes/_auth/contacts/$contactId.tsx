@@ -153,7 +153,7 @@ function buildNewAddresses(
 
 function ContactDetail() {
   const { translate: t } = useTranslation();
-  const { isTherapy, terms, currency } = useWorkspace();
+  const { isTherapy, terms, currency, hasFileStorage } = useWorkspace();
   const navigate = useNavigate();
   const router = useRouter();
   const { contactId } = Route.useParams();
@@ -483,7 +483,12 @@ function ContactDetail() {
               (isTherapy ? "gap-[16px]" : "gap-[22px]")
             }
           >
-            {(isTherapy ? THERAPY_TABS : COMPANY_TABS).map((key) => (
+            {(isTherapy
+              ? THERAPY_TABS
+              : hasFileStorage
+                ? [...COMPANY_TABS, "files" as const]
+                : COMPANY_TABS
+            ).map((key) => (
               <button
                 key={key}
                 type="button"
