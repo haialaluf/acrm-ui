@@ -70,15 +70,15 @@ export function StagePill({
   const { translate: t } = useTranslation();
   return (
     <span
-      className={`stage-tone inline-flex items-center gap-[6px] rounded-full whitespace-nowrap font-medium leading-[18px] bg-[var(--stage-bg)] text-[var(--stage-fg)] ${
+      className={`stage-tone inline-flex max-w-full min-w-0 items-center gap-[6px] rounded-full whitespace-nowrap font-medium leading-[18px] bg-[var(--stage-bg)] text-[var(--stage-fg)] ${
         size === "sm"
           ? "text-[12px] px-[8px] py-[1px]"
           : "text-[13px] px-[10px] py-[3px]"
       }`}
       style={stageToneStyle(stage)}
     >
-      <span className="w-[6px] h-[6px] rounded-full bg-[var(--stage-dot)]" />
-      {stage?.name || t("No stage")}
+      <span className="shrink-0 w-[6px] h-[6px] rounded-full bg-[var(--stage-dot)]" />
+      <span className="truncate">{stage?.name || t("No stage")}</span>
     </span>
   );
 }

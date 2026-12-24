@@ -3,6 +3,12 @@ import { useVirtualizer } from "@tanstack/react-virtual";
 import type { ContactWithAddressesRow } from "@/supabase/client";
 import Checkbox from "@/components/Checkbox";
 import ListRow from "@/components/ListRow";
+import ColumnTitle from "@/components/table/ColumnTitle";
+import type { TableColumn } from "@/components/table/fitColumns";
+import {
+  columnWidth,
+  useTableColumns,
+} from "@/components/table/useTableColumns";
 import { useTranslation } from "@/hooks/useTranslation";
 import ContactListItem from "./ContactListItem";
 
@@ -35,11 +41,8 @@ export type ContactListRow =
   | ContactRow
   | ItemRow;
 
-/** A column after the name. `className` sizes both its header and its cells. */
-export type ContactColumn = {
-  id: string;
-  label: string;
-  className: string;
+/** A column after the name. */
+export type ContactColumn = TableColumn & {
   render: (key: string) => ReactNode;
 };
 
@@ -47,6 +50,9 @@ export type ContactColumn = {
 const leftAt = new Map<string, number>();
 
 const TITLES_HEIGHT = 32;
+const ROW_PADDING = 20;
+const CHECKBOX_WIDTH = 30;
+const NO_COLUMNS: ContactColumn[] = [];
 const LETTER_HEIGHT = 28;
 const ROW_GAP = 4;
 const ROW_HEIGHT = 72 + ROW_GAP;
@@ -70,7 +76,8 @@ export default function ContactList({
   className,
   scrollResetKey,
   placeKey,
-  columns,
+  tableId,
+  columns = NO_COLUMNS,
   nameLabel,
 }: {
   rows: ContactListRow[];
@@ -91,12 +98,28 @@ export default function ContactList({
   scrollResetKey?: unknown;
   /** Present to come back to the same place after a visit to another page. */
   placeKey?: string;
+  /** Remembers the column widths under this name. */
+  tableId?: string;
   columns?: ContactColumn[];
-  /** Present to draw the row of column titles; this one is the name's. */
+  /** Present to draw the row of column titles, whose edges resize the columns;
+   *  this one is the name's. */
   nameLabel?: string;
 }) {
   const { translate: t } = useTranslation();
-  const scroller = useRef<HTMLDivElement>(null);
+  const isTable = !!nameLabel;
+  const {
+    ref: scroller,
+    visible,
+    heads,
+    style,
+  } = useTableColumns<TableColumn>({
+    tableId,
+    columns: isTable
+      ? [{ id: "name", label: nameLabel, grow: 2, minWidth: 140 }, ...columns]
+      : NO_COLUMNS,
+    inset: ROW_PADDING + (selectedKeys && onToggle ? CHECKBOX_WIDTH : 0),
+  });
+  const shown = columns.filter((c) => !isTable || visible.includes(c));
   const isAllSelected = rows.every(
     (row) => row.kind !== "contact" || !!selectedKeys?.has(row.key),
   );
@@ -150,24 +173,30 @@ export default function ContactList({
   return (
     <div
       ref={scroller}
-      className={`grow min-h-0 overflow-y-auto [scrollbar-gutter:stable] w-full px-[10px] ${className ?? ""}`}
+      style={isTable ? style : undefined}
+      className={`grow min-h-0 overflow-y-auto ${isTable ? "overflow-x-auto" : ""} [scrollbar-gutter:stable] w-full px-[10px] ${className ?? ""}`}
     >
       {nameLabel && rows.length > 0 && (
-        <div
-          className={`sticky top-0 z-10 flex items-center h-[32px] px-[10px] bg-background border-b border-border text-[13px] text-muted-foreground ${dense ? "gap-[10px]" : "gap-[15px]"}`}
-        >
-          {onToggleAll && (
-            <Checkbox
-              checked={isAllSelected}
-              onChange={onToggleAll}
-              label={t("Select all")}
-            />
-          )}
-          <span className="grow-[2] basis-0 min-w-0">{nameLabel}</span>
-          {columns?.map((c) => (
-            <span key={c.id} className={`truncate ${c.className}`}>
-              {c.label}
+        <div className="sticky top-0 z-10 flex items-center h-[32px] min-w-(--table-width) px-[10px] bg-background border-b border-border text-[13px] text-muted-foreground">
+          {selectedKeys && onToggle && (
+            <span className="shrink-0 flex w-[30px]">
+              {onToggleAll && (
+                <Checkbox
+                  checked={isAllSelected}
+                  onChange={onToggleAll}
+                  label={t("Select all")}
+                />
+              )}
             </span>
+          )}
+          {heads.map((head) => (
+            <div
+              key={head.column.id}
+              style={columnWidth(head.column.id)}
+              className="relative shrink-0 h-full flex items-center pe-[14px]"
+            >
+              <ColumnTitle head={head} />
+            </div>
           ))}
         </div>
       )}
@@ -175,15 +204,19 @@ export default function ContactList({
         empty
       ) : (
         <div
-          className="relative w-full"
+          className={`relative w-full ${isTable ? "min-w-(--table-width)" : ""}`}
           style={{ height: virtualizer.getTotalSize() }}
         >
           {virtualItems.map((virtualRow) => {
             const row = rows[virtualRow.index];
             const cells =
               row.kind === "contact" || row.kind === "item"
-                ? columns?.map((c) => (
-                    <div key={c.id} className={c.className}>
+                ? shown.map((c) => (
+                    <div
+                      key={c.id}
+                      style={isTable ? columnWidth(c.id) : undefined}
+                      className={`shrink-0 overflow-x-clip ${isTable ? "pe-[10px]" : "max-w-[45%]"} ${c.className ?? ""}`}
+                    >
                       {c.render(row.key)}
                     </div>
                   ))
@@ -212,6 +245,7 @@ export default function ContactList({
                       subtitle={row.subtitle}
                       aside={row.aside}
                       dense={dense}
+                      isTable={isTable}
                       active={row.key === activeKey}
                       onOpen={onOpen ? () => onOpen(row.key) : undefined}
                     >
@@ -224,6 +258,7 @@ export default function ContactList({
                       contact={row.contact}
                       subtitle={row.subtitle}
                       dense={dense}
+                      isTable={isTable}
                       disabledReason={row.disabledReason}
                       selected={selectedKeys?.has(row.key)}
                       active={row.key === activeKey}

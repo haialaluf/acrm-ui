@@ -103,12 +103,12 @@ export default function AutomationsList({
   const column = (
     id: string,
     label: string,
-    className: string,
+    look: Partial<ContactColumn>,
     cell: (automation: (typeof shown)[number]) => ReactNode,
   ): ContactColumn => ({
     id,
     label,
-    className,
+    ...look,
     render: (key) => {
       const automation = byId.get(key);
       return automation ? cell(automation) : null;
@@ -117,26 +117,30 @@ export default function AutomationsList({
   const number = (
     id: string,
     label: string,
-    fits: string,
+    hideBelow: number,
     value: (automation: (typeof shown)[number]) => number,
   ) =>
     column(
       id,
       label,
-      `w-[110px] shrink-0 ${fits} text-[14px] text-muted-foreground truncate`,
+      {
+        width: 145,
+        hideBelow,
+        className: "text-[14px] text-muted-foreground truncate",
+      },
       (a) => value(a).toLocaleString(),
     );
 
   const status = column(
     "status",
     t("Status"),
-    "w-[90px] shrink-0 @max-[480px]:hidden",
+    { width: 100, hideBelow: 480 },
     ({ status: at }) => {
       const { label, tone } = STATUSES[at] ?? STATUSES.draft;
       return <StatusBadge label={t(label)} tone={tone} />;
     },
   );
-  const controls = column("controls", "", "w-[80px] shrink-0", (automation) => (
+  const controls = column("controls", "", { width: 90 }, (automation) => (
     <div
       className="flex items-center justify-end gap-[6px]"
       onClick={(e) => e.stopPropagation()}
@@ -183,19 +187,17 @@ export default function AutomationsList({
     ? [controls]
     : [
         status,
-        number("steps", t("Steps"), "@max-[860px]:hidden", (a) =>
-          countSteps(a.steps),
-        ),
+        number("steps", t("Steps"), 860, (a) => countSteps(a.steps)),
         number(
           "entered",
           t("Entered (30 days)"),
-          "@max-[620px]:hidden",
+          620,
           (a) => stats?.get(a.id)?.entered ?? 0,
         ),
         number(
           "completed",
           t("Completed (30 days)"),
-          "@max-[740px]:hidden",
+          740,
           (a) => stats?.get(a.id)?.completed ?? 0,
         ),
         controls,
@@ -216,6 +218,7 @@ export default function AutomationsList({
   return (
     <>
       <ListPage
+        tableId="automations"
         title={t("Automations")}
         search={search}
         onSearch={setSearch}

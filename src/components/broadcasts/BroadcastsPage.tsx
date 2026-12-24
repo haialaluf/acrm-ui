@@ -102,28 +102,23 @@ export default function BroadcastsPage({
   const column = (
     id: string,
     label: string,
-    className: string,
+    look: Partial<ContactColumn>,
     cell: (row: (typeof all)[number]) => React.ReactNode,
   ): ContactColumn => ({
     id,
     label,
-    className,
+    ...look,
     render: (key) => {
       const row = byKey.get(key);
       return row ? cell(row) : null;
     },
   });
-  const status = column(
-    "status",
-    t("Status"),
-    isMobile ? "shrink-0" : "w-[120px] shrink-0",
-    (r) => (
-      <StatusBadge
-        label={batchStatusLabel(r.status, t)}
-        tone={batchStatusTone(r.status)}
-      />
-    ),
-  );
+  const status = column("status", t("Status"), { width: 130 }, (r) => (
+    <StatusBadge
+      label={batchStatusLabel(r.status, t)}
+      tone={batchStatusTone(r.status)}
+    />
+  ));
   const muted = "text-[14px] text-muted-foreground truncate";
   const columns = isMobile
     ? [status]
@@ -132,19 +127,19 @@ export default function BroadcastsPage({
         column(
           "when",
           t("When"),
-          `w-[170px] shrink-0 @max-[560px]:hidden ${muted}`,
+          { width: 180, hideBelow: 560, className: muted },
           (r) => when(r.batch),
         ),
         column(
           "recipients",
           t("Recipients"),
-          `w-[90px] shrink-0 @max-[700px]:hidden ${muted}`,
+          { width: 100, hideBelow: 700, className: muted },
           (r) => (r.batch.recipient_count ?? 0).toLocaleString(),
         ),
         column(
           "result",
           t("Result"),
-          `w-[190px] shrink-0 @max-[860px]:hidden ${muted}`,
+          { width: 200, hideBelow: 860, className: muted },
           ({ batch, isUpcoming, status: at }) => {
             const sent = batch.sent_count ?? 0;
             if (isUpcoming) {
@@ -182,6 +177,7 @@ export default function BroadcastsPage({
 
   return (
     <ListPage
+      tableId="broadcasts"
       title={t("Broadcasts")}
       search={search}
       onSearch={setSearch}

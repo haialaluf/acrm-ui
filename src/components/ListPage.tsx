@@ -48,7 +48,12 @@ export default function ListPage({
   panel?: ReactNode;
 } & Pick<
   ComponentProps<typeof ContactList>,
-  "columns" | "nameLabel" | "activeKey" | "onOpen" | "scrollResetKey"
+  | "tableId"
+  | "columns"
+  | "nameLabel"
+  | "activeKey"
+  | "onOpen"
+  | "scrollResetKey"
 >) {
   const { translate: t } = useTranslation();
   const isMobile = useIsMobile();

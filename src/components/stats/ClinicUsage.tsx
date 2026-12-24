@@ -7,6 +7,7 @@ import {
   useMonthRecordedReports,
 } from "@/queries/useClinicUsage";
 import { useCurrentAgents } from "@/queries/useAgents";
+import DataTable from "@/components/table/DataTable";
 import StatsPanel from "./StatsPanel";
 
 type SummaryRow = {
@@ -26,6 +27,7 @@ type Totals = {
 };
 
 const EMPTY: Totals = { runs: 0, pages: 0, seconds: 0, cost: 0 };
+const number = { grow: 1, minWidth: 100 };
 const QUESTION_FEATURES = ["patient_ai", "session_ai", "clinic_ai"];
 
 function monthStart(offset: number): string {
@@ -455,54 +457,54 @@ export default function ClinicUsage() {
           </div>
         </div>
 
-        <div className="flex flex-col gap-[8px] p-[18px] rounded-[16px] border border-border bg-background overflow-x-auto">
+        <div className="flex flex-col gap-[8px] p-[18px] rounded-[16px] border border-border bg-background">
           <h3 className="text-[15px] font-semibold">{t("By team member")}</h3>
           {members.length ? (
-            <table className="w-full text-[14px] border-collapse">
-              <thead>
-                <tr className="text-[12.5px] text-muted-foreground">
-                  {[
-                    t("Name"),
-                    t("Sessions recorded"),
-                    t("Recording time"),
-                    t("Session summaries"),
-                    t("AI questions"),
-                    t("Cost"),
-                  ].map((heading) => (
-                    <th
-                      key={heading}
-                      className="text-start font-medium py-[8px] border-b border-border"
-                    >
-                      {heading}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {members.map((member) => (
-                  <tr key={member.userId ?? "none"}>
-                    <td className="py-[10px] border-b border-border">
-                      {member.name}
-                    </td>
-                    <td className="py-[10px] border-b border-border">
-                      {member.recordings.runs}
-                    </td>
-                    <td className="py-[10px] border-b border-border">
-                      {duration(member.recordings.seconds)}
-                    </td>
-                    <td className="py-[10px] border-b border-border">
-                      {member.summaries}
-                    </td>
-                    <td className="py-[10px] border-b border-border">
-                      {member.questions}
-                    </td>
-                    <td className="py-[10px] border-b border-border" dir="ltr">
-                      {usd(member.cost)}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+            <DataTable
+              tableId="clinic-usage"
+              rows={members}
+              rowKey={(member) => member.userId ?? "none"}
+              columns={[
+                {
+                  id: "name",
+                  label: t("Name"),
+                  grow: 2,
+                  minWidth: 120,
+                  cell: (member) => member.name,
+                },
+                {
+                  id: "recordings",
+                  label: t("Sessions recorded"),
+                  ...number,
+                  cell: (member) => member.recordings.runs,
+                },
+                {
+                  id: "time",
+                  label: t("Recording time"),
+                  ...number,
+                  cell: (member) => duration(member.recordings.seconds),
+                },
+                {
+                  id: "summaries",
+                  label: t("Session summaries"),
+                  ...number,
+                  cell: (member) => member.summaries,
+                },
+                {
+                  id: "questions",
+                  label: t("AI questions"),
+                  ...number,
+                  cell: (member) => member.questions,
+                },
+                {
+                  id: "cost",
+                  label: t("Cost"),
+                  ...number,
+                  dir: "ltr",
+                  cell: (member) => usd(member.cost),
+                },
+              ]}
+            />
           ) : (
             <div className="text-muted-foreground text-center py-[24px]">
               {t("No usage this month")}

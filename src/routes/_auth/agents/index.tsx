@@ -57,7 +57,7 @@ function ListAgents() {
   const status: ContactColumn = {
     id: "status",
     label: t("Status"),
-    className: isMobile ? "shrink-0" : "w-[130px] shrink-0",
+    width: 140,
     render: (key) => {
       const mode = MODES[byId.get(key)?.extra?.mode ?? ""];
       return mode && <StatusBadge label={t(mode.label)} tone={mode.tone} />;
@@ -79,6 +79,7 @@ function ListAgents() {
 
   return (
     <ListPage
+      tableId="agents"
       title={t("Agents")}
       search={search}
       onSearch={setSearch}

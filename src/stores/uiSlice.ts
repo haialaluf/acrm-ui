@@ -1,6 +1,7 @@
 import type { StateCreator } from "zustand";
 import type { User } from "@supabase/supabase-js";
 import type { AppState } from "./useBoundStore";
+import type { ColumnWidths } from "@/components/table/fitColumns";
 import dayjs from "dayjs";
 import type {
   ConversationRow,
@@ -101,6 +102,8 @@ export type UIState = {
   tagsFilter: string[];
   /** The calendar looked at last, which the calendars page opens on. */
   calendarId: string | null;
+  /** The column widths the user dragged, by table. */
+  columnWidths: Record<string, ColumnWidths>;
   isLoading: boolean;
   language: Language;
 };
@@ -117,6 +120,7 @@ export type UIActions = {
   setSearchPattern: (searchPattern: string) => void;
   setTagsFilter: (tagsFilter: string[]) => void;
   setCalendarId: (id: string) => void;
+  setColumnWidths: (tableId: string, widths: ColumnWidths) => void;
   setTemplateDraft: (convId: string, draft: TemplateDraft | null) => void;
   setLanguage: (lang: Language) => void;
 };
@@ -145,6 +149,7 @@ export const createUISlice: StateCreator<Partial<AppState>> = (
   searchPattern: "",
   tagsFilter: [],
   calendarId: null,
+  columnWidths: {},
   isLoading: false,
   language: detectDefaultLanguage(),
   toggle: (component: keyof UIState, value?: boolean) =>
@@ -209,6 +214,13 @@ export const createUISlice: StateCreator<Partial<AppState>> = (
     })),
   setCalendarId: (calendarId: string) =>
     set((state) => ({ ui: { ...state.ui, calendarId } })),
+  setColumnWidths: (tableId: string, widths: ColumnWidths) =>
+    set((state) => ({
+      ui: {
+        ...state.ui,
+        columnWidths: { ...state.ui.columnWidths, [tableId]: widths },
+      },
+    })),
   setTemplateDraft: (convId: string, draft: TemplateDraft | null) =>
     set((state) => {
       const templateDrafts = new Map(state.ui.templateDrafts);

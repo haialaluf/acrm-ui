@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import SectionHeader from "@/components/SectionHeader";
 import SectionBody from "@/components/SectionBody";
+import DataTable from "@/components/table/DataTable";
 import HeaderButton from "@/components/HeaderButton";
 import { Btn } from "@/components/leads/LeadBits";
 import ContactTagSelect from "@/components/ContactTagSelect";
@@ -38,6 +39,11 @@ export const Route = createFileRoute("/_auth/contacts/import")({
 
 type ImportState = "pick" | "uploaded" | "importing" | "done";
 type RowStatus = "ok" | "err" | "dup";
+const ROW_COLORS: Record<RowStatus, string> = {
+  ok: "",
+  err: "bg-destructive/6",
+  dup: "bg-warning/8",
+};
 type Mapping = {
   name: number | null;
   firstname: number | null;
@@ -428,79 +434,61 @@ function ImportContacts() {
                     })}
                   </div>
                 </div>
-                <div
-                  className="rounded-xl overflow-auto"
-                  style={{ border: "1px solid var(--border)", maxHeight: 260 }}
-                >
-                  <table className="preview-table">
-                    <thead>
-                      <tr>
-                        <th style={{ width: 28 }}></th>
-                        {file.headers.map((h, i) => (
-                          <th key={i}>
-                            <div className="flex items-center gap-1">
-                              {h}
-                              <FieldRoleChip mapping={mapping} idx={i} t={t} />
-                            </div>
-                          </th>
-                        ))}
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {previewRows.map(({ cells, status, existing }, ri) => (
-                        <tr
-                          key={ri}
-                          className={
-                            status === "err"
-                              ? "row-error"
-                              : status === "dup"
-                                ? "row-dupe"
-                                : ""
-                          }
+                <DataTable
+                  key={file.filename}
+                  className="max-h-[260px] rounded-xl border border-border"
+                  rows={previewRows}
+                  rowKey={(_, i) => i}
+                  rowClassName={({ status }) => ROW_COLORS[status]}
+                  columns={[
+                    {
+                      id: "status",
+                      width: 44,
+                      cell: ({ status, existing }) =>
+                        status === "err" ? (
+                          <span className="row-tag err">!</span>
+                        ) : status === "dup" ? (
+                          <span
+                            className="row-tag dup"
+                            title={
+                              fill(t, "Duplicate of {name}", {
+                                name: existing?.name || t("existing contact"),
+                              }) +
+                              (existing?.removed
+                                ? ` · ${t("This contact asked to be removed")}`
+                                : "")
+                            }
+                          >
+                            ⎘
+                          </span>
+                        ) : (
+                          <span className="row-tag ok">✓</span>
+                        ),
+                    },
+                    ...file.headers.map((header, i) => ({
+                      id: String(i),
+                      label: (
+                        <span
+                          className="flex items-center gap-1"
+                          title={header}
                         >
-                          <td>
-                            {status === "err" && (
-                              <span className="row-tag err">!</span>
-                            )}
-                            {status === "dup" && (
-                              <span
-                                className="row-tag dup"
-                                title={
-                                  fill(t, "Duplicate of {name}", {
-                                    name:
-                                      existing?.name || t("existing contact"),
-                                  }) +
-                                  (existing?.removed
-                                    ? ` · ${t("This contact asked to be removed")}`
-                                    : "")
-                                }
-                              >
-                                ⎘
-                              </span>
-                            )}
-                            {status === "ok" && (
-                              <span className="row-tag ok">✓</span>
-                            )}
-                          </td>
-                          {cells.map((cell, ci) => (
-                            <td
-                              key={ci}
-                              style={
-                                ci === mapping.phone
-                                  ? { direction: "ltr", textAlign: "start" }
-                                  : undefined
-                              }
-                            >
-                              {cell || (
-                                <span className="text-muted-foreground">-</span>
-                              )}
-                            </td>
-                          ))}
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
+                          <span className="truncate">{header}</span>
+                          <FieldRoleChip mapping={mapping} idx={i} t={t} />
+                        </span>
+                      ),
+                      grow: 1,
+                      minWidth: previewWidth([
+                        header,
+                        ...previewRows.map(({ cells }) => cells[i] ?? ""),
+                      ]),
+                      dir: i === mapping.phone ? ("ltr" as const) : undefined,
+                      cell: ({ cells }: { cells: string[] }) =>
+                        cells[i] || (
+                          <span className="text-muted-foreground">-</span>
+                        ),
+                    })),
+                  ]}
+                />
               </div>
 
               <div className="h-px" style={{ background: "var(--border)" }} />
@@ -992,6 +980,12 @@ function ValidationBanner({
   );
 }
 
+/** Enough for a phone number or an email on one line; longer text wraps. */
+function previewWidth(texts: string[]) {
+  const longest = Math.max(...texts.map((text) => text.length));
+  return Math.min(220, Math.max(110, 28 + longest * 8));
+}
+
 function FieldRoleChip({
   mapping,
   idx,
@@ -1025,7 +1019,7 @@ function FieldRoleChip({
   if (!role) return null;
   return (
     <span
-      className="row-tag"
+      className="row-tag shrink-0"
       style={{
         background: `oklch(from ${color} l c h / 0.13)`,
         color,

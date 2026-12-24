@@ -793,6 +793,7 @@ export default function PeoplePage({
               />
             ) : (
               <ContactList
+                tableId="people"
                 rows={rows}
                 columns={columns}
                 dense={!isMobile}

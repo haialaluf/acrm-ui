@@ -40,12 +40,12 @@ export function usePeopleColumns({
   const column = (
     id: string,
     label: string,
-    className: string,
+    look: Partial<ContactColumn>,
     cell: (person: Person) => React.ReactNode,
   ): ContactColumn => ({
     id,
     label,
-    className,
+    ...look,
     render: (key) => {
       const person = byId.get(key);
       return person ? cell(person) : null;
@@ -57,7 +57,7 @@ export function usePeopleColumns({
     column(
       "stage",
       t("Stage"),
-      isMobile ? "shrink-0 max-w-[45%]" : "w-[180px] shrink-0",
+      { width: 190 },
       (p) =>
         p.tab !== ARCHIVED_TAB && (
           <StagePicker
@@ -79,7 +79,7 @@ export function usePeopleColumns({
           column(
             "next",
             flow ? t("Next step") : t("Next session"),
-            "w-[220px] shrink-0 @max-[620px]:hidden text-[14px] text-muted-foreground",
+            { width: 230, hideBelow: 620, className: muted },
             (p) => <PersonNext person={p} />,
           ),
         ]
@@ -89,7 +89,7 @@ export function usePeopleColumns({
           column(
             "payment",
             t("To pay"),
-            "w-[100px] shrink-0 @max-[760px]:hidden text-[14px] text-muted-foreground",
+            { width: 110, hideBelow: 760, className: muted },
             ({ sessions }) =>
               sessions && sessions.unpaidCount > 0 ? (
                 <span className="truncate">
@@ -108,7 +108,7 @@ export function usePeopleColumns({
           column(
             "field",
             field.label,
-            `grow basis-0 min-w-0 @max-[960px]:hidden ${muted}`,
+            { grow: 1, hideBelow: 960, className: muted },
             (p) => fieldText(p, field, money),
           ),
         ]
@@ -116,7 +116,7 @@ export function usePeopleColumns({
     column(
       "source",
       t("Source"),
-      `grow basis-0 min-w-0 @max-[960px]:hidden ${muted}`,
+      { grow: 1, hideBelow: 960, className: muted },
       (p) => (
         // Reads in its own direction, so a long name is cut at its end.
         <span dir="auto" className="inline-block align-top max-w-full truncate">
@@ -124,27 +124,26 @@ export function usePeopleColumns({
         </span>
       ),
     ),
-    column(
-      "tags",
-      t("Tags"),
-      "grow basis-0 min-w-0 @max-[1200px]:hidden",
-      (p) => (
-        <span className="flex gap-[4px] overflow-hidden">
-          {(p.contact.tags ?? []).map((tag) => (
-            <span
-              key={tag}
-              className="first:shrink-0 max-w-full truncate rounded-[6px] px-[8px] py-[2px] text-[13px] bg-muted text-foreground"
-            >
-              {tag}
-            </span>
-          ))}
-        </span>
-      ),
-    ),
+    column("tags", t("Tags"), { grow: 1, hideBelow: 1200 }, (p) => (
+      <span className="flex gap-[4px] overflow-hidden">
+        {(p.contact.tags ?? []).map((tag) => (
+          <span
+            key={tag}
+            className="first:shrink-0 max-w-full truncate rounded-[6px] px-[8px] py-[2px] text-[13px] bg-muted text-foreground"
+          >
+            {tag}
+          </span>
+        ))}
+      </span>
+    )),
     column(
       "last",
       t("Last message"),
-      `w-[124px] shrink-0 text-[13px] text-muted-foreground ${isTherapy ? "@max-[960px]:hidden" : "@max-[760px]:hidden"}`,
+      {
+        width: 134,
+        hideBelow: isTherapy ? 960 : 760,
+        className: "text-[13px] text-muted-foreground",
+      },
       ({ activity, waitingReply }) => {
         const at = Math.max(
           activity?.lastReceivedAt ?? 0,

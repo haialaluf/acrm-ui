@@ -25,6 +25,7 @@ import {
 } from "lucide-react";
 import { useTranslation } from "@/hooks/useTranslation";
 import { useIsMobile } from "@/hooks/useIsMobile";
+import DataTable, { type DataColumn } from "@/components/table/DataTable";
 import {
   type ChatMessage,
   type ChatThread,
@@ -32,6 +33,8 @@ import {
   newId,
   useTherapyStore,
 } from "./therapyStore";
+
+type AnswerRow = NonNullable<ChatMessage["table"]>["rows"][number];
 
 export type Answer = Omit<ChatMessage, "id" | "role" | "createdAt">;
 
@@ -325,46 +328,39 @@ function AssistantMessage({
         </ul>
       )}
       {message.table && (
-        <div className="rounded-[12px] border border-border overflow-hidden bg-background">
-          <div
-            className="grid gap-[10px] px-[12px] py-[8px] bg-muted text-[12px] text-muted-foreground"
-            style={{ gridTemplateColumns: tableColumns(message.table) }}
-          >
-            {message.table.head.map((h) => (
-              <span key={h}>{h}</span>
-            ))}
-          </div>
-          {message.table.rows.map((row, i) => (
-            <div
-              key={i}
-              className="grid gap-[10px] px-[12px] py-[9px] text-[13px] border-t border-border items-center"
-              style={{ gridTemplateColumns: tableColumns(message.table!) }}
-            >
-              {row.cells.map((cell, j) =>
-                j === 0 && row.contactId ? (
+        <DataTable
+          className="rounded-[12px] border border-border bg-background"
+          rows={message.table.rows}
+          rowKey={(_, i) => i}
+          columns={message.table.head.map(
+            (label, i): DataColumn<AnswerRow> => ({
+              id: String(i),
+              label,
+              ...columnSize([
+                label,
+                ...message.table!.rows.map((row) => row.cells[i] ?? ""),
+              ]),
+              cell: ({ cells, contactId }) =>
+                i === 0 && contactId ? (
                   <button
-                    key={j}
                     type="button"
-                    className="text-start text-primary font-medium min-w-0 [overflow-wrap:anywhere]"
+                    className="text-start text-primary font-medium [overflow-wrap:anywhere]"
                     onClick={() =>
                       onCitation?.({
                         kind: "patient",
-                        label: cell,
-                        contactId: row.contactId,
+                        label: cells[i],
+                        contactId,
                       })
                     }
                   >
-                    {cell}
+                    {cells[i]}
                   </button>
                 ) : (
-                  <span key={j} className="min-w-0 [overflow-wrap:anywhere]">
-                    {cell}
-                  </span>
+                  cells[i]
                 ),
-              )}
-            </div>
-          ))}
-        </div>
+            }),
+          )}
+        />
       )}
       {extra}
       {message.action === "draft_reminders" && (
@@ -411,16 +407,11 @@ function AssistantMessage({
 
 /** Short columns (times, prices) always fit their text; long ones (names)
  *  get the rest and wrap, so nothing is cut off on a phone. */
-function tableColumns(table: { head: string[]; rows: { cells: string[] }[] }) {
-  return table.head
-    .map((head, i) => {
-      const longest = Math.max(
-        head.length,
-        ...table.rows.map((row) => (row.cells[i] ?? "").length),
-      );
-      return longest <= 8 ? "minmax(max-content, 1fr)" : "minmax(0, 2fr)";
-    })
-    .join(" ");
+function columnSize(texts: string[]) {
+  const longest = Math.max(...texts.map((text) => text.length));
+  return longest <= 8
+    ? { grow: 1, minWidth: 28 + longest * 8 }
+    : { grow: 2, minWidth: 90 };
 }
 
 // practice-ask's user-facing errors; anything else is technical and stays in

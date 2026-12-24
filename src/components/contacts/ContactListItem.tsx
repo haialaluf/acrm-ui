@@ -16,6 +16,7 @@ export default function ContactListItem({
   /** Usually the one address this row stands for, formatted for display. */
   subtitle: ReactNode;
   dense?: boolean;
+  isTable?: boolean;
   selected?: boolean;
   active?: boolean;
   onToggle?: () => void;

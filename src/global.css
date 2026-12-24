@@ -749,36 +749,6 @@ input[type="range"]::-moz-range-track {
   padding: 12px;
 }
 
-.preview-table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 13px;
-}
-.preview-table th {
-  text-align: start;
-  font-weight: 500;
-  color: var(--muted-foreground);
-  padding: 8px 10px;
-  border-bottom: 1px solid var(--border);
-  background: var(--sidebar);
-  position: sticky;
-  top: 0;
-}
-.preview-table td {
-  padding: 8px 10px;
-  border-bottom: 1px solid var(--border);
-  color: var(--foreground);
-}
-.preview-table tr:last-child td {
-  border-bottom: none;
-}
-.preview-table tr.row-error td {
-  background: oklch(from var(--destructive) l c h / 0.06);
-}
-.preview-table tr.row-dupe td {
-  background: oklch(from var(--warning) l c h / 0.08);
-}
-
 .row-tag {
   display: inline-block;
   font-size: 11px;

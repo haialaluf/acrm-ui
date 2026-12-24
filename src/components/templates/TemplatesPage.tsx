@@ -89,17 +89,18 @@ export default function TemplatesPage({
   const text = (
     id: "category" | "extra",
     label: string,
-    className: string,
+    look: Partial<ContactColumn>,
   ): ContactColumn => ({
     id,
     label,
-    className: `shrink-0 ${className} ${muted}`,
+    className: muted,
+    ...look,
     render: (key) => byId.get(key)?.[id],
   });
   const status: ContactColumn = {
     id: "status",
     label: t("Status"),
-    className: isMobile ? "shrink-0" : "w-[130px] shrink-0",
+    width: 140,
     render: (key) => {
       const at = byId.get(key)?.status;
       return at && <StatusBadge label={t(at.label)} tone={at.tone} />;
@@ -109,12 +110,11 @@ export default function TemplatesPage({
     ? [status]
     : [
         status,
-        text("category", t("Category"), "w-[120px] @max-[620px]:hidden"),
-        text(
-          "extra",
-          isEmail ? t("Last updated") : t("Language"),
-          "w-[130px] @max-[760px]:hidden",
-        ),
+        text("category", t("Category"), { width: 130, hideBelow: 620 }),
+        text("extra", isEmail ? t("Last updated") : t("Language"), {
+          width: 140,
+          hideBelow: 760,
+        }),
       ];
 
   const newTemplate = (
@@ -144,6 +144,7 @@ export default function TemplatesPage({
 
   return (
     <ListPage
+      tableId="templates"
       title={t("Templates")}
       search={search}
       onSearch={setSearch}
