@@ -1,4 +1,11 @@
-import { createFileRoute, useParams } from "@tanstack/react-router";
+import {
+  createFileRoute,
+  useMatch,
+  useParams,
+  useSearch,
+} from "@tanstack/react-router";
+import { useWorkspace } from "@/hooks/useWorkspace";
+import type { PatientScreen } from "@/components/people/patientScreen";
 import PeoplePage from "@/components/people/PeoplePage";
 import { parsePeopleSearch } from "@/utils/peopleSearch";
 
@@ -14,9 +21,28 @@ function People() {
   // Read again here: the router keeps a value that `validateSearch` dropped.
   const search = parsePeopleSearch(Route.useSearch());
   const navigate = Route.useNavigate();
-  const { personId = null } = useParams({ strict: false });
+  const { isTherapy } = useWorkspace();
+  const { personId = null, reportId } = useParams({ strict: false });
+  const { ai, line } = useSearch({ strict: false });
+  const isRecord = !!useMatch({
+    from: "/_auth/people/$personId/record",
+    shouldThrow: false,
+  });
+  const screen: PatientScreen | null = isRecord
+    ? { kind: "record" }
+    : reportId
+      ? { kind: "report", reportId, ai: !!ai, line }
+      : personId && ai
+        ? { kind: "ai" }
+        : null;
 
   const hash = (prevHash?: string) => prevHash!;
+  /** The list's own part of the address. */
+  const list = (prev: Record<string, unknown>) => ({
+    ...prev,
+    ai: undefined,
+    line: undefined,
+  });
   const target = (id: string | null) =>
     id
       ? ({ to: "/people/$personId", params: { personId: id } } as const)
@@ -26,18 +52,21 @@ function People() {
     <PeoplePage
       search={search}
       personId={personId}
-      onSearch={(next) =>
+      screen={screen}
+      onSearch={(next) => {
+        // The filters are out of reach meanwhile.
+        if (screen && isTherapy) return;
         void navigate({
           ...target(personId),
           search: next,
           hash,
           replace: true,
-        })
-      }
+        });
+      }}
       onOpen={(id, options) =>
         void navigate({
           ...target(id),
-          search: (prev) => prev,
+          search: list,
           hash: options?.thread === undefined ? hash : (options.thread ?? ""),
           // Back returns to the list, not through everyone looked at.
           replace: !!id && !!personId,
@@ -47,7 +76,7 @@ function People() {
       onTalk={(threadKey, { keepsCard }) =>
         void navigate({
           ...target(keepsCard ? personId : null),
-          search: (prev) => prev,
+          search: list,
           hash: threadKey ?? "",
           replace: !threadKey,
         })

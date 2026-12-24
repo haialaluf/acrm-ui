@@ -160,6 +160,7 @@ export function usePersonWork({
     setSavedFrom,
     notify: actions.notify,
     toast: actions.toast,
+    setTab,
     cardProps: (person: Person) => ({
       lead: person.lead ?? draftLead(person),
       intent: reports[person.id] ?? null,
@@ -173,6 +174,7 @@ export function usePersonWork({
       onSnooze: (next: LeadNext) => snooze(person, next),
       isSaving: createLead.isPending || actions.saving,
       error: actions.error,
+      notify: actions.notify,
       tab,
       onTab: setTab,
     }),

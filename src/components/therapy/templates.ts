@@ -232,13 +232,13 @@ export const DEFAULT_TEMPLATES: ReportTemplate[] = [
   },
 ];
 
-/** A template with nothing filled in, for writing the report by hand. */
+/** A template with nothing filled in, for writing the report by hand. There is
+ *  nothing in it to check. */
 export function emptySections(template: ReportTemplate): ReportSection[] {
   return template.sections.map((s) => ({
     title: s.title,
     value: "",
     options: s.type === "checkboxes" ? s.options : undefined,
     checked: s.type === "checkboxes" ? [] : undefined,
-    flagged: !!s.confirm,
   }));
 }

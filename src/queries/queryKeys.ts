@@ -177,6 +177,8 @@ export const queryKeys = {
   },
   sessionReports: {
     org: (orgId: NullableId) => [orgId, "session-reports"] as const,
+    labels: (orgId: NullableId) =>
+      [orgId, "session-reports", "labels"] as const,
     contact: (orgId: NullableId, contactId: NullableId) =>
       [orgId, "session-reports", "contact", contactId] as const,
     contents: (orgId: NullableId, contactId: NullableId) =>

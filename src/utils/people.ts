@@ -40,6 +40,10 @@ export type PersonGroup =
 /** A heading in the list. A clinic shows every inquiry due today as one. */
 export type PersonSection = PersonGroup | "inquiries";
 
+/** Where a patient's reports stand: one to approve, one missing for a saved
+ *  recording, one being written, or nothing left to do. */
+export type ReportState = "draft" | "missing" | "writing" | "done";
+
 export type PersonSessions = {
   next: string | null;
   last: string | null;
@@ -56,6 +60,8 @@ export type Person = {
   /** A clinic's patient in treatment, as opposed to someone who inquired. */
   inCare: boolean;
   sessions: PersonSessions | null;
+  /** Null for someone who has never had a report. */
+  report: ReportState | null;
   group: PersonGroup;
   section: PersonSection;
   tab: string;
@@ -72,7 +78,9 @@ export type PeopleData = {
   flow: LeadFlow | null;
   isTherapy: boolean;
   sessions?: Map<string, SessionRow[]>;
-  missingReports?: Set<string>;
+  reports?: Map<string, ReportState>;
+  /** Sessions that have a report, so they are over whatever their booked end. */
+  reportedSessions?: Set<string>;
   activity?: Map<string, ContactActivity>;
 };
 
@@ -116,6 +124,7 @@ const COMPANY_GROUP_ORDER: PersonGroup[] = [
 function personSessions(
   rows: SessionRow[],
   price: number | null | undefined,
+  reported: Set<string> | undefined,
   now: Dayjs,
 ): PersonSessions {
   const booked = rows.filter((r) => r.status !== "cancelled");
@@ -127,7 +136,10 @@ function personSessions(
 
   return {
     ...sessionStats(booked, price, now),
-    next: starts((r) => !dayjs(r.ends_at).isBefore(now))[0] ?? null,
+    next:
+      starts(
+        (r) => !dayjs(r.ends_at).isBefore(now) && !reported?.has(r.id),
+      )[0] ?? null,
     last: starts((r) => dayjs(r.ends_at).isBefore(now)).at(-1) ?? null,
   };
 }
@@ -152,19 +164,25 @@ function contactActivity(
 function groupOf(
   person: Pick<
     Person,
-    "contact" | "lead" | "stage" | "inCare" | "sessions" | "arrivedAt"
+    | "contact"
+    | "lead"
+    | "stage"
+    | "inCare"
+    | "sessions"
+    | "report"
+    | "arrivedAt"
   >,
   data: PeopleData,
   now: Dayjs,
 ): PersonGroup {
-  const { contact, lead, stage, inCare, sessions, arrivedAt } = person;
+  const { contact, lead, stage, inCare, sessions, report, arrivedAt } = person;
   if (contact.archived_at) return "archived";
 
   if (inCare) {
     if (sessions?.next && dayjs(sessions.next).isSame(now, "day")) {
       return "session_today";
     }
-    if (data.missingReports?.has(contact.id)) return "no_report";
+    if (report && report !== "done") return "no_report";
     return sessions?.next ? "session_planned" : "no_session";
   }
 
@@ -197,17 +215,19 @@ export function buildPeople(data: PeopleData, now: Dayjs): Person[] {
       ? personSessions(
           data.sessions?.get(contact.id) ?? [],
           contact.extra?.session_price,
+          data.reportedSessions,
           now,
         )
       : null;
+    const report = data.reports?.get(contact.id) ?? null;
     const inCare =
       isTherapy &&
       (stage
         ? stage.phase === "won"
-        : !!sessions && (!!sessions.next || sessions.held > 0));
+        : !!sessions?.next || !!sessions?.held || !!report);
     const arrivedAt = lead?.created_time ?? contact.created_at;
     const group = groupOf(
-      { contact, lead, stage, inCare, sessions, arrivedAt },
+      { contact, lead, stage, inCare, sessions, report, arrivedAt },
       data,
       now,
     );
@@ -222,6 +242,7 @@ export function buildPeople(data: PeopleData, now: Dayjs): Person[] {
       stage,
       inCare,
       sessions,
+      report,
       group,
       section:
         isTherapy && INQUIRY_GROUPS.includes(group) ? "inquiries" : group,
@@ -229,7 +250,9 @@ export function buildPeople(data: PeopleData, now: Dayjs): Person[] {
         ? ARCHIVED_TAB
         : (stage?.id ??
           (inCare ? (careStage?.id ?? IN_CARE_TAB) : NO_STAGE_TAB)),
-      needsToday: NEEDS_TODAY.has(group),
+      needsToday:
+        NEEDS_TODAY.has(group) &&
+        !(group === "no_report" && report === "writing"),
       activity,
       waitingReply:
         !!activity?.lastReceivedAt &&
@@ -369,15 +392,25 @@ export type PeopleFilter = ContactFilterValue & {
   stage: string | null;
   today: boolean;
   waitingReply: boolean;
+  /** Whether patients owe for sessions. */
+  payments: Payment[];
   /** Chosen options by lead field id. */
   fields: Record<string, string[]>;
 };
+
+export const PAYMENTS = ["due", "paid"] as const;
+export type Payment = (typeof PAYMENTS)[number];
+
+/** Null for someone who has not had a session. */
+export const paymentOf = ({ sessions }: Person): Payment | null =>
+  sessions?.held ? (sessions.unpaidCount ? "due" : "paid") : null;
 
 export const emptyPeopleFilter = (): PeopleFilter => ({
   ...emptyContactFilter(),
   stage: null,
   today: false,
   waitingReply: false,
+  payments: [],
   fields: {},
 });
 
@@ -387,6 +420,7 @@ export type PeopleDimension =
   | "today"
   | "tags"
   | "sources"
+  | "payments"
   | "more"
   | `field:${string}`;
 
@@ -432,6 +466,15 @@ export function peopleMatcher(
     ["sources", contactHits({ sources })],
     ["more", (p) => inMore(p) && (!filter.waitingReply || p.waitingReply)],
   ];
+  if (filter.payments.length) {
+    checks.push([
+      "payments",
+      (p) => {
+        const payment = paymentOf(p);
+        return !!payment && filter.payments.includes(payment);
+      },
+    ]);
+  }
   if (filter.today) {
     checks.push(["today", (p) => p.needsToday]);
   }

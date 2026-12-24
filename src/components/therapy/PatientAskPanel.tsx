@@ -21,13 +21,28 @@ import { usePatientAnswers } from "./patientAnswers";
 import { usePatientChats } from "@/queries/usePatientChats";
 import { useSessionReport } from "@/queries/useSessionReports";
 import SessionAiIcon from "./SessionAiIcon";
-import { patientChatScope, sessionChatScope } from "./therapyStore";
+import {
+  type Citation,
+  patientChatScope,
+  sessionChatScope,
+} from "./therapyStore";
 
-function PatientAsk({ contact }: { contact: ContactWithAddressesRow }) {
+type PatientAskProps = {
+  reportId?: string;
+  /** `split` keeps earlier chats beside the open one, where there is room. */
+  layout: "split" | "stacked";
+  onClose: () => void;
+  onCitation: (citation: Citation) => void;
+};
+
+function PatientAsk({
+  contact,
+  reportId,
+  layout,
+  onClose,
+  onCitation,
+}: PatientAskProps & { contact: ContactWithAddressesRow }) {
   const { translate: t, currentLanguage } = useTranslation();
-  const navigate = useNavigate();
-  const { pathname } = useLocation();
-  const reportId = /\/reports\/([^/]+)$/.exec(pathname)?.[1];
   const { answer, name } = usePatientAnswers(contact, reportId);
   const chats = usePatientChats(contact.id, reportId);
   const { data: report } = useSessionReport(reportId ?? "");
@@ -35,13 +50,6 @@ function PatientAsk({ contact }: { contact: ContactWithAddressesRow }) {
 
   const inSweden = useAskAiInSweden();
   const [speed, setSpeed] = useState<AskAiSpeed>("fast");
-
-  const openTab = (tab: "sessions" | "notes" | "files") =>
-    void navigate({
-      to: "/contacts/$contactId",
-      params: { contactId: contact.id },
-      search: { tab, ai: true },
-    });
 
   return (
     <>
@@ -75,14 +83,7 @@ function PatientAsk({ contact }: { contact: ContactWithAddressesRow }) {
           type="button"
           title={t("Close")}
           className="w-[34px] h-[34px] shrink-0 rounded-full flex items-center justify-center hover:bg-accent"
-          onClick={() =>
-            void navigate({
-              to: ".",
-              search: (prev) => ({ ...prev, ai: undefined }),
-              hash: (prevHash) => prevHash!,
-              replace: true,
-            })
-          }
+          onClick={onClose}
         >
           <X className="w-[18px] h-[18px]" />
         </button>
@@ -93,7 +94,7 @@ function PatientAsk({ contact }: { contact: ContactWithAddressesRow }) {
           reportId ? sessionChatScope(reportId) : patientChatScope(contact.id)
         }
         store={chats}
-        layout="split"
+        layout={layout}
         icon={reportId ? SessionAiIcon : undefined}
         thinkingLabel={
           reportId
@@ -141,29 +142,63 @@ function PatientAsk({ contact }: { contact: ContactWithAddressesRow }) {
             )}
           </>
         }
-        onCitation={(citation) => {
-          if (citation.kind === "report" && citation.reportId) {
-            void navigate({
-              to: "/contacts/$contactId/reports/$reportId",
-              params: { contactId: contact.id, reportId: citation.reportId },
-              search: citation.line
-                ? { ai: true, line: citation.line }
-                : { ai: true },
-            });
-          } else if (citation.kind === "note") openTab("notes");
-          else if (citation.kind === "session") openTab("sessions");
-          else if (citation.kind === "file") openTab("files");
-        }}
+        onCitation={onCitation}
       />
     </>
   );
 }
 
-export default function PatientAskPanel({ contactId }: { contactId: string }) {
+/** Asking AI about one patient, or with a `reportId` about one session. */
+export default function PatientAskPanel({
+  contactId,
+  ...props
+}: PatientAskProps & { contactId: string }) {
   const { data: contact } = useContact(contactId);
   return (
-    <div className="flex flex-col h-full min-h-0 bg-background">
-      {contact && <PatientAsk contact={contact} />}
+    <div className="flex flex-col h-full min-h-0 min-w-0 grow bg-background text-foreground">
+      {contact && <PatientAsk contact={contact} {...props} />}
     </div>
+  );
+}
+
+/** The same on the contact page, beside the page itself. */
+export function ContactAskPanel({ contactId }: { contactId: string }) {
+  const navigate = useNavigate();
+  const { pathname } = useLocation();
+
+  const openTab = (tab: "sessions" | "notes" | "files") =>
+    void navigate({
+      to: "/contacts/$contactId",
+      params: { contactId },
+      search: { tab, ai: true },
+    });
+
+  return (
+    <PatientAskPanel
+      contactId={contactId}
+      reportId={/\/reports\/([^/]+)$/.exec(pathname)?.[1]}
+      layout="split"
+      onClose={() =>
+        void navigate({
+          to: ".",
+          search: (prev) => ({ ...prev, ai: undefined }),
+          hash: (prevHash) => prevHash!,
+          replace: true,
+        })
+      }
+      onCitation={(citation) => {
+        if (citation.kind === "report" && citation.reportId) {
+          void navigate({
+            to: "/contacts/$contactId/reports/$reportId",
+            params: { contactId, reportId: citation.reportId },
+            search: citation.line
+              ? { ai: true, line: citation.line }
+              : { ai: true },
+          });
+        } else if (citation.kind === "note") openTab("notes");
+        else if (citation.kind === "session") openTab("sessions");
+        else if (citation.kind === "file") openTab("files");
+      }}
+    />
   );
 }

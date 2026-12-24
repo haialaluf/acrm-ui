@@ -3,7 +3,12 @@ import type { Dayjs } from "dayjs";
 import { TickContext } from "@/contexts/useTick";
 import { useWorkspace } from "@/hooks/useWorkspace";
 import type { ContactWithAddressesRow } from "@/supabase/client";
-import { buildPeople, type PeopleData, type Person } from "@/utils/people";
+import {
+  buildPeople,
+  type PeopleData,
+  type Person,
+  type ReportState,
+} from "@/utils/people";
 import { useSessionsByContact } from "./useAppointments";
 import { useActivityByAddress } from "./useContactActivity";
 import { useArchivedContacts, useContacts } from "./useContacts";
@@ -12,6 +17,7 @@ import {
   useWaitingRecordings,
   type WaitingRecording,
 } from "./useSessionRecordings";
+import { useReportLabels, type ReportLabel } from "./useSessionReports";
 
 type Inputs = [
   contacts: ContactWithAddressesRow[] | undefined,
@@ -21,11 +27,35 @@ type Inputs = [
   isTherapy: boolean,
   sessions: PeopleData["sessions"],
   recordings: WaitingRecording[] | undefined,
+  reports: ReportLabel[] | undefined,
   activity: PeopleData["activity"],
   now: Dayjs,
 ];
 
 let last: { inputs: Inputs; people: Person[] } | null = null;
+
+const REPORT_STATES: ReportState[] = ["done", "writing", "missing", "draft"];
+
+/** Each patient's most pressing report. */
+function reportStates(
+  recordings: WaitingRecording[] = [],
+  reports: ReportLabel[] = [],
+) {
+  const states = new Map<string, ReportState>();
+  const add = (contactId: string, state: ReportState) => {
+    const known = states.get(contactId);
+    if (!known || REPORT_STATES.indexOf(state) > REPORT_STATES.indexOf(known)) {
+      states.set(contactId, state);
+    }
+  };
+  for (const { contact_id, status } of reports) {
+    add(contact_id, status === "draft" ? "draft" : "done");
+  }
+  for (const { contact_id, state } of recordings) {
+    add(contact_id, state === "writing" ? "writing" : "missing");
+  }
+  return states;
+}
 
 /** The menu, the list and the card ask for the same people at once, so the
  *  latest join is shared instead of kept once per component. */
@@ -39,7 +69,8 @@ function joinPeople(inputs: Inputs): Person[] {
     flow = null,
     isTherapy,
     sessions,
-    recordings = [],
+    recordings,
+    reports,
     activity,
     now,
   ] = inputs;
@@ -52,8 +83,12 @@ function joinPeople(inputs: Inputs): Person[] {
       flow,
       isTherapy,
       sessions,
-      missingReports: new Set(
-        recordings.flatMap((r) => (r.state === "writing" ? [] : r.contact_id)),
+      reports: reportStates(recordings, reports),
+      reportedSessions: new Set(
+        [
+          ...(reports ?? []),
+          ...(recordings ?? []).filter((r) => r.state === "writing"),
+        ].flatMap((r) => r.appointment_id ?? []),
       ),
       activity,
     },
@@ -77,6 +112,7 @@ export function usePeople() {
   const archived = useArchivedContacts(isTherapy);
   const sessions = useSessionsByContact(isTherapy);
   const recordings = useWaitingRecordings(undefined, isTherapy);
+  const reports = useReportLabels(isTherapy);
   const activity = useActivityByAddress();
 
   const people = joinPeople([
@@ -87,6 +123,7 @@ export function usePeople() {
     isTherapy,
     sessions.data,
     recordings.data,
+    reports.data,
     activity.data,
     now,
   ]);
@@ -116,7 +153,8 @@ export function usePeople() {
     flow: flow.data ?? null,
     isTherapy,
     isPending:
-      required.some((q) => q.isPending) || (isTherapy && recordings.isPending),
+      required.some((q) => q.isPending) ||
+      (isTherapy && (recordings.isPending || reports.isPending)),
     isError: required.some((q) => q.isError && !q.data),
     refetch: () =>
       Promise.all(required.filter((q) => q.isError).map((q) => q.refetch())),

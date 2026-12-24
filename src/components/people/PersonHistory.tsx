@@ -1,4 +1,4 @@
-import { useContext, useState, type ReactNode } from "react";
+import { useContext, useState } from "react";
 import dayjs from "dayjs";
 import {
   ArrowRight,
@@ -32,38 +32,10 @@ import { useLeadHistory } from "@/queries/useLeadHistory";
 import type { LeadFlow } from "@/supabase/client";
 import { CALL_STATUS_LABELS, formatCallDuration } from "@/utils/calls";
 import type { Person } from "@/utils/people";
-
-type Entry = { key: string; at: string; content: ReactNode };
+import HistoryEvent, { type HistoryEntry } from "./HistoryEvent";
+import { useSessionEntries } from "./useSessionEntries";
 
 const PAGE = 15;
-
-/** Laid out like a note, so the two read as one list. */
-function Event({
-  icon,
-  meta,
-  title,
-  children,
-}: {
-  icon: ReactNode;
-  meta: (string | null | undefined)[];
-  title: string;
-  children?: ReactNode;
-}) {
-  return (
-    <div className="flex gap-[10px]">
-      <span className="mt-[2px] shrink-0 text-muted-foreground">{icon}</span>
-      <div className="grow min-w-0">
-        <div className="truncate text-[12px] text-muted-foreground">
-          {meta.filter(Boolean).join(" · ")}
-        </div>
-        <div className="text-[15px] leading-relaxed mt-[3px] break-words">
-          {title}
-        </div>
-        {children}
-      </div>
-    </div>
-  );
-}
 
 /**
  * Everything that happened with a person, newest first: notes, what was
@@ -116,7 +88,14 @@ export default function PersonHistory({
     );
   }
 
-  const entries: Entry[] = [
+  const sessions = useSessionEntries({
+    contact,
+    appointments: appointments.data ?? [],
+    when,
+    enabled: isTherapy,
+  });
+
+  const entries: HistoryEntry[] = [
     ...(notes.data ?? []).map((note) => ({
       key: note.id,
       at: note.created_at,
@@ -135,7 +114,7 @@ export default function PersonHistory({
         key: lead.leadgen_id,
         at: lead.created_time,
         content: (
-          <Event
+          <HistoryEvent
             icon={
               lead.form_name ? (
                 <FileText className={iconSize} />
@@ -162,7 +141,7 @@ export default function PersonHistory({
           key: event.id,
           at: event.created_at,
           content: (
-            <Event
+            <HistoryEvent
               icon={
                 event.outcome_label ? (
                   <OutcomeIcon
@@ -193,7 +172,7 @@ export default function PersonHistory({
             key: "created",
             at: contact.created_at,
             content: (
-              <Event
+              <HistoryEvent
                 icon={<UserPlus className={iconSize} />}
                 meta={[when(contact.created_at), sourceLabel(contact.source)]}
                 title={t("Contact created")}
@@ -202,25 +181,27 @@ export default function PersonHistory({
           },
         ]
       : []),
-    ...(appointments.data ?? []).map((appointment) => ({
-      key: appointment.id,
-      at: appointment.starts_at,
-      content: (
-        <Event
-          icon={<Calendar className={iconSize} />}
-          meta={[
-            when(appointment.starts_at),
-            appointment.status === "cancelled" ? t("Cancelled") : null,
-          ]}
-          title={appointment.title || (isTherapy ? t("Session") : t("Meeting"))}
-        />
-      ),
-    })),
+    ...(isTherapy
+      ? sessions
+      : (appointments.data ?? []).map((appointment) => ({
+          key: appointment.id,
+          at: appointment.starts_at,
+          content: (
+            <HistoryEvent
+              icon={<Calendar className={iconSize} />}
+              meta={[
+                when(appointment.starts_at),
+                appointment.status === "cancelled" ? t("Cancelled") : null,
+              ]}
+              title={appointment.title || t("Meeting")}
+            />
+          ),
+        }))),
     ...(calls ?? []).map((call) => ({
       key: call.id,
       at: call.created_at,
       content: (
-        <Event
+        <HistoryEvent
           icon={<Phone className={iconSize} />}
           meta={[
             agents?.find((agent) => agent.id === call.agent_id)?.name,
@@ -237,7 +218,7 @@ export default function PersonHistory({
               seconds={call.duration_seconds ?? 0}
             />
           )}
-        </Event>
+        </HistoryEvent>
       ),
     })),
   ].sort((a, b) => Date.parse(b.at) - Date.parse(a.at));

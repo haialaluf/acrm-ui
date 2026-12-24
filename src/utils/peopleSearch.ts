@@ -1,5 +1,6 @@
 import {
   emptyPeopleFilter,
+  PAYMENTS,
   type PeopleFilter,
   type PeopleSort,
 } from "./people";
@@ -58,6 +59,7 @@ export function parsePeopleSearch(raw: Record<string, unknown>): PeopleSearch {
       tags: strings(raw.tags),
       excludeTags: strings(raw.excludeTags),
       sources: strings(raw.sources),
+      payments: PAYMENTS.filter((p) => strings(raw.payments).includes(p)),
       fields: isObject(raw.fields)
         ? Object.fromEntries(
             Object.entries(raw.fields).map(([id, v]) => [id, strings(v)]),

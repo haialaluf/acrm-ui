@@ -30,6 +30,8 @@ export type SessionReport = {
   transcript: { at: string; speaker: "therapist" | "patient"; text: string }[];
   /** The recording can still be played (until approval, at most 7 days). */
   hasAudio?: boolean;
+  /** Moments marked while recording, in seconds from the start. */
+  marks?: number[];
 };
 
 export type Citation = {

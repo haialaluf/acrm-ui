@@ -36,7 +36,8 @@ function RecordSessionPage() {
       {contact && (
         <RecordSession
           contact={contact}
-          onCancel={back}
+          base="/contacts"
+          onBack={back}
           onDone={(reportId) =>
             void navigate({
               to: "/contacts/$contactId/reports/$reportId",

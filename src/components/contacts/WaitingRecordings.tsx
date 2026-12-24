@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 import dayjs from "dayjs";
 import { Mic } from "lucide-react";
-import { useNavigate } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import ConfirmModal from "@/components/ConfirmModal";
 import { useTranslation } from "@/hooks/useTranslation";
@@ -25,11 +24,12 @@ const CHUNK_SECONDS = 15;
  *  failed, or stopped early when the browser closed. */
 export default function WaitingRecordings({
   contactId,
+  onOpenReport,
 }: {
   contactId: string;
+  onOpenReport: (reportId: string) => void;
 }) {
   const { translate: t, currentLanguage } = useTranslation();
-  const navigate = useNavigate();
   const queryClient = useQueryClient();
   const orgId = useBoundStore((state) => state.ui.activeOrgId);
   const { data: waiting = [] } = useWaitingRecordings(contactId);
@@ -70,11 +70,7 @@ export default function WaitingRecordings({
       transcript: [],
     });
     await refresh();
-    void navigate({
-      to: "/contacts/$contactId/reports/$reportId",
-      params: { contactId, reportId: report.id },
-      hash: (prevHash) => prevHash!,
-    });
+    onOpenReport(report.id);
   }
 
   async function act(r: WaitingRecording, action: () => Promise<unknown>) {

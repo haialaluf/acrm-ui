@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import dayjs from "dayjs";
 import { type Database, supabase } from "@/supabase/client";
 import useBoundStore from "@/stores/useBoundStore";
+import useRecordingStore from "@/stores/useRecordingStore";
 import { queryKeys } from "./queryKeys";
 import { throwFunctionError } from "./throwFunctionError";
 
@@ -39,10 +40,14 @@ export function waitingState(
  *  refreshes until its report appears. */
 export function useWaitingRecordings(contactId?: string, enabled = true) {
   const orgId = useBoundStore((state) => state.ui.activeOrgId);
+  // One paused for a while looks stopped to the server.
+  const activeId = useRecordingStore((state) => state.recorder?.id);
+  const queryClient = useQueryClient();
+  const queryKey = contactId
+    ? queryKeys.sessionRecordings.contact(orgId, contactId)
+    : queryKeys.sessionRecordings.org(orgId);
   return useQuery({
-    queryKey: contactId
-      ? queryKeys.sessionRecordings.contact(orgId, contactId)
-      : queryKeys.sessionRecordings.org(orgId),
+    queryKey,
     queryFn: async () => {
       let query = supabase
         .from("session_recordings")
@@ -54,11 +59,19 @@ export function useWaitingRecordings(contactId?: string, enabled = true) {
       if (contactId) query = query.eq("contact_id", contactId);
       const { data } = await query.throwOnError();
       const rows = data ?? [];
+      // One that is gone from here has its report now.
+      const before = queryClient.getQueryData<WaitingRecording[]>(queryKey);
+      if (before?.some((b) => !rows.some((r) => r.id === b.id))) {
+        void queryClient.invalidateQueries({
+          queryKey: queryKeys.sessionReports.labels(orgId),
+        });
+      }
       return rows.flatMap((r): WaitingRecording[] => {
         const state = waitingState(r);
         return state ? [{ ...r, state }] : [];
       });
     },
+    select: (rows) => rows.filter((r) => r.id !== activeId),
     enabled: enabled && !!orgId,
     // Often while a report is being written; otherwise once a minute, so a
     // recording whose browser closed shows up as stopped early.

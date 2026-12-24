@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { ArrowLeft, ArrowRight, Check, LoaderCircle, Zap } from "lucide-react";
 import { useTranslation } from "@/hooks/useTranslation";
+import { useWorkspace } from "@/hooks/useWorkspace";
 import { useCurrentAgent } from "@/queries/useAgents";
 import { useLeadFlow, useLeads, useSaveLeadFlow } from "@/queries/useLeads";
 import type { LeadFlow } from "@/supabase/client";
@@ -35,9 +36,12 @@ function Wizard({ saved }: { saved: LeadFlow | null }) {
   const save = useSaveLeadFlow();
   const steps = saved ? ALL_STEPS.filter((s) => s.id !== "start") : ALL_STEPS;
   const [step, setStep] = useState<StepId>(steps[0].id);
-  const [starter, setStarter] = useState<StarterId>("service");
+  const { isTherapy } = useWorkspace();
+  const [starter, setStarter] = useState<StarterId>(
+    isTherapy ? "clinic" : "service",
+  );
   const [flow, setFlow] = useState<LeadFlow>(
-    () => saved ?? starterFlow("service", t),
+    () => saved ?? starterFlow(starter, t),
   );
   const [remap, setRemap] = useState<Record<string, string>>({});
   const index = steps.findIndex((s) => s.id === step);

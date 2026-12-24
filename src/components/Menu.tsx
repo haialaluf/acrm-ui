@@ -1,6 +1,7 @@
 import { supabase } from "@/supabase/client";
 import Avatar from "./Avatar";
 import useBoundStore from "@/stores/useBoundStore";
+import useRecordingStore from "@/stores/useRecordingStore";
 import { LANGUAGE_LABELS, SUPPORTED_LANGUAGES } from "@/stores/uiSlice";
 import { useTranslation } from "@/hooks/useTranslation";
 import {
@@ -241,6 +242,7 @@ export default function Menu() {
                   />
                 ),
                 onClick: () => {
+                  useRecordingStore.getState().release();
                   // The default "global" scope also deletes MCP connector
                   // (OAuth) sessions, forcing a reconnect in Claude/ChatGPT.
                   supabase.auth.signOut({ scope: "local" });

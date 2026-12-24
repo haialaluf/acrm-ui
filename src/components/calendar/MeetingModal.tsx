@@ -99,6 +99,10 @@ export default function MeetingModal({
   draft,
   saving,
   deleting,
+  calendars = [],
+  calendarId,
+  onCalendar,
+  error,
   onSave,
   onDelete,
   onClose,
@@ -108,6 +112,11 @@ export default function MeetingModal({
   draft: MeetingDraft | null;
   saving?: boolean;
   deleting?: boolean;
+  /** Asks which calendar to book in, when there is more than one. */
+  calendars?: { id: string; name: string }[];
+  calendarId?: string;
+  onCalendar?: (id: string) => void;
+  error?: string | null;
   onSave: (m: MeetingDraft) => void;
   onDelete: () => void;
   onClose: () => void;
@@ -214,6 +223,29 @@ export default function MeetingModal({
             <TimeField label={t("From")} value={from} onChange={setFrom} />
             <TimeField label={t("To")} value={to} onChange={setTo} />
           </div>
+
+          {calendars.length > 1 && (
+            <label className="flex flex-col gap-[6px]">
+              <span className="text-[12px] text-muted-foreground">
+                {t("Calendar")}
+              </span>
+              <select
+                value={calendarId}
+                onChange={(e) => onCalendar?.(e.target.value)}
+              >
+                {calendars.map((calendar) => (
+                  <option key={calendar.id} value={calendar.id}>
+                    {calendar.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+          {error && (
+            <p role="alert" className="text-[13px] text-destructive">
+              {error}
+            </p>
+          )}
         </div>
       </Modal>
     </ConfigProvider>

@@ -62,7 +62,7 @@ export function useNextAppointmentByContact(enabled: boolean) {
 
 export type SessionRow = Pick<
   AppointmentRow,
-  "contact_id" | "starts_at" | "ends_at" | "status" | "extra"
+  "id" | "contact_id" | "starts_at" | "ends_at" | "status" | "extra"
 >;
 
 const PAGE_SIZE = 1000;
@@ -80,7 +80,7 @@ export function useSessionsByContact(enabled: boolean) {
       for (let from = 0; ; from += PAGE_SIZE) {
         const { data } = await supabase
           .from("appointments")
-          .select("contact_id, starts_at, ends_at, status, extra")
+          .select("id, contact_id, starts_at, ends_at, status, extra")
           .eq("organization_id", orgId!)
           .not("contact_id", "is", null)
           .order("id")

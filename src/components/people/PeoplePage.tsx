@@ -58,11 +58,14 @@ import BulkBar from "./BulkBar";
 import Empty from "./Empty";
 import PeopleBoard from "./PeopleBoard";
 import PeopleFilters from "./PeopleFilters";
-import type { CardPlace } from "./PersonCard";
+import { useOpenPatientScreen, type PatientScreen } from "./patientScreen";
+import PatientScreens, { AskAi } from "./PatientScreens";
+import { CardFrame, type CardPlace } from "./PersonCard";
 import PersonChat from "./PersonChat";
 import PersonNext from "./PersonNext";
 import PersonPanel from "./PersonPanel";
 import { useChatPerson, usePersonThread } from "./personThread";
+import SetupInvite from "./SetupInvite";
 import StageTabs from "./StageTabs";
 import { usePeopleColumns } from "./usePeopleColumns";
 import { usePersonWork, type OpenOptions } from "./usePersonWork";
@@ -80,7 +83,7 @@ const COMPANY_TITLES: Partial<Record<PersonSection, string>> = {
 const CLINIC_TITLES: Partial<Record<PersonSection, string>> = {
   session_today: "Sessions today",
   inquiries: "Inquiries waiting for an answer",
-  no_report: "Sessions without a report",
+  no_report: "Reports to finish",
   new_here: "New this week",
   no_session: "No upcoming session",
   session_planned: "Upcoming sessions",
@@ -93,7 +96,7 @@ const CLINIC_TITLES: Partial<Record<PersonSection, string>> = {
 
 const HINTS: Partial<Record<PersonSection, string>> = {
   fresh: "The sooner you call, the better the odds of closing",
-  no_report: "The recording is saved and still needs a report",
+  no_report: "Left to approve or to write",
   new_here: "They have not booked a session yet",
 };
 
@@ -176,6 +179,7 @@ export default function PeoplePage({
   search,
   onSearch,
   personId,
+  screen: requestedScreen,
   onOpen,
   onTalk,
 }: {
@@ -183,6 +187,8 @@ export default function PeoplePage({
   onSearch: (search: PeopleSearch) => void;
   /** Whose card is open. */
   personId: string | null;
+  /** What is open about that person in the list's place. */
+  screen: PatientScreen | null;
   /** Opens a card, or closes it. `force` leaves without asking about what was
    *  typed in the one open now. */
   onOpen: (personId: string | null, options?: OpenOptions) => void;
@@ -200,6 +206,11 @@ export default function PeoplePage({
   const isNarrow = useMediaQuery("(max-width: 1023px)");
   const isTalking = useBoundStore((state) => !!state.ui.activeThreadKey);
   const chatPerson = useChatPerson(people);
+  // Recording and reports are a clinic's.
+  const person = people.find((p) => p.id === personId);
+  const screen = isTherapy && (person || isPending) ? requestedScreen : null;
+  const isListCovered = isTalking || !!screen;
+  const openScreen = useOpenPatientScreen();
   const { findThread } = usePersonThread(isTherapy);
   const work = usePersonWork({ flow, personId, onOpen: goTo });
   const [showWaiting, setShowWaiting] = useState(false);
@@ -475,7 +486,15 @@ export default function PeoplePage({
           previous: others[spot.index - 1] ?? null,
           next: others[hasMoved ? spot.index : index + 1] ?? null,
         };
-  const person = people.find((p) => p.id === personId);
+
+  const isAskingSession = screen?.kind === "report" && !!screen.ai;
+  const isCardHidden = !!person && !!screen && (isNarrow || isAskingSession);
+
+  function closeSessionAi() {
+    if (personId && screen?.kind === "report") {
+      openScreen(personId, { ...screen, ai: false }, { replace: true });
+    }
+  }
 
   // Archived patients are only restored, one at a time from their card.
   const canSelect = !isBoard && filter.stage !== ARCHIVED_TAB;
@@ -596,9 +615,9 @@ export default function PeoplePage({
     <div className="h-full flex relative">
       {/* Kept in place while a chat covers it, so it does not lose its spot. */}
       <div
-        inert={isTalking}
+        inert={isListCovered}
         className={`@container min-w-0 flex flex-col ${
-          isTalking ? "opacity-0 absolute inset-y-0 start-0 w-full" : "grow"
+          isListCovered ? "opacity-0 absolute inset-y-0 start-0 w-full" : "grow"
         }`}
       >
         <SectionHeader
@@ -705,6 +724,7 @@ export default function PeoplePage({
                 onChange={(stage) => setFilter({ ...filter, stage })}
               />
             )}
+            {isTherapy && !flow && canSetup && <SetupInvite />}
             {isTicking ? (
               <BulkBar
                 chosen={ticked}
@@ -733,6 +753,7 @@ export default function PeoplePage({
                 people={people}
                 matching={matching}
                 flow={flow}
+                isTherapy={isTherapy}
                 todayCount={
                   hasGroups
                     ? matching("today").filter((p) => p.needsToday).length
@@ -795,7 +816,21 @@ export default function PeoplePage({
         )}
       </div>
 
-      {isTalking && (
+      {screen && person && (
+        <PatientScreens
+          person={person}
+          screen={screen}
+          onBack={() => openScreen(person.id, null, { replace: true })}
+          onCardTab={(tab) => {
+            work.setTab(tab);
+            // A phone shows one at a time.
+            if (isNarrow) openScreen(person.id, null, { replace: true });
+          }}
+          notify={work.notify}
+        />
+      )}
+
+      {isTalking && !screen && (
         <PersonChat
           person={chatPerson}
           flow={flow}
@@ -810,20 +845,37 @@ export default function PeoplePage({
       )}
 
       {personId && !isPending && !isError && (
-        <PersonPanel
-          person={person}
-          flow={flow}
-          isTherapy={isTherapy}
-          work={work}
-          place={place}
-          canFollow={
-            !!place?.next || (byAttention && !!person && person.needsToday)
-          }
-          onSave={saveReport}
-          onOpen={(id, options) => openPerson(id, options)}
-          isTalking={isTalking && !isNarrow}
-          onOpenThread={(thread) => onTalk(thread, { keepsCard: !isNarrow })}
-        />
+        // Hidden rather than closed, so what was typed in it stays.
+        <div className={isCardHidden ? "hidden" : "contents"}>
+          <PersonPanel
+            person={person}
+            flow={flow}
+            isTherapy={isTherapy}
+            work={work}
+            place={place}
+            canFollow={
+              !!place?.next || (byAttention && !!person && person.needsToday)
+            }
+            onSave={saveReport}
+            onOpen={(id, options) => openPerson(id, options)}
+            isTalking={isTalking && !isNarrow}
+            screen={person && screen}
+            onOpenThread={(thread) => onTalk(thread, { keepsCard: !isNarrow })}
+          />
+        </div>
+      )}
+      {isAskingSession && person && (
+        <CardFrame place={null} isFlush>
+          <AskAi
+            person={person}
+            reportId={screen.reportId}
+            onClose={closeSessionAi}
+            onCardTab={(tab) => {
+              work.setTab(tab);
+              closeSessionAi();
+            }}
+          />
+        </CardFrame>
       )}
       {work.toast}
     </div>

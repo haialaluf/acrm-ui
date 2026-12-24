@@ -75,6 +75,7 @@ import { Route as AuthSettingsMembersNewRouteImport } from './routes/_auth/setti
 import { Route as AuthSettingsMembersMemberIdRouteImport } from './routes/_auth/settings/members/$memberId'
 import { Route as AuthSettingsApiKeysNewRouteImport } from './routes/_auth/settings/api-keys/new'
 import { Route as AuthSettingsApiKeysApiKeyIdRouteImport } from './routes/_auth/settings/api-keys/$apiKeyId'
+import { Route as AuthPeoplePersonIdRecordRouteImport } from './routes/_auth/people.$personId.record'
 import { Route as AuthIntegrationsWhatsappNewRouteImport } from './routes/_auth/integrations/whatsapp/new'
 import { Route as AuthIntegrationsInstagramNewRouteImport } from './routes/_auth/integrations/instagram/new'
 import { Route as AuthIntegrationsFacebookNewRouteImport } from './routes/_auth/integrations/facebook/new'
@@ -88,6 +89,7 @@ import { Route as AuthIntegrationsInstagramOrgAddressIdIndexRouteImport } from '
 import { Route as AuthIntegrationsFacebookOnboardingIndexRouteImport } from './routes/_auth/integrations/facebook/onboarding/index'
 import { Route as AuthIntegrationsFacebookOrgAddressIdIndexRouteImport } from './routes/_auth/integrations/facebook/$orgAddressId/index'
 import { Route as AuthIntegrationsEmailOrgAddressIdIndexRouteImport } from './routes/_auth/integrations/email/$orgAddressId/index'
+import { Route as AuthPeoplePersonIdReportsReportIdRouteImport } from './routes/_auth/people.$personId.reports.$reportId'
 import { Route as AuthIntegrationsWhatsappOnboardingNewRouteImport } from './routes/_auth/integrations/whatsapp/onboarding/new'
 import { Route as AuthIntegrationsWhatsappOnboardingTokenIdRouteImport } from './routes/_auth/integrations/whatsapp/onboarding/$tokenId'
 import { Route as AuthIntegrationsInstagramOnboardingNewRouteImport } from './routes/_auth/integrations/instagram/onboarding/new'
@@ -448,6 +450,12 @@ const AuthSettingsApiKeysApiKeyIdRoute =
     path: '/settings/api-keys/$apiKeyId',
     getParentRoute: () => AuthRoute,
   } as any)
+const AuthPeoplePersonIdRecordRoute =
+  AuthPeoplePersonIdRecordRouteImport.update({
+    id: '/record',
+    path: '/record',
+    getParentRoute: () => AuthPeoplePersonIdRoute,
+  } as any)
 const AuthIntegrationsWhatsappNewRoute =
   AuthIntegrationsWhatsappNewRouteImport.update({
     id: '/integrations/whatsapp/new',
@@ -525,6 +533,12 @@ const AuthIntegrationsEmailOrgAddressIdIndexRoute =
     id: '/integrations/email/$orgAddressId/',
     path: '/integrations/email/$orgAddressId/',
     getParentRoute: () => AuthRoute,
+  } as any)
+const AuthPeoplePersonIdReportsReportIdRoute =
+  AuthPeoplePersonIdReportsReportIdRouteImport.update({
+    id: '/reports/$reportId',
+    path: '/reports/$reportId',
+    getParentRoute: () => AuthPeoplePersonIdRoute,
   } as any)
 const AuthIntegrationsWhatsappOnboardingNewRoute =
   AuthIntegrationsWhatsappOnboardingNewRouteImport.update({
@@ -608,7 +622,7 @@ export interface FileRoutesByFullPath {
   '/contacts/new': typeof AuthContactsNewRoute
   '/conversations/bulk-send': typeof AuthConversationsBulkSendRoute
   '/leads/setup': typeof AuthLeadsSetupRoute
-  '/people/$personId': typeof AuthPeoplePersonIdRoute
+  '/people/$personId': typeof AuthPeoplePersonIdRouteWithChildren
   '/settings/connect-chatgpt': typeof AuthSettingsConnectChatgptRoute
   '/settings/connect-claude': typeof AuthSettingsConnectClaudeRoute
   '/settings/report-templates': typeof AuthSettingsReportTemplatesRoute
@@ -641,6 +655,7 @@ export interface FileRoutesByFullPath {
   '/integrations/facebook/new': typeof AuthIntegrationsFacebookNewRoute
   '/integrations/instagram/new': typeof AuthIntegrationsInstagramNewRoute
   '/integrations/whatsapp/new': typeof AuthIntegrationsWhatsappNewRoute
+  '/people/$personId/record': typeof AuthPeoplePersonIdRecordRoute
   '/settings/api-keys/$apiKeyId': typeof AuthSettingsApiKeysApiKeyIdRoute
   '/settings/api-keys/new': typeof AuthSettingsApiKeysNewRoute
   '/settings/members/$memberId': typeof AuthSettingsMembersMemberIdRoute
@@ -666,6 +681,7 @@ export interface FileRoutesByFullPath {
   '/integrations/instagram/onboarding/new': typeof AuthIntegrationsInstagramOnboardingNewRoute
   '/integrations/whatsapp/onboarding/$tokenId': typeof AuthIntegrationsWhatsappOnboardingTokenIdRoute
   '/integrations/whatsapp/onboarding/new': typeof AuthIntegrationsWhatsappOnboardingNewRoute
+  '/people/$personId/reports/$reportId': typeof AuthPeoplePersonIdReportsReportIdRoute
   '/integrations/email/$orgAddressId': typeof AuthIntegrationsEmailOrgAddressIdIndexRoute
   '/integrations/facebook/$orgAddressId': typeof AuthIntegrationsFacebookOrgAddressIdIndexRoute
   '/integrations/facebook/onboarding': typeof AuthIntegrationsFacebookOnboardingIndexRoute
@@ -697,7 +713,7 @@ export interface FileRoutesByTo {
   '/contacts/new': typeof AuthContactsNewRoute
   '/conversations/bulk-send': typeof AuthConversationsBulkSendRoute
   '/leads/setup': typeof AuthLeadsSetupRoute
-  '/people/$personId': typeof AuthPeoplePersonIdRoute
+  '/people/$personId': typeof AuthPeoplePersonIdRouteWithChildren
   '/settings/connect-chatgpt': typeof AuthSettingsConnectChatgptRoute
   '/settings/connect-claude': typeof AuthSettingsConnectClaudeRoute
   '/settings/report-templates': typeof AuthSettingsReportTemplatesRoute
@@ -730,6 +746,7 @@ export interface FileRoutesByTo {
   '/integrations/facebook/new': typeof AuthIntegrationsFacebookNewRoute
   '/integrations/instagram/new': typeof AuthIntegrationsInstagramNewRoute
   '/integrations/whatsapp/new': typeof AuthIntegrationsWhatsappNewRoute
+  '/people/$personId/record': typeof AuthPeoplePersonIdRecordRoute
   '/settings/api-keys/$apiKeyId': typeof AuthSettingsApiKeysApiKeyIdRoute
   '/settings/api-keys/new': typeof AuthSettingsApiKeysNewRoute
   '/settings/members/$memberId': typeof AuthSettingsMembersMemberIdRoute
@@ -755,6 +772,7 @@ export interface FileRoutesByTo {
   '/integrations/instagram/onboarding/new': typeof AuthIntegrationsInstagramOnboardingNewRoute
   '/integrations/whatsapp/onboarding/$tokenId': typeof AuthIntegrationsWhatsappOnboardingTokenIdRoute
   '/integrations/whatsapp/onboarding/new': typeof AuthIntegrationsWhatsappOnboardingNewRoute
+  '/people/$personId/reports/$reportId': typeof AuthPeoplePersonIdReportsReportIdRoute
   '/integrations/email/$orgAddressId': typeof AuthIntegrationsEmailOrgAddressIdIndexRoute
   '/integrations/facebook/$orgAddressId': typeof AuthIntegrationsFacebookOrgAddressIdIndexRoute
   '/integrations/facebook/onboarding': typeof AuthIntegrationsFacebookOnboardingIndexRoute
@@ -789,7 +807,7 @@ export interface FileRoutesById {
   '/_auth/contacts/new': typeof AuthContactsNewRoute
   '/_auth/conversations/bulk-send': typeof AuthConversationsBulkSendRoute
   '/_auth/leads/setup': typeof AuthLeadsSetupRoute
-  '/_auth/people/$personId': typeof AuthPeoplePersonIdRoute
+  '/_auth/people/$personId': typeof AuthPeoplePersonIdRouteWithChildren
   '/_auth/settings/connect-chatgpt': typeof AuthSettingsConnectChatgptRoute
   '/_auth/settings/connect-claude': typeof AuthSettingsConnectClaudeRoute
   '/_auth/settings/report-templates': typeof AuthSettingsReportTemplatesRoute
@@ -822,6 +840,7 @@ export interface FileRoutesById {
   '/_auth/integrations/facebook/new': typeof AuthIntegrationsFacebookNewRoute
   '/_auth/integrations/instagram/new': typeof AuthIntegrationsInstagramNewRoute
   '/_auth/integrations/whatsapp/new': typeof AuthIntegrationsWhatsappNewRoute
+  '/_auth/people/$personId/record': typeof AuthPeoplePersonIdRecordRoute
   '/_auth/settings/api-keys/$apiKeyId': typeof AuthSettingsApiKeysApiKeyIdRoute
   '/_auth/settings/api-keys/new': typeof AuthSettingsApiKeysNewRoute
   '/_auth/settings/members/$memberId': typeof AuthSettingsMembersMemberIdRoute
@@ -847,6 +866,7 @@ export interface FileRoutesById {
   '/_auth/integrations/instagram/onboarding/new': typeof AuthIntegrationsInstagramOnboardingNewRoute
   '/_auth/integrations/whatsapp/onboarding/$tokenId': typeof AuthIntegrationsWhatsappOnboardingTokenIdRoute
   '/_auth/integrations/whatsapp/onboarding/new': typeof AuthIntegrationsWhatsappOnboardingNewRoute
+  '/_auth/people/$personId/reports/$reportId': typeof AuthPeoplePersonIdReportsReportIdRoute
   '/_auth/integrations/email/$orgAddressId/': typeof AuthIntegrationsEmailOrgAddressIdIndexRoute
   '/_auth/integrations/facebook/$orgAddressId/': typeof AuthIntegrationsFacebookOrgAddressIdIndexRoute
   '/_auth/integrations/facebook/onboarding/': typeof AuthIntegrationsFacebookOnboardingIndexRoute
@@ -914,6 +934,7 @@ export interface FileRouteTypes {
     | '/integrations/facebook/new'
     | '/integrations/instagram/new'
     | '/integrations/whatsapp/new'
+    | '/people/$personId/record'
     | '/settings/api-keys/$apiKeyId'
     | '/settings/api-keys/new'
     | '/settings/members/$memberId'
@@ -939,6 +960,7 @@ export interface FileRouteTypes {
     | '/integrations/instagram/onboarding/new'
     | '/integrations/whatsapp/onboarding/$tokenId'
     | '/integrations/whatsapp/onboarding/new'
+    | '/people/$personId/reports/$reportId'
     | '/integrations/email/$orgAddressId'
     | '/integrations/facebook/$orgAddressId'
     | '/integrations/facebook/onboarding'
@@ -1003,6 +1025,7 @@ export interface FileRouteTypes {
     | '/integrations/facebook/new'
     | '/integrations/instagram/new'
     | '/integrations/whatsapp/new'
+    | '/people/$personId/record'
     | '/settings/api-keys/$apiKeyId'
     | '/settings/api-keys/new'
     | '/settings/members/$memberId'
@@ -1028,6 +1051,7 @@ export interface FileRouteTypes {
     | '/integrations/instagram/onboarding/new'
     | '/integrations/whatsapp/onboarding/$tokenId'
     | '/integrations/whatsapp/onboarding/new'
+    | '/people/$personId/reports/$reportId'
     | '/integrations/email/$orgAddressId'
     | '/integrations/facebook/$orgAddressId'
     | '/integrations/facebook/onboarding'
@@ -1094,6 +1118,7 @@ export interface FileRouteTypes {
     | '/_auth/integrations/facebook/new'
     | '/_auth/integrations/instagram/new'
     | '/_auth/integrations/whatsapp/new'
+    | '/_auth/people/$personId/record'
     | '/_auth/settings/api-keys/$apiKeyId'
     | '/_auth/settings/api-keys/new'
     | '/_auth/settings/members/$memberId'
@@ -1119,6 +1144,7 @@ export interface FileRouteTypes {
     | '/_auth/integrations/instagram/onboarding/new'
     | '/_auth/integrations/whatsapp/onboarding/$tokenId'
     | '/_auth/integrations/whatsapp/onboarding/new'
+    | '/_auth/people/$personId/reports/$reportId'
     | '/_auth/integrations/email/$orgAddressId/'
     | '/_auth/integrations/facebook/$orgAddressId/'
     | '/_auth/integrations/facebook/onboarding/'
@@ -1609,6 +1635,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthSettingsApiKeysApiKeyIdRouteImport
       parentRoute: typeof AuthRoute
     }
+    '/_auth/people/$personId/record': {
+      id: '/_auth/people/$personId/record'
+      path: '/record'
+      fullPath: '/people/$personId/record'
+      preLoaderRoute: typeof AuthPeoplePersonIdRecordRouteImport
+      parentRoute: typeof AuthPeoplePersonIdRoute
+    }
     '/_auth/integrations/whatsapp/new': {
       id: '/_auth/integrations/whatsapp/new'
       path: '/integrations/whatsapp/new'
@@ -1700,6 +1733,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthIntegrationsEmailOrgAddressIdIndexRouteImport
       parentRoute: typeof AuthRoute
     }
+    '/_auth/people/$personId/reports/$reportId': {
+      id: '/_auth/people/$personId/reports/$reportId'
+      path: '/reports/$reportId'
+      fullPath: '/people/$personId/reports/$reportId'
+      preLoaderRoute: typeof AuthPeoplePersonIdReportsReportIdRouteImport
+      parentRoute: typeof AuthPeoplePersonIdRoute
+    }
     '/_auth/integrations/whatsapp/onboarding/new': {
       id: '/_auth/integrations/whatsapp/onboarding/new'
       path: '/integrations/whatsapp/onboarding/new'
@@ -1773,12 +1813,26 @@ declare module '@tanstack/react-router' {
   }
 }
 
+interface AuthPeoplePersonIdRouteChildren {
+  AuthPeoplePersonIdRecordRoute: typeof AuthPeoplePersonIdRecordRoute
+  AuthPeoplePersonIdReportsReportIdRoute: typeof AuthPeoplePersonIdReportsReportIdRoute
+}
+
+const AuthPeoplePersonIdRouteChildren: AuthPeoplePersonIdRouteChildren = {
+  AuthPeoplePersonIdRecordRoute: AuthPeoplePersonIdRecordRoute,
+  AuthPeoplePersonIdReportsReportIdRoute:
+    AuthPeoplePersonIdReportsReportIdRoute,
+}
+
+const AuthPeoplePersonIdRouteWithChildren =
+  AuthPeoplePersonIdRoute._addFileChildren(AuthPeoplePersonIdRouteChildren)
+
 interface AuthPeopleRouteChildren {
-  AuthPeoplePersonIdRoute: typeof AuthPeoplePersonIdRoute
+  AuthPeoplePersonIdRoute: typeof AuthPeoplePersonIdRouteWithChildren
 }
 
 const AuthPeopleRouteChildren: AuthPeopleRouteChildren = {
-  AuthPeoplePersonIdRoute: AuthPeoplePersonIdRoute,
+  AuthPeoplePersonIdRoute: AuthPeoplePersonIdRouteWithChildren,
 }
 
 const AuthPeopleRouteWithChildren = AuthPeopleRoute._addFileChildren(

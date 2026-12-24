@@ -35,14 +35,22 @@ function toReport(
 
 async function fetchReport(id: string): Promise<SessionReport> {
   const { data, error } = await supabase.functions.invoke<
-    SessionReportRow & { content: ReportContent; has_audio?: boolean }
+    SessionReportRow & {
+      content: ReportContent;
+      has_audio?: boolean;
+      marks?: number[];
+    }
   >(`patient-data/reports/${id}`, { method: "GET" });
   if (error) await throwFunctionError(error);
-  return { ...toReport(data!, data!.content), hasAudio: !!data!.has_audio };
+  return {
+    ...toReport(data!, data!.content),
+    hasAudio: !!data!.has_audio,
+    marks: data!.marks ?? [],
+  };
 }
 
 /** Labels only (no content), for lists and practice-wide questions. */
-export function useSessionReportRows(contactId?: string) {
+export function useSessionReportRows(contactId?: string, enabled = true) {
   const orgId = useBoundStore((state) => state.ui.activeOrgId);
   return useQuery({
     queryKey: contactId
@@ -58,7 +66,38 @@ export function useSessionReportRows(contactId?: string) {
       const { data } = await query.throwOnError();
       return data ?? [];
     },
-    enabled: !!orgId,
+    enabled: enabled && !!orgId,
+  });
+}
+
+export type ReportLabel = Pick<
+  SessionReportRow,
+  "id" | "contact_id" | "appointment_id" | "status" | "created_at"
+>;
+
+const PAGE_SIZE = 1000;
+
+/** Which patients of the practice have reports, newest first. */
+export function useReportLabels(enabled: boolean) {
+  const orgId = useBoundStore((state) => state.ui.activeOrgId);
+  return useQuery({
+    queryKey: queryKeys.sessionReports.labels(orgId),
+    queryFn: async () => {
+      const labels: ReportLabel[] = [];
+      for (let from = 0; ; from += PAGE_SIZE) {
+        const { data } = await supabase
+          .from("session_reports")
+          .select("id, contact_id, appointment_id, status, created_at")
+          .eq("organization_id", orgId!)
+          .order("created_at", { ascending: false })
+          .order("id")
+          .range(from, from + PAGE_SIZE - 1)
+          .throwOnError();
+        labels.push(...data);
+        if (data.length < PAGE_SIZE) return labels;
+      }
+    },
+    enabled: enabled && !!orgId,
   });
 }
 
@@ -86,40 +125,46 @@ export function useContactReportContents(contactId: string) {
   });
 }
 
+export async function saveSessionReport(
+  report: Omit<SessionReport, "id" | "createdAt"> & {
+    id?: string;
+    recordingId?: string;
+  },
+): Promise<SessionReport> {
+  const { data, error } = await supabase.functions.invoke<SessionReportRow>(
+    "patient-data/reports",
+    {
+      method: "POST",
+      body: {
+        id: report.id,
+        contactId: report.contactId,
+        appointmentId: report.appointmentId,
+        templateId: report.templateId || null,
+        templateName: report.templateName,
+        durationSeconds: report.durationSeconds,
+        status: report.status,
+        recordingId: report.recordingId,
+        content: {
+          sections: report.sections,
+          transcript: report.transcript,
+        },
+      },
+    },
+  );
+  if (error) await throwFunctionError(error);
+  return {
+    ...toReport(data!, report),
+    hasAudio: report.status === "draft" && !!report.hasAudio,
+    marks: report.marks,
+  };
+}
+
 export function useSaveSessionReport() {
   const queryClient = useQueryClient();
   const orgId = useBoundStore((state) => state.ui.activeOrgId);
 
   return useMutation({
-    mutationFn: async (
-      report: Omit<SessionReport, "id" | "createdAt"> & {
-        id?: string;
-        recordingId?: string;
-      },
-    ) => {
-      const { data, error } = await supabase.functions.invoke<SessionReportRow>(
-        "patient-data/reports",
-        {
-          method: "POST",
-          body: {
-            id: report.id,
-            contactId: report.contactId,
-            appointmentId: report.appointmentId,
-            templateId: report.templateId || null,
-            templateName: report.templateName,
-            durationSeconds: report.durationSeconds,
-            status: report.status,
-            recordingId: report.recordingId,
-            content: {
-              sections: report.sections,
-              transcript: report.transcript,
-            },
-          },
-        },
-      );
-      if (error) await throwFunctionError(error);
-      return toReport(data!, report);
-    },
+    mutationFn: saveSessionReport,
     onSuccess: (saved) => {
       queryClient.setQueryData(
         queryKeys.sessionReports.detail(orgId, saved.id),
@@ -174,7 +219,7 @@ function toTemplate(row: TemplateRow): ReportTemplate {
 }
 
 /** A practice starts with the built-in templates the first time it looks. */
-export function useReportTemplates() {
+export function useReportTemplates(enabled = true) {
   const orgId = useBoundStore((state) => state.ui.activeOrgId);
   return useQuery({
     queryKey: queryKeys.reportTemplates.all(orgId),
@@ -201,7 +246,7 @@ export function useReportTemplates() {
         .throwOnError();
       return (seeded ?? []).map(toTemplate);
     },
-    enabled: !!orgId,
+    enabled: enabled && !!orgId,
   });
 }
 

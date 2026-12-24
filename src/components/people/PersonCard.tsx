@@ -1,7 +1,6 @@
 import { useEffect, useId, useState, type ReactNode } from "react";
-import { useBlocker, useNavigate } from "@tanstack/react-router";
+import { useBlocker } from "@tanstack/react-router";
 import {
-  Calendar,
   ChevronLeft,
   ChevronRight,
   MessageSquare,
@@ -39,16 +38,21 @@ import {
 } from "@/utils/FormatUtils";
 import { isOpenPhase, stageOf } from "@/utils/leads";
 import { columnField, fieldValue, type Person } from "@/utils/people";
+import CaseSummaryTab from "@/components/therapy/CaseSummaryTab";
+import BookSession from "./BookSession";
+import { useOpenPatientScreen, type PatientScreen } from "./patientScreen";
 import PersonDetails from "./PersonDetails";
 import PersonHistory from "./PersonHistory";
-import PersonNext from "./PersonNext";
 import { usePersonThread } from "./personThread";
+import SessionBox from "./SessionBox";
 import StagePicker from "./StagePicker";
+import type { PersonWork } from "./usePersonWork";
 
-export type CardTab = "history" | "files" | "details";
+export type CardTab = "history" | "summary" | "files" | "details";
 
 const TAB_LABELS: Record<CardTab, string> = {
   history: "History",
+  summary: "Patient summary",
   files: "Files",
   details: "Details",
 };
@@ -71,27 +75,32 @@ export type CardPlace = {
   next: string | null;
 };
 
-/** The side panel around a card: closing it and moving along the list. */
+/** The side panel around a card: closing it and moving along the list. Without
+ *  `onClose` it belongs to what is open beside it, which has its own way back. */
 export function CardFrame({
   place,
   onGo,
   onClose,
+  isFlush = false,
   children,
 }: {
   place: CardPlace | null;
   onGo?: (personId: string) => void;
-  onClose: () => void;
+  onClose?: () => void;
+  /** For content that brings its own bar. */
+  isFlush?: boolean;
   children: ReactNode;
 }) {
   const { translate: t } = useTranslation();
 
   useEffect(() => {
+    if (!onClose) return;
     function onKeyDown(e: KeyboardEvent) {
       const isTyping =
         e.target instanceof Element &&
         !!e.target.closest("input, textarea, [contenteditable=true]");
       if (e.key !== "Escape" || e.defaultPrevented || isTyping) return;
-      if (!document.querySelector(OPEN_LAYERS)) onClose();
+      if (!document.querySelector(OPEN_LAYERS)) onClose!();
     }
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
@@ -102,12 +111,23 @@ export function CardFrame({
       aria-label={t("Contact card")}
       className="shrink-0 flex flex-col bg-background text-foreground border-border max-lg:absolute max-lg:inset-0 max-lg:z-30 lg:w-[min(450px,46%)] lg:border-s"
     >
-      <div className="flex items-center gap-[2px] h-[52px] px-[10px] shrink-0">
-        <IconBtn onClick={onClose} title={t("Close")} aria-label={t("Close")}>
-          <X className="w-[19px] h-[19px]" />
-        </IconBtn>
+      <div
+        className={
+          onClose
+            ? "flex items-center gap-[2px] h-[52px] px-[10px] shrink-0"
+            : // The first thing in the card keeps its distance from the edge.
+              isFlush
+              ? "hidden"
+              : "h-[20px] shrink-0"
+        }
+      >
+        {onClose && (
+          <IconBtn onClick={onClose} title={t("Close")} aria-label={t("Close")}>
+            <X className="w-[19px] h-[19px]" />
+          </IconBtn>
+        )}
         <span className="grow" />
-        {place && onGo && (
+        {onClose && place && onGo && (
           <>
             {place.position && (
               <span className="text-[13px] text-muted-foreground me-[6px]">
@@ -163,6 +183,8 @@ export default function PersonCard({
   tab,
   onTab,
   isTalking,
+  screen,
+  notify,
   onOpenThread,
   onMerged,
   onDeleted,
@@ -192,12 +214,15 @@ export default function PersonCard({
   onTab: (tab: CardTab) => void;
   /** Their chat is open beside the card. */
   isTalking: boolean;
+  /** What is open about a patient beside their card. */
+  screen: PatientScreen | null;
+  notify: PersonWork["notify"];
   onOpenThread: (threadKey: string) => void;
   onMerged: (survivorId: string) => void;
   onDeleted: () => void;
 }) {
   const { translate: t } = useTranslation();
-  const navigate = useNavigate();
+  const openScreen = useOpenPatientScreen();
   const formId = useId();
   const { hasFileStorage, terms } = useWorkspace();
   const canCall = useCanCall();
@@ -264,28 +289,23 @@ export default function PersonCard({
     onIntent(next);
   }
 
-  const sessionsButton = (
-    <Btn
-      onClick={() =>
-        void navigate({
-          to: "/contacts/$contactId",
-          params: { contactId: person.id },
-          search: { tab: "sessions" },
-        })
-      }
-    >
-      <Calendar className="w-[15px] h-[15px]" />
-      {t("Sessions and summary")}
-    </Btn>
-  );
+  const isArchived = !!contact.archived_at;
+  /** Someone who is seen here, not only someone who asked about it. */
+  const isPatient =
+    isTherapy &&
+    (inCare || !flow || !!person.sessions?.held || !!person.report);
   const isWorked = !!person.lead && !!stage && isOpenPhase(stage.phase);
   const pinned = columnField(flow);
   const pinnedValue = pinned && fieldValue(person, pinned.id);
   const attempts = lead.pipeline.attempts;
-  const tabs: CardTab[] =
-    hasFileStorage && !isTherapy
-      ? ["history", "files", "details"]
-      : ["history", "details"];
+  const tabs: CardTab[] = [
+    "history",
+    ...(isPatient ? (["summary"] as const) : []),
+    ...(hasFileStorage && (isPatient || !isTherapy)
+      ? (["files"] as const)
+      : []),
+    "details",
+  ];
 
   return (
     <>
@@ -347,7 +367,9 @@ export default function PersonCard({
               onPick={onPickStage}
             />
           )}
-          {isTherapy && !inCare && sessionsButton}
+          {isTherapy && !isPatient && isWorked && !isArchived && (
+            <BookSession contact={contact} onDone={(text) => notify(text)} />
+          )}
         </div>
 
         {contact.archived_at && (
@@ -360,32 +382,35 @@ export default function PersonCard({
           </div>
         )}
 
-        {isTherapy && inCare && !contact.archived_at && (
-          <div className="rounded-2xl bg-accent px-[16px] py-[14px] flex items-center justify-between gap-[12px] flex-wrap">
-            <div className="min-w-0">
-              <div className="text-[12px] text-muted-foreground">
-                {t("Next session")}
-              </div>
-              <div className="text-[15px] font-semibold">
-                <PersonNext person={person} />
-              </div>
-            </div>
-            {sessionsButton}
-          </div>
+        {isPatient && !isArchived && (
+          <SessionBox person={person} screen={screen} notify={notify} />
         )}
 
         {flow && !stage && !inCare && !intent && !contact.archived_at && (
           <div className="rounded-2xl bg-muted px-[16px] py-[12px]">
-            <div className="flex items-center justify-between gap-[12px]">
+            <div className="flex items-center justify-between gap-[12px] flex-wrap">
               <span className="text-[14px]">
                 {isTherapy
-                  ? t("No open inquiry")
+                  ? t("Not in treatment")
                   : t("Not in the sales process")}
               </span>
-              <Btn className="bg-background" onClick={onStart}>
-                {isTherapy ? t("Open an inquiry") : t("Add to the process")}
-              </Btn>
+              <div className="flex flex-wrap gap-[8px]">
+                {isTherapy && !isPatient && (
+                  <BookSession
+                    contact={contact}
+                    onDone={(text) => notify(text)}
+                  />
+                )}
+                <Btn className="bg-background" onClick={onStart}>
+                  {isTherapy ? t("Open an inquiry") : t("Add to the process")}
+                </Btn>
+              </div>
             </div>
+            {isTherapy && !isPatient && (
+              <div className="mt-[6px] text-[13px] text-muted-foreground">
+                {t("Booking a session puts them in treatment.")}
+              </div>
+            )}
             {startError && (
               <div className="mt-[8px] text-[13px] text-destructive">
                 {startError}
@@ -475,6 +500,18 @@ export default function PersonCard({
               draft={note}
               onDraft={setNote}
             />
+          )}
+          {tab === "summary" && tabs.includes(tab) && record && (
+            <div className="-mx-[20px] -mt-[16px]">
+              <CaseSummaryTab
+                contact={record}
+                onOpenSource={({ kind, id }) => {
+                  if (kind === "report") {
+                    openScreen(person.id, { kind: "report", reportId: id });
+                  } else onTab(kind === "note" ? "history" : "files");
+                }}
+              />
+            </div>
           )}
           {tab === "files" && tabs.includes(tab) && record && (
             <div className="-mx-[20px]">

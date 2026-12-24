@@ -16,6 +16,8 @@ import useBoundStore from "@/stores/useBoundStore";
 
 type Undo = () => Promise<unknown>;
 
+type ToastAction = { label: string; run: () => void };
+
 const TOAST_MS = 5000;
 
 /** Saving a change to a lead, and the message that says what was saved and
@@ -29,9 +31,11 @@ export function useLeadActions(
   const applyOutcome = useApplyLeadOutcome();
   const snoozeLead = useSnoozeLead();
   const restoreLead = useRestoreLead();
-  const [toast, setToast] = useState<{ message: string; undo?: Undo } | null>(
-    null,
-  );
+  const [toast, setToast] = useState<{
+    message: string;
+    undo?: Undo;
+    action?: ToastAction;
+  } | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   // Keeps the message off the box people type in.
@@ -49,7 +53,8 @@ export function useLeadActions(
     return () => clearTimeout(timer);
   }, [toast]);
 
-  const notify = (message: string, undo?: Undo) => setToast({ message, undo });
+  const notify = (message: string, undo?: Undo, action?: ToastAction) =>
+    setToast({ message, undo, action });
 
   async function submit(
     lead: Pick<PipelineLead, "leadgen_id" | "contact_id"> & {
@@ -163,6 +168,18 @@ export function useLeadActions(
             className="rounded-full shrink-0 h-[30px] px-[12px] bg-background/15 hover:bg-background/25"
           >
             {t("Undo")}
+          </button>
+        )}
+        {toast.action && (
+          <button
+            type="button"
+            onClick={() => {
+              setToast(null);
+              toast.action!.run();
+            }}
+            className="rounded-full shrink-0 h-[30px] px-[12px] bg-background/15 hover:bg-background/25"
+          >
+            {toast.action.label}
           </button>
         )}
       </div>

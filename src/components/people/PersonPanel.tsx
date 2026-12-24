@@ -4,6 +4,7 @@ import { useTranslation } from "@/hooks/useTranslation";
 import type { LeadFlow } from "@/supabase/client";
 import type { Person } from "@/utils/people";
 import Empty from "./Empty";
+import type { PatientScreen } from "./patientScreen";
 import PersonCard, { CardFrame, type CardPlace } from "./PersonCard";
 import type { OpenOptions, PersonWork } from "./usePersonWork";
 
@@ -19,6 +20,7 @@ export default function PersonPanel({
   onSave = (saved, submit) => work.save(saved, submit),
   onOpen,
   isTalking,
+  screen = null,
   onOpenThread,
 }: {
   person: Person | undefined;
@@ -35,6 +37,7 @@ export default function PersonPanel({
   ) => Promise<boolean>;
   onOpen: (personId: string | null, options?: OpenOptions) => void;
   isTalking: boolean;
+  screen?: PatientScreen | null;
   onOpenThread: (threadKey: string) => void;
 }) {
   const { translate: t } = useTranslation();
@@ -43,7 +46,7 @@ export default function PersonPanel({
     <CardFrame
       place={place}
       onGo={(id) => onOpen(id)}
-      onClose={() => onOpen(null)}
+      onClose={screen ? undefined : () => onOpen(null)}
     >
       {person ? (
         <PersonCard
@@ -55,6 +58,7 @@ export default function PersonPanel({
           canFollow={canFollow}
           onSave={(submit, follow) => onSave(person, submit, follow)}
           isTalking={isTalking}
+          screen={screen}
           onOpenThread={onOpenThread}
           onMerged={(survivorId) => onOpen(survivorId, { force: true })}
           onDeleted={() => onOpen(null, { force: true, thread: null })}

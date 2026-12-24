@@ -53,7 +53,7 @@ export default function ContactSessionsTab({
     )
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 
-  function openReport(report: ReportLabel) {
+  function openReport(report: Pick<ReportLabel, "id">) {
     void navigate({
       to: "/contacts/$contactId/reports/$reportId",
       params: { contactId: contact.id, reportId: report.id },
@@ -178,7 +178,10 @@ export default function ContactSessionsTab({
         {t("Record session")}
       </button>
 
-      <WaitingRecordings contactId={contact.id} />
+      <WaitingRecordings
+        contactId={contact.id}
+        onOpenReport={(id) => openReport({ id })}
+      />
 
       {unlinked.length > 0 && (
         <div className="flex flex-col">

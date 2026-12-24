@@ -52,6 +52,7 @@ function SessionReportPage() {
           key={report.id}
           report={report}
           contact={contact}
+          onClose={back}
           onApproved={back}
           onDeleted={back}
           aiOpen={!!ai}

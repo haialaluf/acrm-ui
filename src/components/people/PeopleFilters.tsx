@@ -12,6 +12,9 @@ import {
   fieldValue,
   filterFields,
   lostFields,
+  paymentOf,
+  PAYMENTS,
+  type Payment,
   type PeopleDimension,
   type PeopleFilter,
   type PeopleSort,
@@ -23,6 +26,11 @@ const SORT_LABELS: Record<PeopleSort, string> = {
   attention: "Needs attention first",
   newest: "Newest first",
   name: "A to Z",
+};
+
+const PAYMENT_LABELS: Record<Payment, string> = {
+  due: "Payment due",
+  paid: "All paid",
 };
 
 function countBy(people: Person[], valuesOf: (p: Person) => string[]) {
@@ -41,6 +49,7 @@ export default function PeopleFilters({
   people,
   matching,
   flow,
+  isTherapy,
   todayCount,
   sort,
   onSort,
@@ -53,6 +62,7 @@ export default function PeopleFilters({
   /** People passing every filter except the ones named. */
   matching: (...skip: PeopleDimension[]) => Person[];
   flow: LeadFlow | null;
+  isTherapy: boolean;
   /** Null where nothing can be due: a company without stages. */
   todayCount: number | null;
   sort: PeopleSort;
@@ -103,6 +113,23 @@ export default function PeopleFilters({
             <Clock className="w-[14px] h-[14px]" />
             {t("Needs attention today")}
           </Chip>
+        )}
+
+        {isTherapy && (
+          <FilterSelect
+            label={t("Payment")}
+            options={PAYMENTS.map((payment) => ({
+              value: payment,
+              label: t(PAYMENT_LABELS[payment]),
+              count: matching("payments").filter(
+                (p) => paymentOf(p) === payment,
+              ).length,
+            }))}
+            value={filter.payments}
+            onChange={(payments) =>
+              onChange({ payments: payments as Payment[] })
+            }
+          />
         )}
 
         {fields.map((field) => {

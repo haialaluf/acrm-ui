@@ -1,10 +1,9 @@
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import dayjs from "dayjs";
 import {
   Bookmark,
   Check,
   CloudAlert,
-  CloudCheck,
   Lock,
   Mic,
   Monitor,
@@ -14,38 +13,56 @@ import {
   Square,
   Users,
 } from "lucide-react";
-import { useBlocker, useNavigate } from "@tanstack/react-router";
-import Avatar from "@/components/Avatar";
-import ConfirmModal from "@/components/ConfirmModal";
+import { useNavigate } from "@tanstack/react-router";
+import { Btn, Chip, Label } from "@/components/leads/LeadBits";
+import { useOpenPatientScreen } from "@/components/people/patientScreen";
+import Spinner from "@/components/Spinner";
 import { useTranslation } from "@/hooks/useTranslation";
-import { useContactAppointments } from "@/queries/useContactAppointments";
 import type { ContactWithAddressesRow } from "@/supabase/client";
-import { nameInitials } from "@/utils/FormatUtils";
-import { emptySections } from "./templates";
-import {
-  useReportTemplates,
-  useSaveSessionReport,
-} from "@/queries/useSessionReports";
+import useRecordingStore, {
+  type PatientBase,
+  type StartError,
+  type WritingReport,
+} from "@/stores/useRecordingStore";
+import { fill } from "@/utils/fill";
 import {
   canRecordOnlineSession,
-  RecorderStartError,
-  type RecorderState,
   type RecordingMode,
-  reportProgress,
-  SessionRecorder,
+  type SessionRecorder,
 } from "./sessionRecorder";
-
-type Step = "setup" | "starting" | "recording" | "saving" | "writing";
+import { useManualReport } from "./useManualReport";
+import { formatClock, useRecorderState } from "./useRecorderState";
 
 const BAR_COUNT = 28;
-const IDLE_STATE: RecorderState = {
-  seconds: 0,
-  paused: false,
-  uploaded: 0,
-  waiting: 0,
-  connectionProblem: false,
-  callAudioLost: false,
+
+const START_ERRORS: Record<Exclude<StartError, "cancelled">, string> = {
+  microphone: "Allow microphone access in the browser to record.",
+  "online-unsupported": "Online sessions need Chrome or Edge on a computer.",
+  "no-tab-audio":
+    'The call\'s sound was not shared. Start again and turn on "Also share tab audio".',
+  "no-region":
+    "Choose where this clinic's patient data is stored (Settings → Organization) first.",
+  server: "Could not start the recording. Please try again.",
 };
+
+type RecordingSetup = { mode: RecordingMode; language: string };
+
+const SETUP_KEY = "recordingSetup";
+
+/** How the last session was recorded, which is how the next one usually is. */
+function lastSetup(canRecordOnline: boolean): RecordingSetup {
+  try {
+    const saved = JSON.parse(
+      localStorage.getItem(SETUP_KEY) ?? "{}",
+    ) as Partial<RecordingSetup>;
+    return {
+      mode: saved.mode === "online" && canRecordOnline ? "online" : "room",
+      language: saved.language ?? "auto",
+    };
+  } catch {
+    return { mode: "room", language: "auto" };
+  }
+}
 
 function useLevels(recorder: SessionRecorder | null, paused: boolean) {
   const [levels, setLevels] = useState<number[]>(() =>
@@ -62,275 +79,348 @@ function useLevels(recorder: SessionRecorder | null, paused: boolean) {
   return levels;
 }
 
-function useRecorderState(recorder: SessionRecorder | null) {
-  return useSyncExternalStore(
-    recorder?.subscribe ?? (() => () => {}),
-    recorder?.getState ?? (() => IDLE_STATE),
+function Centered({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <div className="grow min-h-0 overflow-y-auto">
+      <div className="min-h-full flex flex-col items-center justify-center gap-[18px] px-[24px] py-[24px] text-center text-foreground">
+        <h2 className="text-[20px] font-semibold">{title}</h2>
+        {children}
+      </div>
+    </div>
   );
 }
 
+/** Recording a session with one patient, from choosing how to the report. */
 export default function RecordSession({
   contact,
+  base,
   onDone,
-  onCancel,
+  onBack,
 }: {
   contact: ContactWithAddressesRow;
+  base: PatientBase;
   onDone: (reportId: string) => void;
-  onCancel: () => void;
+  onBack: () => void;
+}) {
+  const { translate: t } = useTranslation();
+  const { phase, target, recorder, writing, watch, dismiss } =
+    useRecordingStore();
+  const openActive = useOpenPatientScreen(target?.base);
+  const isMine = target?.contactId === contact.id;
+
+  // The recording made here is followed until its report opens.
+  const [followedId, setFollowedId] = useState<string | null>(null);
+  if (isMine && recorder && recorder.id !== followedId) {
+    setFollowedId(recorder.id);
+  }
+  useEffect(() => {
+    watch(followedId);
+    return () => watch(null);
+  }, [followedId, watch]);
+
+  const followed = writing.find((w) => w.recordingId === followedId);
+  const readyId = followed?.reportId;
+  useEffect(() => {
+    if (!readyId || !followedId) return;
+    dismiss(followedId);
+    onDone(readyId);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once per report
+  }, [readyId, followedId]);
+
+  if (followed) return <Writing report={followed} onBack={onBack} />;
+
+  if (phase !== "idle" && !isMine) {
+    return (
+      <Centered title={t("Another session is being recorded")}>
+        <p className="text-[14px] text-muted-foreground">
+          {fill(
+            t,
+            "Finish the recording with {name} before starting a new one.",
+            {
+              name: target!.name,
+            },
+          )}
+        </p>
+        <Btn
+          kind="primary"
+          onClick={() => openActive(target!.contactId, { kind: "record" })}
+        >
+          {t("Back to the recording")}
+        </Btn>
+      </Centered>
+    );
+  }
+
+  if (phase === "saving") return <Saving />;
+  if (phase === "recording") return <Live />;
+  return <Setup contact={contact} base={base} onDone={onDone} />;
+}
+
+function Setup({
+  contact,
+  base,
+  onDone,
+}: {
+  contact: ContactWithAddressesRow;
+  base: PatientBase;
+  onDone: (reportId: string) => void;
 }) {
   const { translate: t } = useTranslation();
   const navigate = useNavigate();
-  const { data: templates = [] } = useReportTemplates();
-  const saveReport = useSaveSessionReport();
-  const { data: appointments } = useContactAppointments(contact.id);
-  const [step, setStep] = useState<Step>("setup");
-  const [chosenTemplateId, setTemplateId] = useState("");
-  const templateId = chosenTemplateId || templates[0]?.id || "";
-  const [mode, setMode] = useState<RecordingMode>("room");
-  const [onlineSupported] = useState(canRecordOnlineSession);
-  const [language, setLanguage] = useState("auto");
-  const [consent, setConsent] = useState(false);
-  const [startError, setStartError] = useState("");
-  const [saveError, setSaveError] = useState("");
-  const [phase, setPhase] = useState<"transcribing" | "writing">(
-    "transcribing",
+  const { phase, startError, start, clearStartError } = useRecordingStore();
+  const manual = useManualReport(contact.id);
+  const { templates, defaultTemplate, currentAppointment } = manual;
+  const [canRecordOnline] = useState(canRecordOnlineSession);
+  const [setup, setSetup] = useState(() => lastSetup(canRecordOnline));
+  const [templateId, setTemplateId] = useState("");
+  const [hasConsent, setHasConsent] = useState(false);
+  const [isConsentMissing, setIsConsentMissing] = useState(false);
+  const template =
+    templates.find(({ id }) => id === templateId) ?? defaultTemplate;
+  const name = contact.name || t("No name");
+
+  useEffect(() => clearStartError, [clearStartError]);
+
+  function begin() {
+    if (!hasConsent) return setIsConsentMissing(true);
+    if (!template) return;
+    try {
+      localStorage.setItem(SETUP_KEY, JSON.stringify(setup));
+    } catch {
+      // Only remembered for next time.
+    }
+    void start({
+      ...setup,
+      organizationId: contact.organization_id,
+      contactId: contact.id,
+      name,
+      appointmentId: currentAppointment?.id ?? null,
+      template,
+      base,
+    });
+  }
+
+  const modes = [
+    {
+      id: "room" as const,
+      Icon: Users,
+      title: t("In the room"),
+      description: t("Your microphone hears you and the patient"),
+      isOff: false,
+    },
+    {
+      id: "online" as const,
+      Icon: Monitor,
+      title: t("Online session"),
+      description: t("A call in a browser tab: Google Meet, Zoom, Teams…"),
+      isOff: !canRecordOnline,
+    },
+  ];
+
+  return (
+    <div className="grow min-h-0 overflow-y-auto text-foreground">
+      <div className="mx-auto w-full max-w-[560px] px-[20px] py-[24px] flex flex-col gap-[20px]">
+        <div>
+          <h2 className="text-[20px] font-semibold">{t("Record session")}</h2>
+          <div className="text-[14px] text-muted-foreground">
+            {currentAppointment
+              ? `${t("Session")} · ${dayjs(currentAppointment.starts_at).format("HH:mm")}`
+              : fill(
+                  t,
+                  "No session is booked for now. The recording is kept with {name}.",
+                  { name },
+                )}
+          </div>
+        </div>
+
+        <div className="flex flex-col gap-[8px]">
+          <div className="grid grid-cols-2 gap-[8px]">
+            {modes.map(({ id, Icon, title, description, isOff }) => (
+              <button
+                key={id}
+                type="button"
+                disabled={isOff}
+                aria-pressed={setup.mode === id}
+                className={`flex flex-col gap-[4px] p-[14px] rounded-[14px] border text-start disabled:opacity-50 ${
+                  setup.mode === id
+                    ? "border-primary bg-accent text-accent-foreground"
+                    : "border-border enabled:hover:bg-muted"
+                }`}
+                onClick={() => setSetup({ ...setup, mode: id })}
+              >
+                <Icon className="w-[18px] h-[18px] text-primary" />
+                <span className="text-[15px] font-semibold">{title}</span>
+                <span className="text-[13px] text-muted-foreground">
+                  {description}
+                </span>
+              </button>
+            ))}
+          </div>
+          {!canRecordOnline && (
+            <div className="text-[13px] text-muted-foreground">
+              {t("Online sessions need Chrome or Edge on a computer.")}
+            </div>
+          )}
+          {setup.mode === "online" && (
+            <div className="text-[13px] bg-muted rounded-[12px] px-[14px] py-[10px]">
+              {t(
+                'Open the call in this browser first. After you press Start, pick the call\'s tab and turn on "Also share tab audio". Headphones give the clearest recording.',
+              )}
+            </div>
+          )}
+        </div>
+
+        <div>
+          <div className="flex items-center justify-between">
+            <Label>{t("Report template")}</Label>
+            <button
+              type="button"
+              className="inline-flex items-center gap-[5px] text-[13px] text-primary"
+              onClick={() =>
+                void navigate({ to: "/settings/report-templates" })
+              }
+            >
+              <Pencil className="w-[13px] h-[13px]" />
+              {t("Edit templates")}
+            </button>
+          </div>
+          <div className="flex flex-wrap gap-[8px]">
+            {templates.map((option) => (
+              <Chip
+                key={option.id}
+                active={option.id === template?.id}
+                onClick={() => setTemplateId(option.id)}
+              >
+                {t(option.name)}
+              </Chip>
+            ))}
+          </div>
+          {template && (
+            <div className="mt-[8px] text-[13px] text-muted-foreground">
+              {[
+                template.description && t(template.description),
+                `${template.sections.length} ${t("sections")}`,
+              ]
+                .filter(Boolean)
+                .join(" · ")}
+            </div>
+          )}
+        </div>
+
+        <label className="flex items-center justify-between gap-[12px]">
+          <span className="text-[14px]">{t("Language of the session")}</span>
+          <select
+            className="!w-auto"
+            value={setup.language}
+            onChange={(e) => setSetup({ ...setup, language: e.target.value })}
+          >
+            <option value="auto">{t("Detect automatically")}</option>
+            <option value="he">עברית</option>
+            <option value="en">English</option>
+            <option value="sv">Svenska</option>
+          </select>
+        </label>
+
+        <label
+          className={`flex items-start gap-[10px] rounded-[14px] border px-[14px] py-[12px] cursor-pointer ${
+            isConsentMissing
+              ? "border-destructive bg-destructive/6"
+              : "border-border"
+          }`}
+        >
+          <input
+            type="checkbox"
+            className="mt-[3px] w-[16px] h-[16px] accent-primary shrink-0"
+            checked={hasConsent}
+            onChange={(e) => {
+              setHasConsent(e.target.checked);
+              setIsConsentMissing(false);
+            }}
+          />
+          <span className="text-[14px]">
+            {t("The patient agreed to have this session recorded")}
+            {isConsentMissing && (
+              <span role="alert" className="block text-[13px] text-destructive">
+                {t("Tick this to start")}
+              </span>
+            )}
+          </span>
+        </label>
+
+        <div className="flex flex-col gap-[10px]">
+          {startError && startError !== "cancelled" && (
+            <p role="alert" className="text-[13px] text-destructive">
+              {t(START_ERRORS[startError])}
+            </p>
+          )}
+          <button
+            type="button"
+            disabled={!template || phase === "starting"}
+            className="h-[48px] rounded-full bg-destructive text-white text-[16px] font-medium flex items-center justify-center gap-[8px] disabled:opacity-50"
+            onClick={begin}
+          >
+            <Mic className="w-[18px] h-[18px]" />
+            {phase === "starting" ? t("Starting…") : t("Start recording")}
+          </button>
+          <div className="flex items-center gap-[6px] text-[13px] text-muted-foreground">
+            <Lock className="w-[13px] h-[13px] shrink-0" />
+            {t("Audio is deleted when the report is approved, or after 7 days")}
+          </div>
+        </div>
+
+        <div>
+          <button
+            type="button"
+            disabled={!template || manual.isWriting || phase === "starting"}
+            className="text-[14px] text-primary hover:underline disabled:opacity-50"
+            onClick={() =>
+              void manual
+                .write(currentAppointment?.id ?? null, template)
+                .then((report) => onDone(report.id))
+                .catch(() => {})
+            }
+          >
+            {t("No recording? Write the report yourself")}
+          </button>
+          {manual.hasFailed && (
+            <p role="alert" className="text-[13px] text-destructive">
+              {t("That didn't work. Please try again.")}
+            </p>
+          )}
+        </div>
+      </div>
+    </div>
   );
-  const [writeError, setWriteError] = useState("");
-  const [recorder, setRecorder] = useState<SessionRecorder | null>(null);
-  const recorderRef = useRef<SessionRecorder | null>(null);
+}
+
+function Live() {
+  const { translate: t } = useTranslation();
+  const { recorder, target, marks, mark, stop } = useRecordingStore();
   const state = useRecorderState(recorder);
   const levels = useLevels(recorder, state.paused);
-  const [marks, setMarks] = useState(0);
+  const { mode, template } = target!;
 
-  const template = templates.find((tpl) => tpl.id === templateId);
-  const busy = step === "recording" || step === "saving";
-  const saved = useRef(false);
-  const leaveBlocker = useBlocker({
-    shouldBlockFn: () => busy && !saved.current,
-    enableBeforeUnload: busy,
-    withResolver: true,
-  });
+  const round =
+    "w-[56px] h-[56px] rounded-full border border-border bg-popover flex items-center justify-center hover:bg-muted";
+  const control = "flex flex-col items-center gap-[6px] text-[13px]";
 
-  const mounted = useRef(true);
-  useEffect(() => {
-    mounted.current = true;
-    return () => {
-      mounted.current = false;
-      recorderRef.current?.release();
-    };
-  }, []);
-
-  const linkedAppointment = () =>
-    (appointments ?? [])
-      .filter((a) => a.status !== "cancelled")
-      .map((a) => ({
-        a,
-        gap: Math.abs(dayjs(a.starts_at).diff(dayjs(), "minute")),
-      }))
-      .filter(({ gap }) => gap < 12 * 60)
-      .sort((x, y) => x.gap - y.gap)[0]?.a ?? null;
-
-  async function start() {
-    setStartError("");
-    setStep("starting");
-    try {
-      const started = await SessionRecorder.start({
-        contactId: contact.id,
-        appointmentId: linkedAppointment()?.id ?? null,
-        mode,
-        language,
-        templateId: template!.id,
-      });
-      recorderRef.current = started;
-      setRecorder(started);
-      setStep("recording");
-    } catch (err) {
-      setStep("setup");
-      const reason = err instanceof RecorderStartError ? err.reason : "server";
-      if (reason === "cancelled") return;
-      setStartError(
-        reason === "microphone"
-          ? t("Allow microphone access in the browser to record.")
-          : reason === "online-unsupported"
-            ? t("Online sessions need Chrome or Edge on a computer.")
-            : reason === "no-tab-audio"
-              ? t(
-                  'The call\'s sound was not shared. Start again and turn on "Also share tab audio".',
-                )
-              : (err as Error).message.startsWith("Choose where")
-                ? t(
-                    "Choose where this clinic's patient data is stored (Settings → Organization) first.",
-                  )
-                : t("Could not start the recording. Please try again."),
-      );
-    }
-  }
-
-  async function stop() {
-    if (!recorder || !template) return;
-    setStep("saving");
-    setSaveError("");
-    try {
-      const { transcribing } = await recorder.stop(template.id);
-      if (transcribing) {
-        setStep("writing");
-        await followReport(recorder.id);
-      } else {
-        await writeByHand();
-      }
-    } catch {
-      setSaveError(t("Could not save the recording. Please try again."));
-    }
-  }
-
-  async function followReport(recordingId: string) {
-    while (mounted.current) {
-      const progress = await reportProgress(recordingId).catch(() => null);
-      if (progress?.status === "done") {
-        saved.current = true;
-        onDone(progress.reportId);
-        return;
-      }
-      if (progress?.status === "failed") {
-        setWriteError(progress.error);
-        return;
-      }
-      if (progress) setPhase(progress.status);
-      await new Promise((r) => setTimeout(r, 4000));
-    }
-  }
-
-  async function writeByHand() {
-    if (!recorder || !template) return;
-    const report = await saveReport.mutateAsync({
-      contactId: contact.id,
-      appointmentId: linkedAppointment()?.id ?? null,
-      recordingId: recorder.id,
-      templateId: template.id,
-      templateName: template.name,
-      durationSeconds: Math.max(state.seconds, 1),
-      status: "draft",
-      sections: emptySections(template),
-      transcript: [],
-    });
-    saved.current = true;
-    onDone(report.id);
-  }
-
-  const time = `${String(Math.floor(state.seconds / 60)).padStart(2, "0")}:${String(
-    state.seconds % 60,
-  ).padStart(2, "0")}`;
-
-  const leaveModal = (
-    <ConfirmModal
-      open={leaveBlocker.status === "blocked"}
-      title={t("Stop recording and leave?")}
-      body={t(
-        "The recording is still running. If you leave now, what was saved stays on the patient's Sessions tab, where you can still make the report.",
-      )}
-      confirmLabel={t("Leave")}
-      onConfirm={() => {
-        recorderRef.current?.release();
-        leaveBlocker.proceed?.();
-      }}
-      onCancel={() => leaveBlocker.reset?.()}
-    />
-  );
-
-  if (step === "writing") {
-    return (
-      <div className="flex flex-col items-center justify-center gap-[16px] grow px-[24px] text-center">
-        {leaveModal}
-        {!writeError && (
-          <span className="w-[56px] h-[56px] rounded-[18px] bg-accent text-primary flex items-center justify-center">
-            <span className="w-[22px] h-[22px] border-[3px] border-primary border-t-transparent rounded-full animate-spin" />
-          </span>
-        )}
-        <div className="text-[18px] font-semibold text-card-foreground">
-          {writeError
-            ? t("The report couldn't be written")
-            : phase === "transcribing"
-              ? t("Turning the session into text")
-              : t("Writing the report")}
-        </div>
-        <div className="text-[14px] text-muted-foreground max-w-[320px]">
-          {writeError
-            ? t(
-                "The recording is saved. You can write the report yourself from the template.",
-              )
-            : t(
-                "This usually takes a minute or two. You can leave this page: the report will appear on the patient's Sessions tab.",
-              )}
-        </div>
-        {writeError && (
-          <button
-            type="button"
-            disabled={saveReport.isPending}
-            className="h-[44px] px-[22px] rounded-full bg-primary text-white text-[15px] disabled:opacity-50"
-            onClick={() => void writeByHand().catch(() => {})}
-          >
-            {t("Write it myself")}
-          </button>
-        )}
-      </div>
-    );
-  }
-
-  if (step === "saving") {
-    return (
-      <div className="flex flex-col items-center justify-center gap-[16px] grow px-[24px] text-center">
-        {leaveModal}
-        <span className="w-[56px] h-[56px] rounded-[18px] bg-accent text-primary flex items-center justify-center">
-          <span className="w-[22px] h-[22px] border-[3px] border-primary border-t-transparent rounded-full animate-spin" />
-        </span>
-        <div className="text-[18px] font-semibold text-card-foreground">
-          {saveError ? t("Not saved yet") : t("Saving the recording")}
-        </div>
-        <div className="text-[14px] text-muted-foreground max-w-[300px]">
-          {saveError ||
-            (state.waiting > 0
-              ? t("Uploading the last {{1}} parts…").replace(
-                  "{{1}}",
-                  String(state.waiting),
-                )
-              : t("Putting the recording together…"))}
-        </div>
-        {saveError && (
-          <button
-            type="button"
-            className="h-[44px] px-[22px] rounded-full bg-primary text-white text-[15px]"
-            onClick={() => void stop()}
-          >
-            {t("Try again")}
-          </button>
-        )}
-      </div>
-    );
-  }
-
-  if (step === "recording") {
-    return (
-      <div className="flex flex-col items-center gap-[18px] grow px-[24px] pt-[24px] pb-[20px] overflow-y-auto">
-        {leaveModal}
+  return (
+    <div className="grow min-h-0 overflow-y-auto text-foreground">
+      <div className="min-h-full mx-auto w-full max-w-[560px] px-[20px] py-[24px] flex flex-col items-center justify-center gap-[22px]">
         <div className="flex items-center gap-[8px]">
-          <span className="inline-flex items-center gap-[6px] h-[24px] px-[10px] rounded-full bg-destructive/12 text-destructive text-[12px] font-semibold">
-            <span
-              className={
-                "w-[8px] h-[8px] rounded-full bg-destructive " +
-                (state.paused ? "" : "animate-pulse")
-              }
-            />
-            {state.paused ? t("Paused") : t("Recording")}
-          </span>
-          <span className="text-[12px] text-muted-foreground">
+          <RecordingPill isPaused={state.paused} />
+          <span className="text-[13px] text-muted-foreground">
             {mode === "online" ? t("Online session") : t("In the room")} ·{" "}
-            {template?.name}
+            {t(template.name)}
           </span>
         </div>
-        <div className="text-[56px] leading-none font-light tabular-nums text-card-foreground tracking-tight">
-          {time}
+        <div
+          dir="ltr"
+          className="text-[60px] leading-none font-light tabular-nums tracking-tight"
+        >
+          {formatClock(state.seconds)}
         </div>
-        <div className="flex items-center gap-[3px] h-[64px]">
+        <div aria-hidden className="flex items-center gap-[3px] h-[64px]">
           {levels.map((level, i) => (
             <span
               key={i}
@@ -342,274 +432,200 @@ export default function RecordSession({
             />
           ))}
         </div>
-        <div className="text-[12px] text-muted-foreground -mt-[8px]">
-          {mode === "online"
-            ? t("Listening to your microphone and the call tab")
-            : t("Listening through your microphone")}
-        </div>
 
-        <div className="self-stretch bg-popover border border-border rounded-[14px] px-[16px] py-[14px] flex flex-col gap-[9px] text-[13px]">
-          {state.connectionProblem ? (
-            <div className="flex items-center gap-[9px] text-warning">
-              <CloudAlert className="w-[16px] h-[16px] shrink-0" />
-              {t(
-                "Connection problem. Keep recording: the audio is kept here and sent when the connection is back.",
-              )}
-            </div>
-          ) : (
-            <div className="flex items-center gap-[9px] text-card-foreground">
-              <CloudCheck className="w-[16px] h-[16px] text-success shrink-0" />
-              {t("Saved to the clinic's secure storage as you go")}
-            </div>
-          )}
-          {state.callAudioLost && (
-            <div className="flex items-center gap-[9px] text-destructive">
-              <Monitor className="w-[16px] h-[16px] shrink-0" />
-              {t(
-                "The call tab stopped sharing. Only your microphone is being recorded now.",
-              )}
-            </div>
-          )}
-          {marks > 0 && (
-            <div className="flex items-center gap-[9px] text-muted-foreground">
-              <Bookmark className="w-[15px] h-[15px] shrink-0" />
-              {marks} {t("marks")}
-            </div>
-          )}
-        </div>
-
-        <div className="flex items-start gap-[22px] mt-auto pt-[8px]">
-          <div className="flex flex-col items-center gap-[6px]">
-            <button
-              type="button"
-              className="w-[56px] h-[56px] rounded-full border border-border bg-popover flex items-center justify-center"
-              onClick={() =>
-                state.paused ? recorder?.resume() : recorder?.pause()
-              }
-            >
+        <div className="flex items-start gap-[26px]">
+          <button
+            type="button"
+            className={control}
+            onClick={() =>
+              state.paused ? recorder?.resume() : recorder?.pause()
+            }
+          >
+            <span className={round}>
               {state.paused ? (
                 <Play className="w-[20px] h-[20px]" />
               ) : (
                 <Pause className="w-[20px] h-[20px]" />
               )}
-            </button>
-            <span className="text-[12px] text-muted-foreground">
-              {state.paused ? t("Resume") : t("Pause")}
             </span>
-          </div>
-          <div className="flex flex-col items-center gap-[6px]">
-            <button
-              type="button"
-              className="w-[72px] h-[72px] rounded-full bg-destructive text-white flex items-center justify-center shadow-[0_6px_18px_rgba(200,40,40,.3)]"
-              onClick={() => void stop()}
-            >
-              <Square className="w-[24px] h-[24px] fill-white" />
-            </button>
-            <span className="text-[12px] text-muted-foreground">
-              {t("Stop & write")}
+            {state.paused ? t("Resume") : t("Pause")}
+          </button>
+          <button type="button" className={control} onClick={() => void stop()}>
+            <span className="w-[72px] h-[72px] -mt-[8px] rounded-full bg-destructive text-white flex items-center justify-center shadow-lg">
+              <Square className="w-[24px] h-[24px] fill-current" />
             </span>
-          </div>
-          <div className="flex flex-col items-center gap-[6px]">
-            <button
-              type="button"
-              className="w-[56px] h-[56px] rounded-full border border-border bg-popover flex items-center justify-center"
-              onClick={() => {
-                recorder?.mark();
-                setMarks((m) => m + 1);
-              }}
-            >
+            {t("Finish and write")}
+          </button>
+          <button type="button" className={control} onClick={mark}>
+            <span className={round}>
               <Bookmark className="w-[20px] h-[20px]" />
-            </button>
-            <span className="text-[12px] text-muted-foreground">
-              {t("Mark moment")}
             </span>
-          </div>
+            {t("Mark moment")}
+            {marks > 0 && ` (${marks})`}
+          </button>
         </div>
-        <div className="flex items-center gap-[6px] text-[12px] text-muted-foreground">
-          <Lock className="w-[13px] h-[13px]" />
-          {t("Audio is deleted when the report is approved, or after 7 days")}
+
+        <div className="flex flex-col gap-[8px] text-[13px] text-muted-foreground">
+          {state.connectionProblem ? (
+            <Fact Icon={CloudAlert} className="text-warning-strong">
+              {t(
+                "Connection problem. Keep recording: the audio is kept here and sent when the connection is back.",
+              )}
+            </Fact>
+          ) : (
+            <Fact Icon={Check}>
+              {t("Saved to the clinic's secure storage as you go")}
+            </Fact>
+          )}
+          {state.callAudioLost && (
+            <Fact Icon={Monitor} className="text-destructive">
+              {t(
+                "The call tab stopped sharing. Only your microphone is being recorded now.",
+              )}
+            </Fact>
+          )}
+          <Fact Icon={Check}>
+            {t("You can go to another page, the recording continues")}
+          </Fact>
+          {marks > 0 && (
+            <Fact Icon={Bookmark}>
+              {t("Marked moments show up in the transcript")}
+            </Fact>
+          )}
         </div>
       </div>
+    </div>
+  );
+}
+
+function Fact({
+  Icon,
+  className = "",
+  children,
+}: {
+  Icon: typeof Check;
+  className?: string;
+  children: ReactNode;
+}) {
+  return (
+    <div className={`flex items-start gap-[8px] ${className}`}>
+      <Icon className="w-[15px] h-[15px] mt-[2px] shrink-0" />
+      {children}
+    </div>
+  );
+}
+
+export function RecordingPill({ isPaused }: { isPaused: boolean }) {
+  const { translate: t } = useTranslation();
+  return (
+    <span className="inline-flex items-center gap-[6px] h-[24px] px-[10px] rounded-full bg-destructive/12 text-destructive-strong text-[13px] font-semibold whitespace-nowrap">
+      <span
+        className={`w-[8px] h-[8px] rounded-full bg-destructive ${isPaused ? "" : "animate-pulse"}`}
+      />
+      {isPaused ? t("Paused") : t("Recording")}
+    </span>
+  );
+}
+
+function Saving() {
+  const { translate: t } = useTranslation();
+  const { recorder, hasSaveError, stop } = useRecordingStore();
+  const { waiting } = useRecorderState(recorder);
+
+  return (
+    <Centered
+      title={hasSaveError ? t("Not saved yet") : t("Saving the recording")}
+    >
+      {!hasSaveError && <Spinner size={28} />}
+      <p className="text-[14px] text-muted-foreground">
+        {hasSaveError
+          ? t("Could not save the recording. Please try again.")
+          : waiting > 0
+            ? t("Uploading the last {{1}} parts…").replace(
+                "{{1}}",
+                String(waiting),
+              )
+            : t("Putting the recording together…")}
+      </p>
+      {hasSaveError && (
+        <Btn kind="primary" onClick={() => void stop()}>
+          {t("Try again")}
+        </Btn>
+      )}
+    </Centered>
+  );
+}
+
+function Writing({
+  report: { recordingId, status },
+  onBack,
+}: {
+  report: WritingReport;
+  onBack: () => void;
+}) {
+  const { translate: t } = useTranslation();
+  const writeByHand = useRecordingStore((state) => state.writeByHand);
+  const [isBusy, setIsBusy] = useState(false);
+
+  if (status === "failed") {
+    return (
+      <Centered title={t("The report couldn't be written")}>
+        <p className="text-[14px] text-muted-foreground max-w-[340px]">
+          {t(
+            "The recording is saved. You can write the report yourself from the template.",
+          )}
+        </p>
+        <div className="flex gap-[8px]">
+          <Btn
+            kind="primary"
+            disabled={isBusy}
+            onClick={() => {
+              setIsBusy(true);
+              void writeByHand(recordingId).finally(() => setIsBusy(false));
+            }}
+          >
+            {t("Write it myself")}
+          </Btn>
+          <Btn onClick={onBack}>{t("Back")}</Btn>
+        </div>
+      </Centered>
     );
   }
 
-  const modes: {
-    id: RecordingMode;
-    disabled?: boolean;
-    icon: typeof Users;
-    title: string;
-    description: string;
-  }[] = [
-    {
-      id: "room",
-      icon: Users,
-      title: t("In the room"),
-      description: t("Your microphone hears you and the patient"),
-    },
-    {
-      id: "online",
-      icon: Monitor,
-      title: t("Online session"),
-      description: t("A call in a browser tab: Google Meet, Zoom, Teams…"),
-      disabled: !onlineSupported,
-    },
+  const steps = [
+    t("The recording is saved"),
+    t("Turning the session into text"),
+    t("Writing the report"),
   ];
+  const current = status === "transcribing" ? 1 : 2;
 
   return (
-    <div className="flex flex-col gap-[14px] grow px-[20px] pt-[18px] pb-[20px] overflow-y-auto">
-      <div className="flex items-center gap-[12px]">
-        <Avatar
-          fallback={nameInitials(contact.name || "?")}
-          size={44}
-          className="bg-accent text-accent-foreground border border-border shrink-0"
-        />
-        <div className="min-w-0">
-          <div className="text-[16px] font-semibold text-card-foreground truncate">
-            {contact.name}
-          </div>
-          <div className="text-[13px] text-muted-foreground">
-            {dayjs().format("dddd, D MMM · HH:mm")}
-          </div>
-        </div>
-      </div>
-
-      <div className="label mb-0">{t("Session")}</div>
-      <div className="grid grid-cols-2 gap-[8px]">
-        {modes.map(({ id, icon: Icon, title, description, disabled }) => (
-          <button
-            key={id}
-            type="button"
-            disabled={disabled}
-            className={
-              "flex flex-col gap-[4px] px-[12px] py-[11px] rounded-[12px] border text-start " +
-              (id === mode
-                ? "border-primary bg-primary/6"
-                : disabled
-                  ? "border-border bg-popover opacity-50 cursor-not-allowed"
-                  : "border-border bg-popover hover:bg-accent")
-            }
-            onClick={() => setMode(id)}
+    <Centered title={t("Preparing the report")}>
+      <ol className="flex flex-col gap-[12px] text-[15px] text-start">
+        {steps.map((step, i) => (
+          <li
+            key={step}
+            className={`flex items-center gap-[10px] ${i > current ? "text-muted-foreground" : ""}`}
           >
-            <Icon
-              className={
-                "w-[18px] h-[18px] " +
-                (id === mode ? "text-primary" : "text-muted-foreground")
-              }
-            />
-            <div className="text-[14px] text-card-foreground">{title}</div>
-            <div className="text-[12px] text-muted-foreground">
-              {description}
-            </div>
-          </button>
+            <span className="w-[18px] h-[18px] shrink-0 flex items-center justify-center">
+              {i < current ? (
+                <Check className="w-[18px] h-[18px] text-success-strong" />
+              ) : i === current ? (
+                <Spinner size={18} />
+              ) : (
+                <span className="w-[8px] h-[8px] rounded-full bg-border" />
+              )}
+            </span>
+            {step}
+          </li>
         ))}
-      </div>
-      {!onlineSupported && (
-        <div className="text-[13px] text-muted-foreground -mt-[6px]">
-          {t("Online sessions need Chrome or Edge on a computer.")}
-        </div>
-      )}
-      {mode === "online" && (
-        <div className="text-[13px] text-muted-foreground bg-accent rounded-[12px] px-[12px] py-[10px]">
-          {t(
-            'Open the call in this browser first. After you press Start, pick the call\'s tab and turn on "Also share tab audio". Headphones give the clearest recording.',
-          )}
-        </div>
-      )}
-
-      <div className="flex items-center">
-        <div className="label mb-0">{t("Template")}</div>
-        <button
-          type="button"
-          className="ms-auto flex items-center gap-[5px] text-[13px] text-primary"
-          onClick={() => void navigate({ to: "/settings/report-templates" })}
-        >
-          <Pencil className="w-[13px] h-[13px]" />
-          {t("Edit templates")}
-        </button>
-      </div>
-      <div className="flex flex-col gap-[8px]">
-        {templates.map((tpl) => (
-          <button
-            key={tpl.id}
-            type="button"
-            className={
-              "flex items-center gap-[12px] px-[12px] py-[11px] rounded-[12px] border text-start " +
-              (tpl.id === templateId
-                ? "border-primary bg-primary/6"
-                : "border-border bg-popover hover:bg-accent")
-            }
-            onClick={() => setTemplateId(tpl.id)}
-          >
-            <span
-              className={
-                "w-[18px] h-[18px] rounded-full shrink-0 box-border " +
-                (tpl.id === templateId
-                  ? "border-[5px] border-primary"
-                  : "border-[1.5px] border-input")
-              }
-            />
-            <div className="min-w-0">
-              <div className="text-[14px] text-card-foreground">{tpl.name}</div>
-              <div className="text-[12px] text-muted-foreground">
-                {tpl.description} · {tpl.sections.length} {t("sections")}
-              </div>
-            </div>
-          </button>
-        ))}
-      </div>
-
-      <label>
-        <div className="label">{t("Language")}</div>
-        <select
-          className="text w-full bg-transparent"
-          value={language}
-          onChange={(e) => setLanguage(e.target.value)}
-        >
-          <option value="auto">{t("Detect automatically")}</option>
-          <option value="en">English</option>
-          <option value="sv">Svenska</option>
-          <option value="he">עברית</option>
-        </select>
-      </label>
-
-      <button
-        type="button"
-        className="flex items-center gap-[10px] text-[14px] text-card-foreground text-start"
-        onClick={() => setConsent((c) => !c)}
-      >
-        <span
-          className={
-            "w-[18px] h-[18px] rounded-[5px] border flex items-center justify-center shrink-0 " +
-            (consent ? "bg-primary border-primary text-white" : "border-input")
-          }
-        >
-          {consent && <Check className="w-[13px] h-[13px] stroke-[3]" />}
-        </span>
-        {t("The patient agreed to have this session recorded")}
-      </button>
-
-      {startError && (
-        <p className="text-destructive text-[13px]">{startError}</p>
-      )}
-
-      <div className="flex gap-[8px] mt-auto pt-[8px]">
-        <button
-          type="button"
-          className="h-[48px] px-[20px] rounded-full border border-border text-[15px]"
-          onClick={onCancel}
-        >
-          {t("Cancel")}
-        </button>
-        <button
-          type="button"
-          disabled={!consent || !template || step === "starting"}
-          className="grow h-[48px] rounded-full bg-destructive text-white text-[15px] font-medium flex items-center justify-center gap-[8px] disabled:opacity-40"
-          onClick={() => void start()}
-        >
-          <Mic className="w-[18px] h-[18px]" />
-          {step === "starting" ? t("Starting…") : t("Start recording")}
-        </button>
-      </div>
-    </div>
+      </ol>
+      <p className="text-[14px] text-muted-foreground max-w-[340px]">
+        {t(
+          "This takes a minute or two. You can go on working, we will tell you when the report is ready.",
+        )}
+      </p>
+      <Btn onClick={onBack}>{t("Back to the list")}</Btn>
+    </Centered>
   );
 }

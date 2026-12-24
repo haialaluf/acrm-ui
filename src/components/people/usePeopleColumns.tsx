@@ -1,6 +1,7 @@
 import type { ContactColumn } from "@/components/contacts/ContactList";
 import { useFormatAgo } from "@/components/leads/LeadBits";
 import { useTranslation } from "@/hooks/useTranslation";
+import { useWorkspace } from "@/hooks/useWorkspace";
 import { useSourceLabel } from "@/queries/useContactSources";
 import type { LeadFlow } from "@/supabase/client";
 import { stageOf } from "@/utils/leads";
@@ -31,6 +32,7 @@ export function usePeopleColumns({
   const { translate: t } = useTranslation();
   const ago = useFormatAgo();
   const sourceLabel = useSourceLabel();
+  const { money } = useWorkspace();
   const byId = new Map(people.map((p) => [p.id, p]));
   const field = columnField(flow);
   const muted = "text-[14px] text-muted-foreground truncate";
@@ -79,6 +81,25 @@ export function usePeopleColumns({
             flow ? t("Next step") : t("Next session"),
             "w-[220px] shrink-0 @max-[620px]:hidden text-[14px] text-muted-foreground",
             (p) => <PersonNext person={p} />,
+          ),
+        ]
+      : []),
+    ...(isTherapy
+      ? [
+          column(
+            "payment",
+            t("To pay"),
+            "w-[100px] shrink-0 @max-[760px]:hidden text-[14px] text-muted-foreground",
+            ({ sessions }) =>
+              sessions && sessions.unpaidCount > 0 ? (
+                <span className="truncate">
+                  {sessions.unpaidAmount
+                    ? money(sessions.unpaidAmount)
+                    : sessions.unpaidCount === 1
+                      ? t("One session")
+                      : `${sessions.unpaidCount} ${t("sessions")}`}
+                </span>
+              ) : null,
           ),
         ]
       : []),

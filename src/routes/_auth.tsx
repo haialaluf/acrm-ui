@@ -25,8 +25,9 @@ import CalendarCenter from "@/components/calendar/CalendarCenter";
 import BroadcastCenter from "@/components/broadcasts/BroadcastCenter";
 import LiveMessagePreview from "@/components/messagePreview/LiveMessagePreview";
 import PlanLimitBanner from "@/components/PlanLimitBanner";
-import PatientAskPanel from "@/components/therapy/PatientAskPanel";
+import { ContactAskPanel } from "@/components/therapy/PatientAskPanel";
 import CallPanel from "@/components/calls/CallPanel";
+import RecordingBar from "@/components/therapy/RecordingBar";
 import OnboardingHint from "@/components/OnboardingHint";
 import { NEW_ORGANIZATION_PATH, useOnboarding } from "@/hooks/useOnboarding";
 
@@ -234,6 +235,7 @@ function AppLayout() {
     <div className="flex h-[100dvh] w-screen flex-col overflow-hidden">
       <PlanLimitBanner />
       <CallPanel />
+      <RecordingBar />
       <div
         className={"app-grid" + (isResizing ? "" : " animate-columns")}
         style={gridStyle}
@@ -326,7 +328,7 @@ function AppLayout() {
           ) : isBroadcastDetailRoute ? (
             <BroadcastCenter />
           ) : patientAskId ? (
-            <PatientAskPanel contactId={patientAskId} />
+            <ContactAskPanel contactId={patientAskId} />
           ) : activeThreadKey ? (
             isMessagesWithCard ? (
               <MessagesChat contactId={cardContactId} />
