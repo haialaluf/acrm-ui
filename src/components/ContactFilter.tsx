@@ -76,6 +76,9 @@ export function applyContactFilter<T extends ContactWithAddressesRow>(
   activityMatch?: ((contact: ContactWithAddressesRow) => boolean) | null,
 ): T[] {
   const q = f.search.trim().toLowerCase().replace(/\s/g, "");
+  const digits = /^[\d+()-]+$/.test(q)
+    ? q.replace(/\D/g, "").replace(/^0/, "")
+    : "";
   const tagSet = new Set(f.tags);
   const excludeTagSet = new Set(f.excludeTags);
   const sourceSet = new Set(f.sources);
@@ -88,7 +91,8 @@ export function applyContactFilter<T extends ContactWithAddressesRow>(
         .join(" ")}`
         .toLowerCase()
         .replace(/\s/g, "");
-      if (!hay.includes(q)) return false;
+      if (!hay.includes(q) && !(digits.length > 2 && hay.includes(digits)))
+        return false;
     }
     if (tagSet.size && !(c.tags ?? []).some((t) => tagSet.has(t))) return false;
     if (excludeTagSet.size && (c.tags ?? []).some((t) => excludeTagSet.has(t)))

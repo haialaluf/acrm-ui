@@ -32,6 +32,8 @@ export const queryKeys = {
      *  addresses - see `useContactActivity`. */
     activity: (orgId: NullableId, addresses: string[]) =>
       [orgId, "contacts", "activity", addresses] as const,
+    activityByAddress: (orgId: NullableId) =>
+      [orgId, "contacts", "activity_by_address"] as const,
     /** Server-resolved recency-filter sets, keyed by the four since-thresholds
      *  (ms epoch or null) - see `useContactActivityMatch`. */
     activityMatch: (
@@ -181,6 +183,8 @@ export const queryKeys = {
       [orgId, "session-reports", "detail", reportId] as const,
   },
   sessionRecordings: {
+    all: (orgId: NullableId) => [orgId, "session-recordings"] as const,
+    org: (orgId: NullableId) => [orgId, "session-recordings", "org"] as const,
     contact: (orgId: NullableId, contactId: NullableId) =>
       [orgId, "session-recordings", "contact", contactId] as const,
   },
@@ -193,6 +197,8 @@ export const queryKeys = {
       [orgId, "appointments", calendarId] as const,
     upcoming: (orgId: NullableId) =>
       [orgId, "appointments", "upcoming"] as const,
+    byContact: (orgId: NullableId) =>
+      [orgId, "appointments", "by-contact"] as const,
   },
   messageTemplates: {
     /** Every approved WhatsApp template in the org, from the local mirror -

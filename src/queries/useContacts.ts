@@ -1,5 +1,6 @@
 import {
   type QueryClient,
+  type QueryKey,
   useMutation,
   useQuery,
   useQueryClient,
@@ -17,6 +18,7 @@ import type { AddressConflict } from "@/hooks/useAddressConflicts";
 import { CONTACT_STALE_TIME } from "./cacheConfig";
 import { queryKeys } from "./queryKeys";
 import { throwFunctionError } from "./throwFunctionError";
+import { updateCachedLeads } from "./useLeads";
 import { useCurrentOrganization } from "./useOrganizations";
 import { addTherapyNote } from "./useContactNotes";
 import { forgetPatientChats } from "@/components/therapy/therapyStore";
@@ -102,7 +104,8 @@ function forgetAddresses(
  * keyed off it is rewritten from that one value.
  *
  * `mergedIds` are contacts `upsert_contact` folded into this one and deleted;
- * their addresses are already part of `row`.
+ * their addresses are already part of `row`, but their leads and sessions now
+ * point at it, so those are read again.
  */
 function putContactInCaches(
   queryClient: QueryClient,
@@ -126,6 +129,16 @@ function putContactInCaches(
   });
 
   const gone = new Set(mergedIds);
+  if (gone.size) {
+    const moved: QueryKey[] = [
+      queryKeys.leads.all(orgId),
+      queryKeys.appointments.org(orgId),
+      queryKeys.sessionRecordings.all(orgId),
+    ];
+    for (const queryKey of moved) {
+      void queryClient.invalidateQueries({ queryKey });
+    }
+  }
   queryClient.setQueryData<{ data: ContactWithAddressesRow[] }>(
     queryKeys.contacts.all(orgId),
     (prev) => {
@@ -210,11 +223,13 @@ function dropContactsFromCaches(
   orgId: OrgId,
   ids: string[],
 ) {
-  void queryClient.invalidateQueries({ queryKey: queryKeys.leads.all(orgId) });
-  for (const id of ids) {
-    queryClient.removeQueries({ queryKey: queryKeys.contacts.lead(orgId, id) });
-  }
   const gone = new Set(ids);
+  void updateCachedLeads(queryClient, orgId, (leads) =>
+    leads.filter((l) => !l.contact_id || !gone.has(l.contact_id)),
+  );
+  void queryClient.invalidateQueries({
+    queryKey: queryKeys.apiLeads.recent(orgId),
+  });
   const listKey = queryKeys.contacts.all(orgId);
   const list = queryClient.getQueryData<{ data: ContactWithAddressesRow[] }>(
     listKey,

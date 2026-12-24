@@ -34,29 +34,32 @@ export function waitingState(
     : null;
 }
 
-/** A patient's recordings that don't have a report yet. While one is being
- *  written, the list refreshes until its report appears. */
-export function useWaitingRecordings(contactId: string) {
+/** Recordings that don't have a report yet: one patient's, or without a
+ *  `contactId` the whole practice's. While one is being written, the list
+ *  refreshes until its report appears. */
+export function useWaitingRecordings(contactId?: string, enabled = true) {
   const orgId = useBoundStore((state) => state.ui.activeOrgId);
   return useQuery({
-    queryKey: queryKeys.sessionRecordings.contact(orgId, contactId),
+    queryKey: contactId
+      ? queryKeys.sessionRecordings.contact(orgId, contactId)
+      : queryKeys.sessionRecordings.org(orgId),
     queryFn: async () => {
-      const { data } = await supabase
+      let query = supabase
         .from("session_recordings")
         .select()
         .eq("organization_id", orgId!)
-        .eq("contact_id", contactId)
         .is("report_id", null)
         .neq("status", "deleted")
-        .order("created_at", { ascending: false })
-        .throwOnError();
+        .order("created_at", { ascending: false });
+      if (contactId) query = query.eq("contact_id", contactId);
+      const { data } = await query.throwOnError();
       const rows = data ?? [];
       return rows.flatMap((r): WaitingRecording[] => {
         const state = waitingState(r);
         return state ? [{ ...r, state }] : [];
       });
     },
-    enabled: !!orgId,
+    enabled: enabled && !!orgId,
     // Often while a report is being written; otherwise once a minute, so a
     // recording whose browser closed shows up as stopped early.
     refetchInterval: (query) =>
@@ -77,7 +80,7 @@ export function useDeleteRecording() {
     },
     onSuccess: () =>
       queryClient.invalidateQueries({
-        queryKey: [orgId, "session-recordings"],
+        queryKey: queryKeys.sessionRecordings.all(orgId),
       }),
   });
 }

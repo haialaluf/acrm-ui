@@ -76,6 +76,42 @@ export function useContactActivity(addresses: string[] | undefined): {
 }
 
 /**
+ * Last received / sent timestamps of every address in the org, for the people
+ * list. Aggregates the org's whole message history, so it is held for a minute
+ * and the list never waits for it.
+ */
+export function useActivityByAddress() {
+  const userId = useBoundStore((state) => state.ui.user?.id);
+  const orgId = useBoundStore((state) => state.ui.activeOrgId);
+
+  return useQuery({
+    queryKey: queryKeys.contacts.activityByAddress(orgId),
+    queryFn: async () => {
+      const activity = new Map<string, ContactActivity>();
+
+      for (let offset = 0; ; offset += PAGE_SIZE) {
+        const { data } = await supabase
+          .rpc("contact_message_activity", { p_organization_id: orgId! })
+          .order("contact_address", { ascending: true })
+          .range(offset, offset + PAGE_SIZE - 1)
+          .throwOnError();
+
+        const rows = data ?? [];
+        for (const row of rows) {
+          activity.set(row.contact_address, {
+            lastReceivedAt: toMs(row.last_received_at),
+            lastSentAt: toMs(row.last_sent_at),
+          });
+        }
+        if (rows.length < PAGE_SIZE) return activity;
+      }
+    },
+    enabled: !!userId && !!orgId,
+    staleTime: 60_000,
+  });
+}
+
+/**
  * Every contact address whose last message in `column` is at or after `sinceMs`.
  *
  * Pages the RPC (ordered by address, which it does not order itself) so the

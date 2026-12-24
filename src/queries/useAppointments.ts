@@ -60,6 +60,45 @@ export function useNextAppointmentByContact(enabled: boolean) {
   });
 }
 
+export type SessionRow = Pick<
+  AppointmentRow,
+  "contact_id" | "starts_at" | "ends_at" | "status" | "extra"
+>;
+
+const PAGE_SIZE = 1000;
+
+/** Every session of the practice grouped by patient, for the people list. */
+export function useSessionsByContact(enabled: boolean) {
+  const userId = useBoundStore((state) => state.ui.user?.id);
+  const orgId = useBoundStore((state) => state.ui.activeOrgId);
+
+  return useQuery({
+    queryKey: queryKeys.appointments.byContact(orgId),
+    queryFn: async () => {
+      const sessions = new Map<string, SessionRow[]>();
+
+      for (let from = 0; ; from += PAGE_SIZE) {
+        const { data } = await supabase
+          .from("appointments")
+          .select("contact_id, starts_at, ends_at, status, extra")
+          .eq("organization_id", orgId!)
+          .not("contact_id", "is", null)
+          .order("id")
+          .range(from, from + PAGE_SIZE - 1)
+          .throwOnError();
+
+        for (const row of data as SessionRow[]) {
+          const rows = sessions.get(row.contact_id!);
+          if (rows) rows.push(row);
+          else sessions.set(row.contact_id!, [row]);
+        }
+        if (data.length < PAGE_SIZE) return sessions;
+      }
+    },
+    enabled: enabled && !!userId && !!orgId,
+  });
+}
+
 // All appointments for a calendar, ordered chronologically. The board fetches
 // the whole calendar and filters by the visible range client-side - appointment
 // volumes per calendar are small enough that range-windowing isn't worth it.

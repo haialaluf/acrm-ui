@@ -67,6 +67,26 @@ export const stageOf = (flow: LeadFlow | null | undefined, id: string | null) =>
 export const fieldOf = (flow: LeadFlow, id: string) =>
   flow.fields.find((f) => f.id === id);
 
+/**
+ * The lead a contact is worked through: the open one, else the newest closed
+ * one. Mirrors acrm-api `currentContactLead`.
+ */
+export function currentLead<
+  T extends {
+    created_time: string;
+    pipeline: Pick<LeadPipeline, "phase"> | null;
+  },
+>(leads: T[]): T | null {
+  const newestFirst = [...leads].sort(
+    (a, b) => Date.parse(b.created_time) - Date.parse(a.created_time),
+  );
+  return (
+    newestFirst.find((l) => isOpenPhase(l.pipeline?.phase)) ??
+    newestFirst[0] ??
+    null
+  );
+}
+
 /** Colour for a stage, themed by `.stage-tone` in global.css. */
 export function stageToneStyle(stage: Pick<LeadStage, "hue"> | undefined) {
   return {
@@ -98,9 +118,28 @@ type QueueLead = { created_time: string; pipeline: LeadPipeline | null };
 
 const isUntouched = (p: LeadPipeline) => p.phase === "new" && !p.attempts;
 
-const waitingSince = ({ created_time, pipeline }: QueueLead) =>
+export const waitingSince = ({ created_time, pipeline }: QueueLead) =>
   pipeline!.next?.at ??
   (isUntouched(pipeline!) ? created_time : pipeline!.stage_since);
+
+/** Where a lead stands today, or `planned` / `closed` when it needs nothing. */
+export function queueGroupOf(
+  lead: QueueLead,
+  now: Dayjs,
+): QueueGroupId | "planned" | "closed" {
+  const p = lead.pipeline;
+  if (!p || !isOpenPhase(p.phase)) return "closed";
+
+  const due = dueState(p.next, now);
+  if (due === "future") return "planned";
+
+  const days = now
+    .startOf("day")
+    .diff(dayjs(waitingSince(lead)).startOf("day"), "day", true);
+  if (Math.round(days) > WAITING_AFTER_DAYS) return "waiting";
+  if (due !== "none") return due;
+  return isUntouched(p) ? "fresh" : "no_next";
+}
 
 /**
  * Mirrors acrm-api `_shared/lead_queue.ts` (the operator MCP's queue), in the
@@ -117,19 +156,8 @@ export function queueGroups<T extends QueueLead>(leads: T[], now: Dayjs) {
   };
 
   for (const lead of leads) {
-    const p = lead.pipeline;
-    if (!p || !isOpenPhase(p.phase)) continue;
-
-    const due = dueState(p.next, now);
-    if (due === "future") continue;
-
-    const days = now
-      .startOf("day")
-      .diff(dayjs(waitingSince(lead)).startOf("day"), "day", true);
-    if (Math.round(days) > WAITING_AFTER_DAYS) groups.waiting.push(lead);
-    else if (due !== "none") groups[due].push(lead);
-    else if (isUntouched(p)) groups.fresh.push(lead);
-    else groups.no_next.push(lead);
+    const group = queueGroupOf(lead, now);
+    if (group !== "planned" && group !== "closed") groups[group].push(lead);
   }
 
   const byNext = (a: T, b: T) =>

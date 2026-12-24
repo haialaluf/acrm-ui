@@ -2,10 +2,10 @@ import dayjs from "dayjs";
 import type { AppointmentRow } from "@/queries/useAppointments";
 
 export function sessionStats(
-  appointments: AppointmentRow[],
+  appointments: Pick<AppointmentRow, "status" | "starts_at" | "extra">[],
   price: number | null | undefined,
+  now = dayjs(),
 ) {
-  const now = dayjs();
   const held = appointments.filter(
     (a) => a.status !== "cancelled" && dayjs(a.starts_at).isBefore(now),
   );

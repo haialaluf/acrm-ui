@@ -39,6 +39,17 @@ async function fetchLeads(orgId: string) {
   }
 }
 
+async function fetchLead(orgId: string, leadId: string) {
+  const { data } = await supabase
+    .from("leads")
+    .select(LEAD_COLUMNS)
+    .eq("organization_id", orgId)
+    .eq("leadgen_id", leadId)
+    .single()
+    .throwOnError();
+  return data as PipelineLead;
+}
+
 export type PipelineLead = Awaited<ReturnType<typeof fetchLeads>>[number] & {
   pipeline: LeadPipeline;
 };
@@ -97,18 +108,34 @@ export function useLeadFlow() {
   });
 }
 
+/** Rewrites the cached list instead of invalidating it: it is a full read of
+ *  every lead in the org. A read already under way predates the write, so it is
+ *  dropped rather than allowed to put the old row back. */
+export async function updateCachedLeads(
+  queryClient: QueryClient,
+  orgId: string | null | undefined,
+  update: (leads: PipelineLead[]) => PipelineLead[],
+) {
+  const key = queryKeys.leads.pipeline(orgId);
+  if (!queryClient.getQueryData(key)) {
+    return queryClient.invalidateQueries({ queryKey: key });
+  }
+  await queryClient.cancelQueries({ queryKey: key });
+  queryClient.setQueryData<PipelineLead[]>(key, (leads) =>
+    leads ? update(leads) : leads,
+  );
+}
+
 function setPipeline(
   queryClient: QueryClient,
   orgId: string | null,
   leadId: string,
   pipeline: LeadPipeline,
 ) {
-  queryClient.setQueryData<PipelineLead[]>(
-    queryKeys.leads.pipeline(orgId),
-    (leads) =>
-      leads?.map((lead) =>
-        lead.leadgen_id === leadId ? { ...lead, pipeline } : lead,
-      ),
+  return updateCachedLeads(queryClient, orgId, (leads) =>
+    leads.map((lead) =>
+      lead.leadgen_id === leadId ? { ...lead, pipeline } : lead,
+    ),
   );
 }
 
@@ -120,9 +147,12 @@ function useLeadMutationHelpers() {
     orgId,
     queryClient,
     settle: (leadId: string, pipeline: LeadPipeline) => {
-      setPipeline(queryClient, orgId, leadId, pipeline);
+      void setPipeline(queryClient, orgId, leadId, pipeline);
       void queryClient.invalidateQueries({
-        queryKey: queryKeys.leads.all(orgId),
+        predicate: ({ queryKey }) =>
+          queryKey[0] === orgId &&
+          queryKey[1] === "contacts" &&
+          queryKey[3] === "lead",
       });
     },
   };
@@ -177,9 +207,6 @@ export function useApplyLeadOutcome() {
       if (input.contactId) {
         void queryClient.invalidateQueries({
           queryKey: queryKeys.contacts.notes(orgId, input.contactId),
-        });
-        void queryClient.invalidateQueries({
-          queryKey: queryKeys.contacts.lead(orgId, input.contactId),
         });
       }
     },
@@ -291,10 +318,18 @@ export function useCreateLead() {
         .throwOnError();
       return data;
     },
-    onSuccess: (_leadId, contactId) => {
-      void queryClient.invalidateQueries({
-        queryKey: queryKeys.leads.all(orgId),
-      });
+    onSuccess: async (leadId, contactId) => {
+      const lead = await fetchLead(orgId!, leadId).catch(() => null);
+      if (lead) {
+        await updateCachedLeads(queryClient, orgId, (leads) => [
+          lead,
+          ...leads.filter((l) => l.leadgen_id !== leadId),
+        ]);
+      } else {
+        void queryClient.invalidateQueries({
+          queryKey: queryKeys.leads.pipeline(orgId),
+        });
+      }
       void queryClient.invalidateQueries({
         queryKey: queryKeys.contacts.lead(orgId, contactId),
       });

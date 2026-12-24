@@ -51,7 +51,7 @@ export default function WaitingRecordings({
 
   const refresh = () =>
     queryClient.invalidateQueries({
-      queryKey: queryKeys.sessionRecordings.contact(orgId, contactId),
+      queryKey: queryKeys.sessionRecordings.all(orgId),
     });
 
   async function writeByHand(r: WaitingRecording) {
