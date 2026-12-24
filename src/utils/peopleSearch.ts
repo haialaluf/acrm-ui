@@ -38,7 +38,9 @@ export function toPeopleSearch(
 
 /** Reads an address anyone may have edited: wrong types become defaults. */
 export function parsePeopleSearch(raw: Record<string, unknown>): PeopleSearch {
-  const text = (v: unknown) => (typeof v === "string" ? v : "");
+  // A phone number typed into the address arrives as a number.
+  const text = (v: unknown) =>
+    typeof v === "string" || typeof v === "number" ? String(v) : "";
   const time = (v: unknown) =>
     typeof v === "number" && Number.isFinite(v) ? v : null;
 

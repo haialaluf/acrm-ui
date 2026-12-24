@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useEffectEvent, useRef, type ReactNode } from "react";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import type { ContactWithAddressesRow } from "@/supabase/client";
 import ContactListItem from "./ContactListItem";
@@ -30,6 +30,7 @@ export type ContactColumn = {
   render: (key: string) => ReactNode;
 };
 
+const TITLES_HEIGHT = 32;
 const LETTER_HEIGHT = 28;
 const ROW_GAP = 4;
 const ROW_HEIGHT = 72 + ROW_GAP;
@@ -45,6 +46,7 @@ export default function ContactList({
   rows,
   dense,
   selectedKeys,
+  activeKey,
   onToggle,
   onOpen,
   empty,
@@ -57,6 +59,8 @@ export default function ContactList({
   dense?: boolean;
   /** Present to draw checkboxes; absent means the rows just navigate. */
   selectedKeys?: Set<string>;
+  /** The row that is open beside the list, marked and kept in view. */
+  activeKey?: string | null;
   onToggle?: (key: string) => void;
   onOpen?: (key: string) => void;
   empty?: ReactNode;
@@ -82,6 +86,8 @@ export default function ContactList({
     },
     getItemKey: (i) => rows[i].key,
     overscan: 8,
+    // The titles push every row down by their height.
+    scrollPaddingEnd: nameLabel ? TITLES_HEIGHT : 0,
   });
 
   // Read out here, not inside the JSX: the React Compiler memoizes the list
@@ -93,6 +99,18 @@ export default function ContactList({
   useEffect(() => {
     virtualizer.scrollToOffset(0);
   }, [scrollResetKey, virtualizer]);
+
+  const activeIndex = activeKey
+    ? rows.findIndex((row) => row.key === activeKey)
+    : -1;
+  const scrollToActive = useEffectEvent(() => {
+    if (activeIndex >= 0) virtualizer.scrollToIndex(activeIndex);
+  });
+  useEffect(() => {
+    // Opening a row can resize the list, which is only measured by next frame.
+    const frame = requestAnimationFrame(() => scrollToActive());
+    return () => cancelAnimationFrame(frame);
+  }, [activeKey]);
 
   return (
     <div
@@ -144,7 +162,9 @@ export default function ContactList({
                       subtitle={row.subtitle}
                       dense={dense}
                       disabledReason={row.disabledReason}
-                      selected={selectedKeys?.has(row.key)}
+                      selected={
+                        selectedKeys?.has(row.key) || row.key === activeKey
+                      }
                       onToggle={
                         selectedKeys && onToggle
                           ? () => onToggle(row.key)

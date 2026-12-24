@@ -259,3 +259,27 @@ export function IconBtn({
     />
   );
 }
+
+export function DetailRow({
+  label,
+  value,
+  strong,
+}: {
+  label: string;
+  value: string | null | undefined;
+  strong?: boolean;
+}) {
+  if (!value) return null;
+  return (
+    <div className="flex items-baseline gap-[14px] py-[8px] border-t border-border">
+      <div className="text-[13px] w-[92px] shrink-0 text-muted-foreground">
+        {label}
+      </div>
+      <div
+        className={`text-[14px] grow min-w-0 break-words ${strong ? "font-semibold" : ""}`}
+      >
+        {value}
+      </div>
+    </div>
+  );
+}

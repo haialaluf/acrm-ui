@@ -16,8 +16,10 @@ import ContactList, {
   type ContactListRow,
 } from "@/components/contacts/ContactList";
 import { Btn } from "@/components/leads/LeadBits";
-import LeadPanel from "@/components/leads/LeadPanel";
-import type { OutcomeSubmit } from "@/components/leads/OutcomeForm";
+import type {
+  OutcomeIntent,
+  OutcomeSubmit,
+} from "@/components/leads/OutcomeForm";
 import { useLeadActions } from "@/components/leads/useLeadActions";
 import SearchBar from "@/components/SearchBar";
 import SectionHeader from "@/components/SectionHeader";
@@ -48,6 +50,11 @@ import {
 import { toPeopleSearch, type PeopleSearch } from "@/utils/peopleSearch";
 import { isAdminRole } from "@/utils/roles";
 import PeopleFilters from "./PeopleFilters";
+import PersonCard, {
+  CardFrame,
+  type CardPlace,
+  type CardTab,
+} from "./PersonCard";
 import PersonNext from "./PersonNext";
 import StageTabs from "./StageTabs";
 import { usePeopleColumns } from "./usePeopleColumns";
@@ -81,8 +88,6 @@ const HINTS: Partial<Record<PersonSection, string>> = {
   no_report: "The recording is saved and still needs a report",
   new_here: "They have not booked a session yet",
 };
-
-type Move = { lead: PipelineLead; toStage: string };
 
 const hasNextStep = (p: Person) => p.inCare || (!!p.lead && !!p.stage);
 
@@ -202,9 +207,16 @@ const draftLead = ({ contact }: Person): PipelineLead => {
 export default function PeoplePage({
   search,
   onSearch,
+  personId,
+  onOpen,
 }: {
   search: PeopleSearch;
   onSearch: (search: PeopleSearch) => void;
+  /** Whose card is open. */
+  personId: string | null;
+  /** Opens a card, or closes it. `force` leaves without asking about what was
+   *  typed in the one open now. */
+  onOpen: (personId: string | null, options?: { force?: boolean }) => void;
 }) {
   const { translate: t } = useTranslation();
   const navigate = useNavigate();
@@ -216,9 +228,28 @@ export default function PeoplePage({
   const { people, flow, isTherapy, isPending, isError, refetch } = usePeople();
   const hasKeypad = useCanCall() && !isTherapy;
   const createLead = useCreateLead();
-  const actions = useLeadActions(flow);
+  // Undoing after "save and next" goes back to whom it was about.
+  const [savedFrom, setSavedFrom] = useState<string | null>(null);
+  const actions = useLeadActions(flow, () => {
+    if (savedFrom) onOpen(savedFrom);
+    setSavedFrom(null);
+  });
   const [showWaiting, setShowWaiting] = useState(false);
-  const [move, setMove] = useState<Move | null>(null);
+  /** What is being reported, by person: the card asked to open can have one
+   *  while the one open now still waits to be saved or left. */
+  const [reports, setReports] = useState<Record<string, OutcomeIntent>>({});
+  const [cardTab, setCardTab] = useState<CardTab>("history");
+  const [startError, setStartError] = useState<string | null>(null);
+  /** The open person was worked on, so their place in the list may change. */
+  const [isWorkedOn, setIsWorkedOn] = useState(false);
+  const [shownId, setShownId] = useState(personId);
+  if (shownId !== personId) {
+    setShownId(personId);
+    setIsWorkedOn(false);
+    setStartError(null);
+    const current = personId && reports[personId];
+    setReports(current ? { [personId]: current } : {});
+  }
 
   const [query, setQuery] = useSearchText(
     search.search ?? "",
@@ -292,25 +323,44 @@ export default function PeoplePage({
           n: elsewhere.length,
         });
 
-  async function save(lead: PipelineLead, submit: OutcomeSubmit) {
-    let leadId = lead.leadgen_id;
+  function setReport(id: string, intent: OutcomeIntent | null) {
+    setReports(({ [id]: _, ...others }) =>
+      intent ? { ...others, [id]: intent } : others,
+    );
+  }
+
+  function openPerson(id: string | null, options?: { force?: boolean }) {
+    if (id && id !== personId) setReport(id, null);
+    actions.clearError();
+    onOpen(id, options);
+  }
+
+  async function save(
+    { id, lead }: Person,
+    submit: OutcomeSubmit,
+    suffix?: string,
+  ) {
+    if (id === personId) setIsWorkedOn(true);
+    let leadId = lead?.leadgen_id;
     if (!leadId) {
       try {
-        leadId = await createLead.mutateAsync(lead.contact_id!);
+        leadId = await createLead.mutateAsync(id);
       } catch (e) {
         actions.fail(e instanceof Error ? e.message : String(e));
         return false;
       }
     }
-    const saved = await actions.submit(
-      { leadgen_id: leadId, contact_id: lead.contact_id },
+    setSavedFrom(null);
+    const isSaved = await actions.submit(
+      { leadgen_id: leadId, contact_id: id },
       submit,
+      suffix,
     );
-    if (saved) setMove(null);
-    return saved;
+    if (isSaved) setReport(id, null);
+    return isSaved;
   }
 
-  /** Saves at once when nothing is missing; otherwise asks for it. */
+  /** Saves at once when nothing is missing; otherwise the card asks for it. */
   async function pickStage(person: Person, toStage: string) {
     actions.clearError();
     const lead = person.lead ?? draftLead(person);
@@ -325,14 +375,16 @@ export default function PeoplePage({
 
     const isSaved =
       isComplete &&
-      (await save(lead, {
+      (await save(person, {
         toStage,
         fields: values,
         next: plan.needsNext ? next : null,
         note: "",
         sendTemplate: false,
       }));
-    if (!isSaved) setMove({ lead, toStage });
+    if (isSaved) return;
+    setReport(person.id, { toStage });
+    if (person.id !== personId) onOpen(person.id);
   }
 
   const columns = usePeopleColumns({
@@ -433,6 +485,81 @@ export default function PeoplePage({
     });
   }
 
+  const order = rows.flatMap((row) => (row.kind === "contact" ? row.key : []));
+  const index = personId ? order.indexOf(personId) : -1;
+  const scope = JSON.stringify([filter, sort]);
+  const around = { prev: order[index - 1], next: order[index + 1] };
+  // Working on someone can move them down the list or off it. The arrows then
+  // go on from where they were, not from where they landed.
+  const [spot, setSpot] = useState({ personId, scope, index, ...around });
+  const isSpot = spot.personId === personId && spot.scope === scope;
+  const hasMoved =
+    isSpot &&
+    spot.index >= 0 &&
+    (index < 0 ||
+      (isWorkedOn && around.prev !== spot.prev && around.next !== spot.next));
+  if (
+    !hasMoved &&
+    (!isSpot ||
+      spot.index !== index ||
+      around.prev !== spot.prev ||
+      around.next !== spot.next)
+  )
+    setSpot({ personId, scope, index, ...around });
+
+  const others = hasMoved ? order.filter((id) => id !== personId) : order;
+  const place: CardPlace | null =
+    spot.index < 0
+      ? null
+      : {
+          position: hasMoved ? null : index + 1,
+          total: order.length,
+          previous: others[spot.index - 1] ?? null,
+          next: others[hasMoved ? spot.index : index + 1] ?? null,
+        };
+  const person = people.find((p) => p.id === personId);
+
+  /** Whom "save and next" goes to. Today's work ends with today's people
+   *  instead of running on into the ones planned for later. */
+  function personAfter(current: Person) {
+    const nextId = place?.next ?? null;
+    if (!byAttention || !current.needsToday) return { nextId };
+    if (people.find((p) => p.id === nextId)?.needsToday) return { nextId };
+
+    const left = matching("today").filter(
+      (p) => p.needsToday && p.id !== current.id,
+    ).length;
+    return {
+      nextId: null,
+      message: left
+        ? fill(t, "{n} left for today", { n: left })
+        : t("You are done for today"),
+    };
+  }
+
+  async function saveReport(
+    current: Person,
+    submit: OutcomeSubmit,
+    follow: false | "go" | "ask",
+  ) {
+    const after = follow ? personAfter(current) : null;
+    const isSaved = await save(current, submit, after?.message);
+    if (isSaved && after) {
+      setSavedFrom(current.id);
+      onOpen(after.nextId, { force: follow === "go" });
+    }
+    return isSaved;
+  }
+
+  async function start(current: Person) {
+    setStartError(null);
+    try {
+      await createLead.mutateAsync(current.id);
+    } catch (e) {
+      setStartError(e instanceof Error ? e.message : String(e));
+    }
+  }
+
   const openImport = () => void navigate({ to: "/contacts/import" });
   const openNew = () => void navigate({ to: "/contacts/new" });
 
@@ -441,186 +568,213 @@ export default function PeoplePage({
       value={query}
       onChange={setQuery}
       placeholder={t("Search by name, phone, email...")}
-      className={isMobile ? "px-[20px] pb-[8px] flex shrink-0" : "w-[340px]"}
+      className={
+        isMobile
+          ? "px-[20px] pb-[8px] flex shrink-0"
+          : "w-[180px] @min-[720px]:w-[340px]"
+      }
     />
   );
 
   return (
-    <div className="h-full flex flex-col relative">
-      <SectionHeader
-        title={terms.people}
-        action={
-          <div className="flex items-center gap-[8px]">
-            {!isMobile && searchBar}
-            {hasKeypad && <KeypadButton />}
-            <Dropdown
-              trigger={["click"]}
-              menu={{
-                items: [
-                  {
-                    key: "import",
-                    label: t("Import contacts"),
-                    icon: <Upload className="w-[15px] h-[15px]" />,
-                    onClick: openImport,
-                  },
-                  ...(canSetup
-                    ? [
-                        {
-                          key: "setup",
-                          label: flow ? t("Edit stages") : t("Set up stages"),
-                          icon: <Settings className="w-[15px] h-[15px]" />,
-                          onClick: () => void navigate({ to: "/leads/setup" }),
-                        },
-                      ]
-                    : []),
-                ],
-              }}
-            >
+    <div className="h-full flex relative">
+      <div className="@container grow min-w-0 flex flex-col">
+        <SectionHeader
+          title={terms.people}
+          hideBackButton
+          action={
+            <div className="flex items-center gap-[8px]">
+              {!isMobile && searchBar}
+              {hasKeypad && <KeypadButton />}
+              <Dropdown
+                trigger={["click"]}
+                menu={{
+                  items: [
+                    {
+                      key: "import",
+                      label: t("Import contacts"),
+                      icon: <Upload className="w-[15px] h-[15px]" />,
+                      onClick: openImport,
+                    },
+                    ...(canSetup
+                      ? [
+                          {
+                            key: "setup",
+                            label: flow ? t("Edit stages") : t("Set up stages"),
+                            icon: <Settings className="w-[15px] h-[15px]" />,
+                            onClick: () =>
+                              void navigate({ to: "/leads/setup" }),
+                          },
+                        ]
+                      : []),
+                  ],
+                }}
+              >
+                <button
+                  type="button"
+                  className="w-[36px] h-[36px] rounded-[10px] flex items-center justify-center border border-border text-tonal-foreground hover:bg-accent"
+                  title={t("Options")}
+                >
+                  <MoreVertical className="w-[17px] h-[17px]" />
+                </button>
+              </Dropdown>
               <button
                 type="button"
-                className="w-[36px] h-[36px] rounded-[10px] flex items-center justify-center border border-border text-tonal-foreground hover:bg-accent"
-                title={t("Options")}
+                className="btn-gradient h-[36px] rounded-full flex items-center justify-center gap-[7px] text-[14px] font-semibold ps-[12px] pe-[15px]"
+                title={terms.newPerson}
+                aria-label={terms.newPerson}
+                onClick={openNew}
               >
-                <MoreVertical className="w-[17px] h-[17px]" />
+                <Plus className="w-[17px] h-[17px]" />
+                {t("Add")}
               </button>
-            </Dropdown>
-            <button
-              type="button"
-              className="btn-gradient h-[36px] rounded-full flex items-center justify-center gap-[7px] text-[14px] font-semibold ps-[12px] pe-[15px]"
-              title={terms.newPerson}
-              aria-label={terms.newPerson}
-              onClick={openNew}
-            >
-              <Plus className="w-[17px] h-[17px]" />
-              {t("Add")}
-            </button>
-          </div>
-        }
-      />
+            </div>
+          }
+        />
 
-      {isPending ? (
-        <div className="grow flex items-center justify-center">
-          <LoaderCircle className="w-8 h-8 animate-spin text-primary" />
-        </div>
-      ) : isError ? (
-        <Empty
-          title={t("The list could not be loaded")}
-          body={t("Check your connection and try again.")}
-        >
-          <Btn onClick={() => void refetch()}>{t("Try again")}</Btn>
-        </Empty>
-      ) : people.length === 0 ? (
-        <Empty
-          icon={<Users className="w-[24px] h-[24px]" />}
-          title={t("Nobody is here yet")}
-          body={t(
-            "People who write to you or fill in a form will appear here. You can also add them yourself.",
-          )}
-        >
-          <Btn onClick={openImport}>{t("Import contacts")}</Btn>
-          <Btn kind="primary" onClick={openNew}>
-            {terms.newPerson}
-          </Btn>
-        </Empty>
-      ) : (
-        <>
-          {isMobile && searchBar}
-          {hasGroups && (
-            <StageTabs
-              tabs={peopleTabs(matching("stage"), kind)}
-              active={filter.stage}
-              hasFlow={!!flow}
-              onChange={(stage) => setFilter({ ...filter, stage })}
+        {isPending ? (
+          <div className="grow flex items-center justify-center">
+            <LoaderCircle className="w-8 h-8 animate-spin text-primary" />
+          </div>
+        ) : isError ? (
+          <Empty
+            title={t("The list could not be loaded")}
+            body={t("Check your connection and try again.")}
+          >
+            <Btn onClick={() => void refetch()}>{t("Try again")}</Btn>
+          </Empty>
+        ) : people.length === 0 ? (
+          <Empty
+            icon={<Users className="w-[24px] h-[24px]" />}
+            title={t("Nobody is here yet")}
+            body={t(
+              "People who write to you or fill in a form will appear here. You can also add them yourself.",
+            )}
+          >
+            <Btn onClick={openImport}>{t("Import contacts")}</Btn>
+            <Btn kind="primary" onClick={openNew}>
+              {terms.newPerson}
+            </Btn>
+          </Empty>
+        ) : (
+          <>
+            {isMobile && searchBar}
+            {hasGroups && (
+              <StageTabs
+                tabs={peopleTabs(matching("stage"), kind)}
+                active={filter.stage}
+                hasFlow={!!flow}
+                onChange={(stage) => setFilter({ ...filter, stage })}
+              />
+            )}
+            <PeopleFilters
+              filter={filter}
+              onChange={(patch) => setFilter({ ...filter, ...patch })}
+              onClear={() => setFilter(emptyPeopleFilter())}
+              isFiltered={isFiltered}
+              people={people}
+              matching={matching}
+              flow={flow}
+              todayCount={
+                hasGroups
+                  ? matching("today").filter((p) => p.needsToday).length
+                  : null
+              }
+              sort={sort}
+              onSort={
+                hasGroups
+                  ? (next) => onSearch(toPeopleSearch(filter, next))
+                  : undefined
+              }
             />
-          )}
-          <PeopleFilters
-            filter={filter}
-            onChange={(patch) => setFilter({ ...filter, ...patch })}
-            onClear={() => setFilter(emptyPeopleFilter())}
-            isFiltered={isFiltered}
-            people={people}
-            matching={matching}
-            flow={flow}
-            todayCount={
-              hasGroups
-                ? matching("today").filter((p) => p.needsToday).length
-                : null
-            }
-            sort={sort}
-            onSort={
-              hasGroups
-                ? (next) => onSearch(toPeopleSearch(filter, next))
-                : undefined
-            }
-          />
-          <ContactList
-            rows={rows}
-            columns={columns}
-            dense={!isMobile}
-            nameLabel={isMobile ? undefined : t("Name")}
-            scrollResetKey={JSON.stringify([filter, sort])}
-            onOpen={(contactId) =>
-              void navigate({
-                to: "/contacts/$contactId",
-                params: { contactId },
-              })
-            }
-            empty={
-              elsewhere.length ? (
-                <Empty title={t("No results here")} body={elsewhereText}>
-                  <Btn onClick={showElsewhere}>{t("Show results")}</Btn>
-                </Empty>
-              ) : isDone && !isNarrowed ? (
-                <Empty
-                  icon={<Check className="w-[24px] h-[24px]" />}
-                  title={t("You are done for today")}
-                  body={t("Nobody is waiting for you right now.")}
-                >
-                  <Btn onClick={() => setFilter({ ...filter, today: false })}>
-                    {t("Show everyone")}
-                  </Btn>
-                </Empty>
-              ) : (
-                <Empty
-                  title={t("No results")}
-                  body={
-                    isNarrowed
-                      ? t("Try removing some of the filters.")
-                      : undefined
-                  }
-                >
-                  {isFiltered && (
-                    <Btn onClick={() => setFilter(emptyPeopleFilter())}>
+            <ContactList
+              rows={rows}
+              columns={columns}
+              dense={!isMobile}
+              nameLabel={isMobile ? undefined : t("Name")}
+              scrollResetKey={scope}
+              activeKey={personId}
+              onOpen={openPerson}
+              empty={
+                elsewhere.length ? (
+                  <Empty title={t("No results here")} body={elsewhereText}>
+                    <Btn onClick={showElsewhere}>{t("Show results")}</Btn>
+                  </Empty>
+                ) : isDone && !isNarrowed ? (
+                  <Empty
+                    icon={<Check className="w-[24px] h-[24px]" />}
+                    title={t("You are done for today")}
+                    body={t("Nobody is waiting for you right now.")}
+                  >
+                    <Btn onClick={() => setFilter({ ...filter, today: false })}>
                       {t("Show everyone")}
                     </Btn>
-                  )}
-                </Empty>
-              )
-            }
-          />
-        </>
-      )}
-
-      {move && flow && (
-        <>
-          <div
-            className="absolute inset-0 z-20 bg-black/20"
-            onClick={() => setMove(null)}
-          />
-          <div className="absolute inset-y-0 end-0 z-30 w-[min(720px,100%)] shadow-2xl">
-            <LeadPanel
-              flow={flow}
-              lead={move.lead}
-              queueMode={false}
-              initialIntent={{ toStage: move.toStage }}
-              onClose={() => setMove(null)}
-              saving={createLead.isPending || actions.saving}
-              error={actions.error}
-              onSubmit={save}
-              onSnooze={actions.snooze}
+                  </Empty>
+                ) : (
+                  <Empty
+                    title={t("No results")}
+                    body={
+                      isNarrowed
+                        ? t("Try removing some of the filters.")
+                        : undefined
+                    }
+                  >
+                    {isFiltered && (
+                      <Btn onClick={() => setFilter(emptyPeopleFilter())}>
+                        {t("Show everyone")}
+                      </Btn>
+                    )}
+                  </Empty>
+                )
+              }
             />
-          </div>
-        </>
+          </>
+        )}
+      </div>
+
+      {personId && !isPending && !isError && (
+        <CardFrame
+          place={place}
+          onGo={openPerson}
+          onClose={() => openPerson(null)}
+        >
+          {person ? (
+            <PersonCard
+              key={person.id}
+              person={person}
+              lead={person.lead ?? draftLead(person)}
+              flow={flow}
+              isTherapy={isTherapy}
+              intent={reports[person.id] ?? null}
+              onIntent={(intent) => {
+                actions.clearError();
+                setReport(person.id, intent);
+              }}
+              onPickStage={(stageId) => void pickStage(person, stageId)}
+              onStart={() => void start(person)}
+              startError={startError}
+              canFollow={!!place?.next || (byAttention && person.needsToday)}
+              onSave={(submit, follow) => saveReport(person, submit, follow)}
+              onSnooze={(next) => {
+                setIsWorkedOn(true);
+                if (person.lead) actions.snooze(person.lead, next);
+              }}
+              isSaving={createLead.isPending || actions.saving}
+              error={actions.error}
+              tab={cardTab}
+              onTab={setCardTab}
+              onMerged={(survivorId) => openPerson(survivorId, { force: true })}
+              onDeleted={() => openPerson(null, { force: true })}
+            />
+          ) : (
+            <Empty
+              title={t("This person is not here anymore")}
+              body={t(
+                "They may have been deleted, or belong to another business.",
+              )}
+            />
+          )}
+        </CardFrame>
       )}
       {actions.toast}
     </div>

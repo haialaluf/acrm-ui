@@ -9,10 +9,13 @@ export default function StagePicker({
   flow,
   stage,
   onPick,
+  compact,
 }: {
   flow: LeadFlow;
   stage: LeadStage | undefined;
   onPick: (stageId: string) => void;
+  /** Without the arrow, where a phone has no room for it. */
+  compact?: boolean;
 }) {
   const { translate: t } = useTranslation();
 
@@ -40,7 +43,9 @@ export default function StagePicker({
           className="group inline-flex items-center gap-[3px] min-w-0 rounded-full"
         >
           <StagePill stage={stage} size="md" />
-          <ChevronDown className="w-[13px] h-[13px] shrink-0 text-muted-foreground max-md:hidden group-hover:text-foreground" />
+          {!compact && (
+            <ChevronDown className="w-[13px] h-[13px] shrink-0 text-muted-foreground group-hover:text-foreground" />
+          )}
         </button>
       </Dropdown>
     </div>

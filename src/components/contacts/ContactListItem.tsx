@@ -47,7 +47,13 @@ export default function ContactListItem({
           : interactive
             ? "cursor-pointer "
             : "") +
-        (selected ? "bg-primary/8 " : interactive ? "hover:bg-accent " : "")
+        (selected
+          ? onToggle
+            ? "bg-primary/8 "
+            : "bg-accent "
+          : interactive
+            ? "hover:bg-accent "
+            : "")
       }
     >
       {onToggle && (

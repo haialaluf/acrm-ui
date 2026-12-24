@@ -74,6 +74,8 @@ export const queryKeys = {
     /** The `leads` row a contact came from, when a form produced it. */
     lead: (orgId: NullableId, contactId: NullableId) =>
       [orgId, "contacts", contactId, "lead"] as const,
+    leadHistory: (orgId: NullableId, contactId: NullableId) =>
+      [orgId, "contacts", contactId, "lead", "history"] as const,
     /** Appointments booked against one contact, for its activity tab. */
     appointments: (orgId: NullableId, contactId: NullableId) =>
       [orgId, "contacts", contactId, "appointments"] as const,

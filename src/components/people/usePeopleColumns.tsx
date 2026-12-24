@@ -13,7 +13,8 @@ import {
 import PersonNext from "./PersonNext";
 import StagePicker from "./StagePicker";
 
-/** The list's columns after the name. A phone has room for the stage alone. */
+/** The list's columns after the name, as many as fit beside an open card. A
+ *  phone has room for the stage alone. */
 export function usePeopleColumns({
   people,
   flow,
@@ -58,6 +59,7 @@ export function usePeopleColumns({
       (p) =>
         p.tab !== ARCHIVED_TAB && (
           <StagePicker
+            compact={isMobile}
             flow={flow}
             // A patient with sessions is in treatment without a stage of
             // their own; their tab says which one that is.
@@ -75,7 +77,7 @@ export function usePeopleColumns({
           column(
             "next",
             flow ? t("Next step") : t("Next session"),
-            "w-[220px] shrink-0 text-[14px] text-muted-foreground",
+            "w-[220px] shrink-0 @max-[620px]:hidden text-[14px] text-muted-foreground",
             (p) => <PersonNext person={p} />,
           ),
         ]
@@ -85,7 +87,7 @@ export function usePeopleColumns({
           column(
             "field",
             field.label,
-            `grow basis-0 min-w-0 max-lg:hidden ${muted}`,
+            `grow basis-0 min-w-0 @max-[960px]:hidden ${muted}`,
             (p) => fieldValue(p, field.id),
           ),
         ]
@@ -93,7 +95,7 @@ export function usePeopleColumns({
     column(
       "source",
       t("Source"),
-      `grow basis-0 min-w-0 max-lg:hidden ${muted}`,
+      `grow basis-0 min-w-0 @max-[960px]:hidden ${muted}`,
       (p) => (
         // Reads in its own direction, so a long name is cut at its end.
         <span dir="auto" className="inline-block align-top max-w-full truncate">
@@ -101,22 +103,27 @@ export function usePeopleColumns({
         </span>
       ),
     ),
-    column("tags", t("Tags"), "grow basis-0 min-w-0 max-xl:hidden", (p) => (
-      <span className="flex gap-[4px] overflow-hidden">
-        {(p.contact.tags ?? []).map((tag) => (
-          <span
-            key={tag}
-            className="shrink-0 max-w-full truncate rounded-[6px] px-[8px] py-[2px] text-[13px] bg-muted text-foreground"
-          >
-            {tag}
-          </span>
-        ))}
-      </span>
-    )),
+    column(
+      "tags",
+      t("Tags"),
+      "grow basis-0 min-w-0 @max-[1200px]:hidden",
+      (p) => (
+        <span className="flex gap-[4px] overflow-hidden">
+          {(p.contact.tags ?? []).map((tag) => (
+            <span
+              key={tag}
+              className="shrink-0 max-w-full truncate rounded-[6px] px-[8px] py-[2px] text-[13px] bg-muted text-foreground"
+            >
+              {tag}
+            </span>
+          ))}
+        </span>
+      ),
+    ),
     column(
       "last",
       t("Last message"),
-      "w-[124px] shrink-0 max-lg:hidden text-[13px] text-muted-foreground",
+      "w-[124px] shrink-0 @max-[760px]:hidden text-[13px] text-muted-foreground",
       ({ activity, waitingReply }) => {
         const at = Math.max(
           activity?.lastReceivedAt ?? 0,

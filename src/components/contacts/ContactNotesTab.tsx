@@ -15,6 +15,12 @@ import type { ContactWithAddressesRow } from "@/supabase/client";
 import Button from "@/components/Button";
 import ConfirmModal from "@/components/ConfirmModal";
 
+/** People change their own notes and the unsigned ones carried over from the
+ *  old free-text field, as the contact_notes RLS policies enforce. */
+export const canChangeNote = (note: ContactNote, myAgentId: string | null) =>
+  note.author_type === "user" &&
+  (note.agent_id === null || note.agent_id === myAgentId);
+
 type Filter = "all" | "agent" | "user";
 
 const PAGE = 10;
@@ -46,10 +52,6 @@ export default function ContactNotesTab({
   // `me` (the active org's agent row) is not a valid author.
   const myAgentId =
     me && me.organization_id === contact.organization_id ? me.id : null;
-
-  const canChange = (note: ContactNote) =>
-    note.author_type === "user" &&
-    (note.agent_id === null || note.agent_id === myAgentId);
 
   const visible = (notes ?? []).filter(
     (note) => filter === "all" || note.author_type === filter,
@@ -145,7 +147,7 @@ export default function ContactNotesTab({
             <NoteItem
               contactId={contact.id}
               note={note}
-              editable={canChange(note)}
+              editable={canChangeNote(note, myAgentId)}
               onDelete={() => setDeleting(note)}
             />
           </div>
@@ -181,16 +183,18 @@ export default function ContactNotesTab({
   );
 }
 
-function NoteItem({
+export function NoteItem({
   contactId,
   note,
   editable,
   onDelete,
+  when = dayjs(note.created_at).format("D MMM YYYY, HH:mm"),
 }: {
   contactId: string;
   note: ContactNote;
   editable: boolean;
   onDelete: () => void;
+  when?: string;
 }) {
   const { translate: t } = useTranslation();
   const editNote = useEditContactNote(contactId);
@@ -218,7 +222,7 @@ function NoteItem({
       <div className="grow min-w-0">
         <div className="flex items-center gap-[8px]">
           <div className="grow min-w-0 truncate text-[12px] text-muted-foreground">
-            {author} · {dayjs(note.created_at).format("D MMM YYYY, HH:mm")}
+            {author} · {when}
           </div>
           {editable && editing === null && (
             <>

@@ -1,17 +1,14 @@
-import { useContext, useState } from "react";
+import { useState } from "react";
 import { Link } from "@tanstack/react-router";
 import {
-  AlertCircle,
   ArrowLeft,
   Check,
-  Clock,
   MessageCircle,
   Phone,
   Send,
   Undo2,
   X,
 } from "lucide-react";
-import { TickContext } from "@/contexts/useTick";
 import { useTranslation } from "@/hooks/useTranslation";
 import CallButton from "@/components/calls/CallButton";
 import { useCurrentAgent } from "@/queries/useAgents";
@@ -23,23 +20,20 @@ import type { LeadFlow, LeadNext, LeadStage } from "@/supabase/client";
 import { contactThreadKey } from "@/utils/ConversationUtils";
 import { formatPhoneNumber, ltrIsolate } from "@/utils/FormatUtils";
 import {
-  addFromNow,
-  dueState,
   isOpenPhase,
-  NEXT_TYPE_LABELS,
   offeredOutcomes,
   stageOf,
   stageToneStyle,
 } from "@/utils/leads";
 import {
   Btn,
+  DetailRow,
   IconBtn,
   Label,
-  NEXT_TYPE_ICONS,
   OutcomeIcon,
   useFormatAgo,
-  useFormatWhen,
 } from "./LeadBits";
+import NextCard from "./NextCard";
 import { LeadAvatar, leadName, leadPhone } from "./LeadList";
 import OutcomeForm, {
   type OutcomeIntent,
@@ -121,12 +115,21 @@ export function StageTrack({
 export function OutcomeGrid({
   flow,
   onPick,
+  compact,
 }: {
   flow: LeadFlow;
   onPick: (intent: OutcomeIntent) => void;
+  /** Small buttons in a row, for a narrow card. */
+  compact?: boolean;
 }) {
   return (
-    <div className="grid gap-[8px] grid-cols-[repeat(auto-fill,minmax(132px,1fr))]">
+    <div
+      className={
+        compact
+          ? "flex flex-wrap gap-[6px]"
+          : "grid gap-[8px] grid-cols-[repeat(auto-fill,minmax(132px,1fr))]"
+      }
+    >
       {offeredOutcomes(flow).map((outcome) => {
         const to = stageOf(flow, outcome.to_stage);
         return (
@@ -134,11 +137,19 @@ export function OutcomeGrid({
             key={outcome.id}
             type="button"
             onClick={() => onPick({ outcome })}
-            className="flex flex-col items-start gap-[8px] rounded-xl p-[12px] text-start border border-border bg-background hover:border-primary hover:bg-primary/5 active:scale-[.98] transition"
+            className={`flex text-start border border-border bg-background hover:border-primary hover:bg-primary/5 active:scale-[.98] transition ${
+              compact
+                ? "items-center gap-[8px] rounded-full ps-[5px] pe-[13px] py-[4px]"
+                : "flex-col items-start gap-[8px] rounded-xl p-[12px]"
+            }`}
           >
             <span
               style={stageToneStyle(to)}
-              className={`stage-tone w-[30px] h-[30px] rounded-lg flex items-center justify-center ${
+              className={`stage-tone flex items-center justify-center shrink-0 ${
+                compact
+                  ? "w-[26px] h-[26px] rounded-full"
+                  : "w-[30px] h-[30px] rounded-lg"
+              } ${
                 to ? "bg-[var(--stage-bg)] text-[var(--stage-fg)]" : "bg-muted"
               }`}
             >
@@ -148,98 +159,6 @@ export function OutcomeGrid({
           </button>
         );
       })}
-    </div>
-  );
-}
-
-function DetailRow({
-  label,
-  value,
-  strong,
-}: {
-  label: string;
-  value: string | null | undefined;
-  strong?: boolean;
-}) {
-  if (!value) return null;
-  return (
-    <div className="flex items-baseline gap-[14px] py-[8px] border-t border-border">
-      <div className="text-[13px] w-[92px] shrink-0 text-muted-foreground">
-        {label}
-      </div>
-      <div
-        className={`text-[14px] grow min-w-0 break-words ${strong ? "font-semibold" : ""}`}
-      >
-        {value}
-      </div>
-    </div>
-  );
-}
-
-function NextCard({
-  lead,
-  onSnooze,
-}: {
-  lead: PipelineLead;
-  onSnooze: (next: LeadNext) => void;
-}) {
-  const { translate: t } = useTranslation();
-  const now = useContext(TickContext);
-  const when = useFormatWhen();
-  const p = lead.pipeline;
-  const due = dueState(p.next, now);
-  const overdue = due === "overdue";
-  const Icon = p.next ? NEXT_TYPE_ICONS[p.next.type] : AlertCircle;
-
-  return (
-    <div
-      className={`flex items-center gap-[12px] rounded-2xl px-[16px] py-[14px] ${
-        overdue ? "bg-destructive/10" : "bg-accent"
-      }`}
-    >
-      <span className="w-[38px] h-[38px] rounded-full flex items-center justify-center shrink-0 bg-background">
-        <Icon
-          className={`w-[18px] h-[18px] ${overdue ? "text-destructive" : "text-primary"}`}
-        />
-      </span>
-      <div className="grow min-w-0">
-        <div className="text-[12px] text-muted-foreground">
-          {t("Next step")}
-        </div>
-        <div
-          className={`text-[16px] font-semibold ${overdue ? "text-destructive" : ""}`}
-        >
-          {p.next
-            ? `${t(NEXT_TYPE_LABELS[p.next.type])} · ${overdue ? t("Overdue") + ", " : ""}${when(p.next.at)}`
-            : p.phase === "new" && !p.attempts
-              ? t("First call - now")
-              : t("No next step set")}
-        </div>
-      </div>
-      {p.next && (
-        <div className="flex gap-[4px] flex-wrap justify-end">
-          {(
-            [
-              ["1h", t("An hour")],
-              ["1d", t("Tomorrow")],
-            ] as const
-          ).map(([spec, label]) => (
-            <Btn
-              key={spec}
-              className="h-[30px] text-[13px] px-[10px]"
-              onClick={() =>
-                onSnooze({
-                  type: p.next!.type,
-                  at: addFromNow(spec, now, new Date(p.next!.at).getHours())!,
-                })
-              }
-            >
-              <Clock className="w-[13px] h-[13px]" />
-              {label}
-            </Btn>
-          ))}
-        </div>
-      )}
     </div>
   );
 }

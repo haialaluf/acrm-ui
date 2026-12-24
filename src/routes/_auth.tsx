@@ -99,13 +99,15 @@ function AppLayout() {
   // The Leads page lays out its own list, panel and board, and the setup
   // wizard is a full page of its own.
   const isLeadsRoute = pathname === "/leads" || pathname.startsWith("/leads/");
+  // On a phone an open person's card takes the whole screen.
+  const isPersonRoute = /^\/people\/[^/]+$/.test(pathname);
   // Full-width routes get identical layout treatment; kept as one flag so the
   // four places below cannot drift apart.
   const isFullWidthRoute =
     isEmailBuilderRoute ||
     isAutomationEditorRoute ||
     isLeadsRoute ||
-    pathname === "/people" ||
+    /^\/people(\/|$)/.test(pathname) ||
     pathname === "/ask";
 
   /**
@@ -216,11 +218,12 @@ function AppLayout() {
         className={"app-grid" + (isResizing ? "" : " animate-columns")}
         style={gridStyle}
       >
-        {/* On a phone the automation editor is a full-screen canvas with its
-            own back button; the rail would only take 48px from it. */}
+        {/* On a phone the automation editor and a person's card are
+            full-screen with their own way back; the rail would only take 48px
+            from them. */}
         <div
           className={
-            showCenterPanel || isAutomationEditorRoute
+            showCenterPanel || isAutomationEditorRoute || isPersonRoute
               ? "hidden md:flex"
               : "flex"
           }

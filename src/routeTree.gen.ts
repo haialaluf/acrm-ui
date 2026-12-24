@@ -45,6 +45,7 @@ import { Route as AuthStatsClinicUsageRouteImport } from './routes/_auth/stats/c
 import { Route as AuthSettingsReportTemplatesRouteImport } from './routes/_auth/settings/report-templates'
 import { Route as AuthSettingsConnectClaudeRouteImport } from './routes/_auth/settings/connect-claude'
 import { Route as AuthSettingsConnectChatgptRouteImport } from './routes/_auth/settings/connect-chatgpt'
+import { Route as AuthPeoplePersonIdRouteImport } from './routes/_auth/people.$personId'
 import { Route as AuthLeadsSetupRouteImport } from './routes/_auth/leads/setup'
 import { Route as AuthConversationsBulkSendRouteImport } from './routes/_auth/conversations/bulk-send'
 import { Route as AuthContactsNewRouteImport } from './routes/_auth/contacts/new'
@@ -281,6 +282,11 @@ const AuthSettingsConnectChatgptRoute =
     path: '/settings/connect-chatgpt',
     getParentRoute: () => AuthRoute,
   } as any)
+const AuthPeoplePersonIdRoute = AuthPeoplePersonIdRouteImport.update({
+  id: '/$personId',
+  path: '/$personId',
+  getParentRoute: () => AuthPeopleRoute,
+} as any)
 const AuthLeadsSetupRoute = AuthLeadsSetupRouteImport.update({
   id: '/leads/setup',
   path: '/leads/setup',
@@ -584,7 +590,7 @@ const AuthIntegrationsWhatsappOrgAddressIdTemplatesTemplateIdRoute =
 export interface FileRoutesByFullPath {
   '/login': typeof LoginRoute
   '/ask': typeof AuthAskRoute
-  '/people': typeof AuthPeopleRoute
+  '/people': typeof AuthPeopleRouteWithChildren
   '/stats': typeof AuthStatsRouteWithChildren
   '/oauth/callback': typeof OauthCallbackRoute
   '/oauth/consent': typeof OauthConsentRoute
@@ -602,6 +608,7 @@ export interface FileRoutesByFullPath {
   '/contacts/new': typeof AuthContactsNewRoute
   '/conversations/bulk-send': typeof AuthConversationsBulkSendRoute
   '/leads/setup': typeof AuthLeadsSetupRoute
+  '/people/$personId': typeof AuthPeoplePersonIdRoute
   '/settings/connect-chatgpt': typeof AuthSettingsConnectChatgptRoute
   '/settings/connect-claude': typeof AuthSettingsConnectClaudeRoute
   '/settings/report-templates': typeof AuthSettingsReportTemplatesRoute
@@ -673,7 +680,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/login': typeof LoginRoute
   '/ask': typeof AuthAskRoute
-  '/people': typeof AuthPeopleRoute
+  '/people': typeof AuthPeopleRouteWithChildren
   '/oauth/callback': typeof OauthCallbackRoute
   '/oauth/consent': typeof OauthConsentRoute
   '/oauth/facebook': typeof OauthFacebookRoute
@@ -690,6 +697,7 @@ export interface FileRoutesByTo {
   '/contacts/new': typeof AuthContactsNewRoute
   '/conversations/bulk-send': typeof AuthConversationsBulkSendRoute
   '/leads/setup': typeof AuthLeadsSetupRoute
+  '/people/$personId': typeof AuthPeoplePersonIdRoute
   '/settings/connect-chatgpt': typeof AuthSettingsConnectChatgptRoute
   '/settings/connect-claude': typeof AuthSettingsConnectClaudeRoute
   '/settings/report-templates': typeof AuthSettingsReportTemplatesRoute
@@ -763,7 +771,7 @@ export interface FileRoutesById {
   '/_auth': typeof AuthRouteWithChildren
   '/login': typeof LoginRoute
   '/_auth/ask': typeof AuthAskRoute
-  '/_auth/people': typeof AuthPeopleRoute
+  '/_auth/people': typeof AuthPeopleRouteWithChildren
   '/_auth/stats': typeof AuthStatsRouteWithChildren
   '/oauth/callback': typeof OauthCallbackRoute
   '/oauth/consent': typeof OauthConsentRoute
@@ -781,6 +789,7 @@ export interface FileRoutesById {
   '/_auth/contacts/new': typeof AuthContactsNewRoute
   '/_auth/conversations/bulk-send': typeof AuthConversationsBulkSendRoute
   '/_auth/leads/setup': typeof AuthLeadsSetupRoute
+  '/_auth/people/$personId': typeof AuthPeoplePersonIdRoute
   '/_auth/settings/connect-chatgpt': typeof AuthSettingsConnectChatgptRoute
   '/_auth/settings/connect-claude': typeof AuthSettingsConnectClaudeRoute
   '/_auth/settings/report-templates': typeof AuthSettingsReportTemplatesRoute
@@ -872,6 +881,7 @@ export interface FileRouteTypes {
     | '/contacts/new'
     | '/conversations/bulk-send'
     | '/leads/setup'
+    | '/people/$personId'
     | '/settings/connect-chatgpt'
     | '/settings/connect-claude'
     | '/settings/report-templates'
@@ -960,6 +970,7 @@ export interface FileRouteTypes {
     | '/contacts/new'
     | '/conversations/bulk-send'
     | '/leads/setup'
+    | '/people/$personId'
     | '/settings/connect-chatgpt'
     | '/settings/connect-claude'
     | '/settings/report-templates'
@@ -1050,6 +1061,7 @@ export interface FileRouteTypes {
     | '/_auth/contacts/new'
     | '/_auth/conversations/bulk-send'
     | '/_auth/leads/setup'
+    | '/_auth/people/$personId'
     | '/_auth/settings/connect-chatgpt'
     | '/_auth/settings/connect-claude'
     | '/_auth/settings/report-templates'
@@ -1386,6 +1398,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/settings/connect-chatgpt'
       preLoaderRoute: typeof AuthSettingsConnectChatgptRouteImport
       parentRoute: typeof AuthRoute
+    }
+    '/_auth/people/$personId': {
+      id: '/_auth/people/$personId'
+      path: '/$personId'
+      fullPath: '/people/$personId'
+      preLoaderRoute: typeof AuthPeoplePersonIdRouteImport
+      parentRoute: typeof AuthPeopleRoute
     }
     '/_auth/leads/setup': {
       id: '/_auth/leads/setup'
@@ -1754,6 +1773,18 @@ declare module '@tanstack/react-router' {
   }
 }
 
+interface AuthPeopleRouteChildren {
+  AuthPeoplePersonIdRoute: typeof AuthPeoplePersonIdRoute
+}
+
+const AuthPeopleRouteChildren: AuthPeopleRouteChildren = {
+  AuthPeoplePersonIdRoute: AuthPeoplePersonIdRoute,
+}
+
+const AuthPeopleRouteWithChildren = AuthPeopleRoute._addFileChildren(
+  AuthPeopleRouteChildren,
+)
+
 interface AuthStatsRouteChildren {
   AuthStatsClinicUsageRoute: typeof AuthStatsClinicUsageRoute
   AuthStatsEmailRoute: typeof AuthStatsEmailRoute
@@ -1778,7 +1809,7 @@ const AuthStatsRouteWithChildren = AuthStatsRoute._addFileChildren(
 
 interface AuthRouteChildren {
   AuthAskRoute: typeof AuthAskRoute
-  AuthPeopleRoute: typeof AuthPeopleRoute
+  AuthPeopleRoute: typeof AuthPeopleRouteWithChildren
   AuthStatsRoute: typeof AuthStatsRouteWithChildren
   AuthIndexRoute: typeof AuthIndexRoute
   AuthAgentsAgentIdRoute: typeof AuthAgentsAgentIdRoute
@@ -1852,7 +1883,7 @@ interface AuthRouteChildren {
 
 const AuthRouteChildren: AuthRouteChildren = {
   AuthAskRoute: AuthAskRoute,
-  AuthPeopleRoute: AuthPeopleRoute,
+  AuthPeopleRoute: AuthPeopleRouteWithChildren,
   AuthStatsRoute: AuthStatsRouteWithChildren,
   AuthIndexRoute: AuthIndexRoute,
   AuthAgentsAgentIdRoute: AuthAgentsAgentIdRoute,

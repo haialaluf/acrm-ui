@@ -186,6 +186,8 @@ export default function OutcomeForm({
   queueMode,
   saving,
   error,
+  canFollow,
+  canMessage = true,
   onCancel,
   onSwitch,
   onSave,
@@ -196,9 +198,13 @@ export default function OutcomeForm({
   queueMode: boolean;
   saving: boolean;
   error: string | null;
+  /** Offers to move on to the next person once saved. */
+  canFollow?: boolean;
+  /** Off for someone who asked not to be messaged. */
+  canMessage?: boolean;
   onCancel: () => void;
   onSwitch: (intent: OutcomeIntent) => void;
-  onSave: (submit: OutcomeSubmit) => void;
+  onSave: (submit: OutcomeSubmit, follow: boolean) => void;
 }) {
   const { translate: t } = useTranslation();
   const now = useContext(TickContext);
@@ -232,7 +238,8 @@ export default function OutcomeForm({
     outcome?.next_type ?? "call",
   );
   const [note, setNote] = useState("");
-  const [sendTemplate, setSendTemplate] = useState(!!outcome?.template);
+  const template = canMessage ? outcome?.template : null;
+  const [sendTemplate, setSendTemplate] = useState(!!template);
   const [tried, setTried] = useState(false);
 
   const missing = required
@@ -243,19 +250,22 @@ export default function OutcomeForm({
   const lostOutcome = flow.outcomes.find(
     (o) => stageOf(flow, o.to_stage)?.phase === "lost",
   );
-  const templateRow = templates?.find((x) => x.id === outcome?.template?.id);
+  const templateRow = templates?.find((x) => x.id === template?.id);
 
-  function save() {
+  function save(follow: boolean) {
     setTried(true);
     if (!valid) return;
-    onSave({
-      outcomeId: outcome?.id,
-      toStage: outcome ? undefined : intent.toStage,
-      fields: values,
-      next: plan.needsNext && next ? { type: nextType, at: next.at } : null,
-      note: note.trim(),
-      sendTemplate: !!outcome?.template && sendTemplate,
-    });
+    onSave(
+      {
+        outcomeId: outcome?.id,
+        toStage: outcome ? undefined : intent.toStage,
+        fields: values,
+        next: plan.needsNext && next ? { type: nextType, at: next.at } : null,
+        note: note.trim(),
+        sendTemplate: !!template && sendTemplate,
+      },
+      follow,
+    );
   }
 
   return (
@@ -335,18 +345,18 @@ export default function OutcomeForm({
           </div>
         )}
 
-        {outcome?.template && (
+        {template && (
           <div className="flex items-start gap-[12px] rounded-xl p-[12px] bg-outgoing-chat-bubble">
             <div className="grow min-w-0">
               <div className="text-[12px] mb-[4px] text-muted-foreground">
-                {t("Automatic WhatsApp message")} · {outcome.template.name}
+                {t("Automatic WhatsApp message")} · {template.name}
               </div>
               <div
                 className={`text-[14px] whitespace-pre-wrap ${
                   sendTemplate ? "" : "opacity-50"
                 }`}
               >
-                {templateBody(templateRow) || outcome.template.name}
+                {templateBody(templateRow) || template.name}
               </div>
             </div>
             <Switch checked={sendTemplate} onCheckedChange={setSendTemplate} />
@@ -366,11 +376,24 @@ export default function OutcomeForm({
 
         {error && <div className="text-[13px] text-destructive">{error}</div>}
 
-        <div className="flex items-center gap-[8px]">
-          <Btn kind="primary" onClick={save} disabled={saving}>
+        <div className="flex flex-wrap items-center gap-[8px]">
+          <Btn
+            kind="primary"
+            onClick={() => save(!!canFollow)}
+            disabled={saving}
+          >
             <Check className="w-[16px] h-[16px]" />
-            {queueMode ? t("Save and next lead") : t("Save")}
+            {queueMode
+              ? t("Save and next lead")
+              : canFollow
+                ? t("Save and next")
+                : t("Save")}
           </Btn>
+          {canFollow && (
+            <Btn onClick={() => save(false)} disabled={saving}>
+              {t("Save")}
+            </Btn>
+          )}
           <Btn kind="ghost" onClick={onCancel}>
             {t("Cancel")}
           </Btn>
