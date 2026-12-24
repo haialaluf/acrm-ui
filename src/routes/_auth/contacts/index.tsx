@@ -4,6 +4,7 @@ import { Archive, ListChecks, Plus, Trash2, Upload } from "lucide-react";
 
 import SectionHeader from "@/components/SectionHeader";
 import Button from "@/components/Button";
+import KeypadButton from "@/components/calls/KeypadButton";
 import ContactList, {
   type ContactListRow,
 } from "@/components/contacts/ContactList";
@@ -23,6 +24,7 @@ import {
   useContacts,
   useDeleteContacts,
 } from "@/queries/useContacts";
+import { useCanCall } from "@/queries/useCalls";
 import { useNextAppointmentByContact } from "@/queries/useAppointments";
 import { useContactActivityMatch } from "@/queries/useContactActivity";
 import { contactDisplayAddress } from "@/utils/ContactAddressUtils";
@@ -47,6 +49,7 @@ function ListContacts() {
   const { translate: t, currentLanguage } = useTranslation();
   const { isTherapy, terms } = useWorkspace();
   const navigate = useNavigate();
+  const hasKeypad = useCanCall() && !isTherapy;
   const [showArchived, setShowArchived] = useState(false);
   const { data: activeContacts } = useContacts();
   const { data: archivedContacts } = useArchivedContacts(
@@ -142,6 +145,7 @@ function ListContacts() {
         action={
           !selectionMode ? (
             <div className="flex items-center gap-[8px]">
+              {hasKeypad && <KeypadButton />}
               {isTherapy && (
                 <button
                   className={`w-[36px] h-[36px] rounded-[10px] flex items-center justify-center border border-border text-tonal-foreground hover:bg-accent${
@@ -175,8 +179,13 @@ function ListContacts() {
                 <Upload className="w-[17px] h-[17px]" />
               </button>
               <button
-                className="btn-gradient h-[36px] ps-[12px] pe-[15px] rounded-full flex items-center gap-[7px] text-[14px] font-semibold"
+                className={`btn-gradient h-[36px] rounded-full flex items-center justify-center gap-[7px] text-[14px] font-semibold ${
+                  hasKeypad
+                    ? "w-[36px] md:w-auto md:ps-[12px] md:pe-[15px]"
+                    : "ps-[12px] pe-[15px]"
+                }`}
                 title={terms.newPerson}
+                aria-label={terms.newPerson}
                 onClick={() =>
                   navigate({
                     to: "/contacts/new",
@@ -185,7 +194,9 @@ function ListContacts() {
                 }
               >
                 <Plus className="w-[17px] h-[17px]" />
-                {t("Add")}
+                <span className={hasKeypad ? "hidden md:inline" : undefined}>
+                  {t("Add")}
+                </span>
               </button>
             </div>
           ) : undefined

@@ -1175,6 +1175,76 @@ export type Database = {
           },
         ]
       }
+      calls: {
+        Row: {
+          agent_id: string | null
+          contact_id: string
+          created_at: string
+          duration_seconds: number | null
+          from_number: string
+          id: string
+          organization_id: string
+          provider_sid: string | null
+          recorded: boolean
+          recording_sid: string | null
+          status: string
+          to_number: string
+          updated_at: string
+        }
+        Insert: {
+          agent_id?: string | null
+          contact_id: string
+          created_at?: string
+          duration_seconds?: number | null
+          from_number: string
+          id?: string
+          organization_id: string
+          provider_sid?: string | null
+          recorded?: boolean
+          recording_sid?: string | null
+          status?: string
+          to_number: string
+          updated_at?: string
+        }
+        Update: {
+          agent_id?: string | null
+          contact_id?: string
+          created_at?: string
+          duration_seconds?: number | null
+          from_number?: string
+          id?: string
+          organization_id?: string
+          provider_sid?: string | null
+          recorded?: boolean
+          recording_sid?: string | null
+          status?: string
+          to_number?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "calls_agent_id_fkey"
+            columns: ["agent_id"]
+            isOneToOne: false
+            referencedRelation: "agents"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "calls_contact_id_fkey"
+            columns: ["organization_id", "contact_id"]
+            isOneToOne: false
+            referencedRelation: "contacts"
+            referencedColumns: ["organization_id", "id"]
+          },
+          {
+            foreignKeyName: "calls_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       contact_files: {
         Row: {
           appointment_id: string | null
@@ -2509,6 +2579,38 @@ export type Database = {
             foreignKeyName: "unsubscribe_links_organization_id_fkey"
             columns: ["organization_id"]
             isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      voice_lines: {
+        Row: {
+          announce_recording: boolean
+          caller_id: string
+          created_at: string
+          organization_id: string
+          record_calls: boolean
+        }
+        Insert: {
+          announce_recording?: boolean
+          caller_id: string
+          created_at?: string
+          organization_id: string
+          record_calls?: boolean
+        }
+        Update: {
+          announce_recording?: boolean
+          caller_id?: string
+          created_at?: string
+          organization_id?: string
+          record_calls?: boolean
+        }
+        Relationships: [
+          {
+            foreignKeyName: "voice_lines_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: true
             referencedRelation: "organizations"
             referencedColumns: ["id"]
           },

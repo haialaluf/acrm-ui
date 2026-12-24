@@ -83,6 +83,14 @@ export const queryKeys = {
       addresses: string[],
     ) => [orgId, "contacts", contactId, "conversations", addresses] as const,
   },
+  calls: {
+    /** The number browser calls show, when calling is turned on. */
+    line: (orgId: NullableId) => [orgId, "voice_line"] as const,
+    all: (orgId: NullableId) => [orgId, "calls"] as const,
+    recent: (orgId: NullableId) => [orgId, "calls", "recent"] as const,
+    contact: (orgId: NullableId, contactId: NullableId) =>
+      [orgId, "calls", "contact", contactId] as const,
+  },
   conversations: {
     /** Paginated sidebar list; every server-side filter is part of the key. */
     page: (orgId: NullableId, filter: string, search: string, tags: string[]) =>

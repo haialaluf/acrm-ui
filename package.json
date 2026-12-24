@@ -28,6 +28,7 @@
     "@tiptap/extension-placeholder": "^2.27.3",
     "@tiptap/react": "^2.27.2",
     "@tiptap/starter-kit": "^2.27.3",
+    "@twilio/voice-sdk": "^2.19.2",
     "@types/he": "^1.2.3",
     "@types/turndown": "^5.0.6",
     "@xyflow/react": "^12.11.3",

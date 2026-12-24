@@ -29,6 +29,7 @@ import BroadcastCenter from "@/components/broadcasts/BroadcastCenter";
 import LiveMessagePreview from "@/components/messagePreview/LiveMessagePreview";
 import PlanLimitBanner from "@/components/PlanLimitBanner";
 import PatientAskPanel from "@/components/therapy/PatientAskPanel";
+import CallPanel from "@/components/calls/CallPanel";
 import OnboardingHint from "@/components/OnboardingHint";
 import { NEW_ORGANIZATION_PATH, useOnboarding } from "@/hooks/useOnboarding";
 
@@ -209,6 +210,7 @@ function AppLayout() {
   return (
     <div className="flex h-[100dvh] w-screen flex-col overflow-hidden">
       <PlanLimitBanner />
+      <CallPanel />
       <div
         className={"app-grid" + (isResizing ? "" : " animate-columns")}
         style={gridStyle}

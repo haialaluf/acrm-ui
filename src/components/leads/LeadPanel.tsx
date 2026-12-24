@@ -13,7 +13,9 @@ import {
 } from "lucide-react";
 import { TickContext } from "@/contexts/useTick";
 import { useTranslation } from "@/hooks/useTranslation";
+import CallButton from "@/components/calls/CallButton";
 import { useCurrentAgent } from "@/queries/useAgents";
+import { useCanCall } from "@/queries/useCalls";
 import { useAddContactNote, useContactNotes } from "@/queries/useContactNotes";
 import { useOrganizationsAddresses } from "@/queries/useOrganizationsAddresses";
 import { useMergedSubmissions, type PipelineLead } from "@/queries/useLeads";
@@ -335,6 +337,7 @@ export default function LeadPanel({
   const { translate: t } = useTranslation();
   const ago = useFormatAgo();
   const { data: orgAddresses } = useOrganizationsAddresses();
+  const canCall = useCanCall();
   const { data: merged } = useMergedSubmissions(lead?.leadgen_id);
   const [intent, setIntent] = useState<OutcomeIntent | null>(
     initialIntent ?? null,
@@ -400,7 +403,15 @@ export default function LeadPanel({
             {email && <span className="hidden md:inline"> · {email}</span>}
           </div>
         </div>
-        {phone && (
+        {phone && canCall && lead.contact_id && (
+          <CallButton
+            contactId={lead.contact_id}
+            address={phone}
+            name={leadName(lead)}
+            className="border border-border text-foreground hover:bg-muted"
+          />
+        )}
+        {phone && !canCall && (
           <a
             href={`tel:+${phone}`}
             title={t("Call")}

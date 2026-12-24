@@ -1,11 +1,15 @@
 import dayjs from "dayjs";
 import relativeTime from "dayjs/plugin/relativeTime";
-import { Calendar, MessageSquare, Send, UserPlus } from "lucide-react";
+import { Calendar, MessageSquare, Phone, Send, UserPlus } from "lucide-react";
+import CallRecording from "@/components/calls/CallRecording";
 import { useTranslation } from "@/hooks/useTranslation";
+import { useCurrentAgents } from "@/queries/useAgents";
+import { useContactCalls } from "@/queries/useCalls";
 import { useContactActivity } from "@/queries/useContactActivity";
 import { useContactAppointments } from "@/queries/useContactAppointments";
 import { useContactLead } from "@/queries/useContactLead";
 import type { ContactWithAddressesRow } from "@/supabase/client";
+import { CALL_STATUS_LABELS, formatCallDuration } from "@/utils/calls";
 
 dayjs.extend(relativeTime);
 
@@ -62,11 +66,13 @@ function Event({
   title,
   detail,
   when,
+  children,
 }: {
   icon: React.ReactNode;
   title: string;
   detail?: string;
   when: string;
+  children?: React.ReactNode;
 }) {
   return (
     <div className="flex gap-[12px] items-start">
@@ -78,6 +84,7 @@ function Event({
             {detail}
           </div>
         )}
+        {children}
       </div>
       <div className="text-[12px] text-muted-foreground shrink-0">{when}</div>
     </div>
@@ -103,6 +110,9 @@ export default function ContactActivityTab({
   );
   const { data: appointments } = useContactAppointments(contact.id);
   const { data: lead } = useContactLead(contact.id);
+
+  const { data: calls } = useContactCalls(contact.id);
+  const { data: agents } = useCurrentAgents();
 
   const meetings = appointments ?? [];
 
@@ -130,6 +140,30 @@ export default function ContactActivityTab({
             detail={dayjs(appointment.starts_at).format("D MMM, HH:mm")}
             when={dayjs(appointment.starts_at).fromNow(true)}
           />
+        ))}
+
+        {calls?.map((call) => (
+          <Event
+            key={call.id}
+            icon={<Phone className="w-[18px] h-[18px]" />}
+            title={t(CALL_STATUS_LABELS[call.status] ?? "Call")}
+            detail={[
+              dayjs(call.created_at).format("D MMM, HH:mm"),
+              call.duration_seconds != null &&
+                formatCallDuration(call.duration_seconds),
+              agents?.find((agent) => agent.id === call.agent_id)?.name,
+            ]
+              .filter(Boolean)
+              .join(" · ")}
+            when={dayjs(call.created_at).fromNow(true)}
+          >
+            {call.recording_sid ? (
+              <CallRecording
+                callId={call.id}
+                seconds={call.duration_seconds ?? 0}
+              />
+            ) : null}
+          </Event>
         ))}
 
         {activity?.lastReceivedAt && (

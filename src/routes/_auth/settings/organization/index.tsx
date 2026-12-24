@@ -14,6 +14,7 @@ import { useMemo } from "react";
 import useBoundStore from "@/stores/useBoundStore";
 import { LANGUAGE_LABELS, SUPPORTED_LANGUAGES } from "@/stores/uiSlice";
 import Button from "@/components/Button";
+import CallRecordingSetting from "@/components/calls/CallRecordingSetting";
 import SelectField from "@/components/SelectField";
 import Switch from "@/components/Switch";
 import TextAreaField from "@/components/TextAreaField";
@@ -596,6 +597,8 @@ function EditOrganization() {
             )}
           </SectionField>
         </form>
+
+        {!savedTherapy && <CallRecordingSetting disabled={!isOwner} />}
 
         <div className="border-t border-border" />
 

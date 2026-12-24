@@ -51,6 +51,7 @@ import {
   normalizePhoneNumber,
 } from "@/utils/FormatUtils";
 import Avatar from "@/components/Avatar";
+import CallButton from "@/components/calls/CallButton";
 import FieldError from "@/components/FieldError";
 import EmailSuggestion from "@/components/EmailSuggestion";
 import { validateEmailField } from "@/utils/emailValidation";
@@ -72,6 +73,7 @@ import ContactFilesTab from "@/components/contacts/ContactFilesTab";
 import { CURRENCY_SYMBOLS, useWorkspace } from "@/hooks/useWorkspace";
 import { useIntegrations } from "@/hooks/useIntegrations";
 import { useContactConversations } from "@/queries/useContactConversations";
+import { useCanCall } from "@/queries/useCalls";
 import { useCaseSummary } from "@/queries/useCaseSummary";
 import { threadKey } from "@/utils/ConversationUtils";
 
@@ -176,6 +178,7 @@ function ContactDetail() {
   }, [search.tab]);
   const [channel, setChannel] = useState<Channel>("whatsapp");
   const { connected } = useIntegrations();
+  const canCall = useCanCall();
 
   // Track original addresses - phones and Instagram accounts already linked are
   // read-only, and only the rest need a conflict check.
@@ -198,6 +201,9 @@ function ContactDetail() {
   // the contact record.
   const igExtra = contact?.addresses.find((a) => a.service === "instagram")
     ?.extra as InstagramContactAddressExtra | null | undefined;
+  const phone = contact?.addresses.find(
+    (a) => a.service === "whatsapp",
+  )?.address;
 
   const formValues = useMemo(
     () =>
@@ -461,6 +467,14 @@ function ContactDetail() {
                 <Sparkles className="w-[17px] h-[17px]" />
                 {t("Patient AI")}
               </button>
+            )}
+            {!isTherapy && canCall && phone && (
+              <CallButton
+                contactId={contact.id}
+                address={phone}
+                name={contact.name || ltrIsolate(formatPhoneNumber(phone))}
+                className="bg-accent text-accent-foreground"
+              />
             )}
             {!isTherapy && conversations.data?.length ? (
               <button
