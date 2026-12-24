@@ -14,7 +14,7 @@ export default function NoIntegrationNotice({
   const { data: org } = useCurrentOrganization();
 
   return (
-    <div className="flex gap-[12px] rounded-lg bg-primary/10 p-[12px] text-[14px] text-foreground">
+    <div className="flex gap-[12px] rounded-xl bg-primary/10 p-[16px] text-[14px] text-foreground">
       <Unplug className="w-[24px] h-[24px] shrink-0 text-primary" />
       <div className="flex flex-col gap-[6px]">
         <p className="font-bold">{t("Connect your first integration")}</p>

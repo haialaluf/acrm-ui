@@ -1,3 +1,4 @@
+import IconTile from "@/components/IconTile";
 import SectionBody from "@/components/SectionBody";
 import SectionHeader from "@/components/SectionHeader";
 import { useTranslation } from "@/hooks/useTranslation";
@@ -61,9 +62,9 @@ function ListApiKeys() {
             title={apiKey.name}
             description={roles[apiKey.role || "member"]}
             aside={
-              <div className="p-[8px]">
-                <Key className="w-[24px] h-[24px] text-muted-foreground" />
-              </div>
+              <IconTile>
+                <Key className="w-[20px] h-[20px]" />
+              </IconTile>
             }
             onClick={() =>
               navigate({

@@ -128,7 +128,7 @@ export default function EmailVolumeChart({
             {segments.map((segment) => (
               <span
                 key={segment.key}
-                className="inline-flex items-center gap-[6px] text-[11.5px] text-muted-foreground"
+                className="inline-flex items-center gap-[6px] text-[12px] text-muted-foreground"
               >
                 <span
                   className="rounded-[3px] w-[9px] h-[9px] inline-block"

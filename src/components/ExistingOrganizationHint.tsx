@@ -7,7 +7,7 @@ export default function ExistingOrganizationHint() {
   const email = useBoundStore((state) => state.ui.user?.email);
 
   return (
-    <div className="mt-[24px] pl-[10px] flex flex-col gap-[8px] border-t border-border pt-[24px] pb-[16px] text-[14px]">
+    <div className="mt-[24px] mx-[10px] flex flex-col gap-[8px] border-t border-border pt-[24px] pb-[16px] text-[14px]">
       <p className="font-bold text-foreground">
         {t("Does your organization already exist?")}
       </p>

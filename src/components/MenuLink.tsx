@@ -8,7 +8,7 @@ import { fill } from "@/utils/fill";
 export type MenuLinkLayout = "row" | "stacked";
 
 const LAYOUT: Record<MenuLinkLayout, string> = {
-  row: "flex-row gap-[12px] min-h-[40px] px-[10px] text-[15px]",
+  row: "flex-row gap-[14px] min-h-[40px] px-[10px] text-[15px]",
   stacked:
     "flex-col justify-center gap-[2px] min-h-[52px] py-[5px] text-[12px] text-center",
 };
@@ -32,7 +32,7 @@ function TodayCount({ layout }: { layout: MenuLinkLayout }) {
       className={
         "rounded-full bg-primary text-primary-foreground font-semibold text-center " +
         (layout === "row"
-          ? "ms-auto min-w-[22px] px-[6px] text-[13px] leading-[20px]"
+          ? "min-w-[22px] px-[6px] text-[13px] leading-[20px]"
           : "absolute top-[2px] start-1/2 ms-[6px] min-w-[18px] px-[4px] text-[12px] leading-[17px]")
       }
     >
@@ -63,7 +63,11 @@ export default function MenuLink({
     >
       <div className={menuLinkClass(layout, isActive)}>
         <Icon className="w-[20px] h-[20px] stroke-[2] shrink-0" />
-        <span className="truncate max-w-full">{label}</span>
+        <span
+          className={`truncate ${layout === "row" ? "grow text-start" : "max-w-full"}`}
+        >
+          {label}
+        </span>
         {to === "/contacts" && <TodayCount layout={layout} />}
       </div>
     </Link>

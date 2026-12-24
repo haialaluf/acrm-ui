@@ -1,3 +1,4 @@
+import IconTile from "@/components/IconTile";
 import SectionBody from "@/components/SectionBody";
 import SectionHeader from "@/components/SectionHeader";
 import SectionItem from "@/components/SectionItem";
@@ -62,9 +63,9 @@ function EmailIndex() {
             <SectionItem
               key={integration.address}
               aside={
-                <div className="p-[8px]">
-                  <Mail className="w-[24px] h-[24px] text-muted-foreground" />
-                </div>
+                <IconTile isPlain>
+                  <Mail className="w-[20px] h-[20px]" />
+                </IconTile>
               }
               title={integration.address}
               description={

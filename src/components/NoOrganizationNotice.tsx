@@ -11,7 +11,7 @@ export default function NoOrganizationNotice({
   const { translate: t } = useTranslation();
 
   return (
-    <div className="flex gap-[12px] rounded-lg bg-primary/10 p-[12px] text-[14px] text-foreground">
+    <div className="flex gap-[12px] rounded-xl bg-primary/10 p-[16px] text-[14px] text-foreground">
       <Building2 className="w-[24px] h-[24px] shrink-0 text-primary" />
       <div className="flex flex-col gap-[6px]">
         <p className="font-bold">

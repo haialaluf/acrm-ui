@@ -23,6 +23,7 @@ import type { Editor, JSONContent } from "@tiptap/core";
 import HeaderButton from "@/components/HeaderButton";
 import SectionHeader from "@/components/SectionHeader";
 import { Btn } from "@/components/leads/LeadBits";
+import { useIsMobile } from "@/hooks/useIsMobile";
 import { useTranslation } from "@/hooks/useTranslation";
 import useBoundStore from "@/stores/useBoundStore";
 import { isRtl, type Language } from "@/stores/uiSlice";
@@ -105,6 +106,7 @@ export default function EmailTemplateBuilder({
   domainExtra: EmailOrganizationAddressExtra | null;
 }) {
   const { translate: t, currentLanguage } = useTranslation();
+  const isMobile = useIsMobile();
   const navigate = useNavigate();
   const orgId = useBoundStore((state) => state.ui.activeOrgId);
 
@@ -308,7 +310,7 @@ export default function EmailTemplateBuilder({
   return (
     <div className="flex flex-col h-full min-h-0 bg-background">
       <SectionHeader
-        title={title}
+        title={isMobile ? t("Template") : title}
         subtitle={
           error ? (
             <span className="text-destructive-strong" title={error}>

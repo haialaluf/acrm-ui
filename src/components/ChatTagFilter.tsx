@@ -9,7 +9,7 @@ export default function ChatTagFilter() {
     <TagFilter
       value={tagsFilter}
       onChange={setTagsFilter}
-      className="px-[20px] pb-[5px]"
+      className="px-[20px] pb-[4px]"
     />
   );
 }

@@ -69,7 +69,7 @@ function ApiLeadsIntegration() {
     <>
       <SectionHeader title={t("API Leads")} />
 
-      <SectionBody className="gap-4">
+      <SectionBody className="gap-[20px] px-[10px]">
         <fieldset disabled={!isOwner} className="contents">
           <label className="flex items-center gap-[12px] cursor-pointer justify-between">
             <div className="flex flex-col gap-[2px]">
@@ -114,6 +114,7 @@ function ApiLeadsIntegration() {
           <div className="flex items-center gap-[4px]">
             <input
               type="text"
+              dir="ltr"
               className="text font-mono text-xs"
               value={endpointUrl}
               readOnly
@@ -136,7 +137,10 @@ function ApiLeadsIntegration() {
         <label>
           <div className="label">{t("Example")}</div>
           <div className="flex items-start gap-[4px]">
-            <pre className="text font-mono text-xs whitespace-pre overflow-x-auto">
+            <pre
+              dir="ltr"
+              className="grow min-w-0 rounded-[10px] border border-border bg-muted/50 p-[12px] font-mono text-xs leading-relaxed whitespace-pre overflow-x-auto"
+            >
               {curl}
             </pre>
             <CopyButton value={curl} title={t("Copy example")} />

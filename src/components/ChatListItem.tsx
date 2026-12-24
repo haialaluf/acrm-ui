@@ -40,7 +40,7 @@ function statusIcon(status: OutgoingStatus, t: (text: string) => string) {
     <div>
       <svg
         className={
-          `h-[18px] mr-[2px] ${color}` +
+          `h-[18px] me-[3px] ${color}` +
           (icon === "clock" ? " w-[14px]" : " w-[18px]")
         }
       >
@@ -53,11 +53,11 @@ function statusIcon(status: OutgoingStatus, t: (text: string) => string) {
 
 function severityClass(hours: number) {
   if (hours < 6) {
-    return { text: "text-green-500", bg: "bg-green-500" }; // First six hours (green)
+    return { text: "text-success-strong", bg: "bg-green-600" }; // First six hours (green)
   } else if (hours < 12) {
-    return { text: "text-yellow-500", bg: "bg-yellow-500" }; // Second six hours (yellow)
+    return { text: "text-warning-strong", bg: "bg-amber-600" }; // Second six hours (yellow)
   } else if (hours < 24) {
-    return { text: "text-red-500", bg: "bg-red-500" }; // Remaining twelve hours (red)
+    return { text: "text-destructive-strong", bg: "bg-red-600" }; // Remaining twelve hours (red)
   } else {
     return { text: "text-muted-foreground", bg: "bg-muted-foreground" }; // Overdue (gray)
   }
@@ -229,7 +229,7 @@ export default function ChatListItem({ itemId }: { itemId: string }) {
             });
           }}
         >
-          <div className="profile-picture pl-[10px] pr-[15px] flex items-center">
+          <div className="profile-picture ps-[10px] pe-[12px] flex items-center">
             <div className="relative">
               <Avatar
                 src={addressPicture(contactAddress) ?? contactPicture(contact)}
@@ -240,7 +240,7 @@ export default function ChatListItem({ itemId }: { itemId: string }) {
               <ServiceBadge service={conversation.service} />
             </div>
           </div>
-          <div className="info flex flex-col justify-center grow min-w-0 pr-[15px]">
+          <div className="info flex flex-col justify-center grow min-w-0 pe-[10px]">
             {/* Upper row */}
             <div className="flex justify-between items-baseline">
               <div dir="auto" className="truncate text-foreground text-[16px]">
@@ -248,7 +248,7 @@ export default function ChatListItem({ itemId }: { itemId: string }) {
               </div>
               <div
                 className={
-                  "text-[12px] ml-[6px] capitalize" +
+                  "text-[12px] ms-[8px] shrink-0 capitalize tabular-nums" +
                   (unread.count
                     ? ` ${severity.text} font-bold`
                     : " text-muted-foreground")
@@ -263,7 +263,7 @@ export default function ChatListItem({ itemId }: { itemId: string }) {
                 {preview?.direction === "outgoing" &&
                   statusIcon(preview.status, t)}
                 {preview?.agent_id && preview.agent_id !== agent?.id && (
-                  <div className="text-primary text-[14px] mr-1 shrink-0">
+                  <div className="text-primary text-[14px] me-1 shrink-0">
                     {agents?.find((a) => a.id === preview.agent_id)?.name ||
                       "?"}
                     :
@@ -271,13 +271,13 @@ export default function ChatListItem({ itemId }: { itemId: string }) {
                 )}
                 {mediaIcon}
                 {draft && (
-                  <div className="text-[14px] text-primary mr-1">
+                  <div className="text-[14px] text-primary me-1">
                     {t("Draft:")}
                   </div>
                 )}
                 {preview?.content.type === "data" &&
                   preview?.content.kind === "template" && (
-                    <div className="text-[14px] text-primary mr-1">
+                    <div className="text-[14px] text-primary me-1">
                       {t("Template:")}
                     </div>
                   )}
@@ -293,7 +293,7 @@ export default function ChatListItem({ itemId }: { itemId: string }) {
                 {/* Handoff - waiting on a person, doesn't pause the assistant */}
                 {handoff && (
                   <span
-                    className="ml-[6px]"
+                    className="ms-[6px]"
                     title={`${t("Waiting on a person")}: ${handoff.reason}`}
                   >
                     <Hand className="h-[17px] w-[17px] text-muted-foreground" />
@@ -301,21 +301,21 @@ export default function ChatListItem({ itemId }: { itemId: string }) {
                 )}
                 {/* Pin - For now just conversations can be fixed */}
                 {isPinned && (
-                  <svg className="h-[18px] w-[12px] ml-[6px] text-muted-foreground">
+                  <svg className="h-[18px] w-[12px] ms-[6px] text-muted-foreground">
                     <use href="/icons.svg#pin" />
                   </svg>
                 )}
                 {/* Mention */}
                 {unread.notification && (
                   <AtSign
-                    className={`h-[15px] w-[15px] ml-[6px] ${severity.text}`}
+                    className={`h-[15px] w-[15px] ms-[6px] ${severity.text}`}
                   />
                 )}
                 {/* Pending messages badge */}
                 {unread.count > 0 && (
-                  <div className="ml-[6px]">
+                  <div className="ms-[6px]">
                     <span
-                      className={`font-bold text-[12px] text-white rounded-full py-[2px] px-[6px] ${severity.bg}`}
+                      className={`font-bold text-[12px] text-white rounded-full py-[2px] px-[6px] tabular-nums ${severity.bg}`}
                     >
                       {unread.count}
                     </span>
@@ -327,7 +327,7 @@ export default function ChatListItem({ itemId }: { itemId: string }) {
                   name={displayName}
                 >
                   <svg
-                    className="h-[20px] w-[19px] ml-[6px] text-muted-foreground hidden group-hover:block pointer-coarse:block"
+                    className="h-[20px] w-[19px] ms-[6px] text-muted-foreground hidden group-hover:block pointer-coarse:block"
                     onClick={(e) => e.stopPropagation()}
                   >
                     <use href="/icons.svg#down" />

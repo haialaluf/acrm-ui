@@ -8,7 +8,7 @@ import { stageOf } from "@/utils/leads";
 import {
   ARCHIVED_TAB,
   columnField,
-  fieldValue,
+  fieldText,
   type Person,
 } from "@/utils/people";
 import PersonNext from "./PersonNext";
@@ -109,7 +109,7 @@ export function usePeopleColumns({
             "field",
             field.label,
             `grow basis-0 min-w-0 @max-[960px]:hidden ${muted}`,
-            (p) => fieldValue(p, field.id),
+            (p) => fieldText(p, field, money),
           ),
         ]
       : []),
@@ -133,7 +133,7 @@ export function usePeopleColumns({
           {(p.contact.tags ?? []).map((tag) => (
             <span
               key={tag}
-              className="shrink-0 max-w-full truncate rounded-[6px] px-[8px] py-[2px] text-[13px] bg-muted text-foreground"
+              className="first:shrink-0 max-w-full truncate rounded-[6px] px-[8px] py-[2px] text-[13px] bg-muted text-foreground"
             >
               {tag}
             </span>
@@ -144,7 +144,7 @@ export function usePeopleColumns({
     column(
       "last",
       t("Last message"),
-      "w-[124px] shrink-0 @max-[760px]:hidden text-[13px] text-muted-foreground",
+      `w-[124px] shrink-0 text-[13px] text-muted-foreground ${isTherapy ? "@max-[960px]:hidden" : "@max-[760px]:hidden"}`,
       ({ activity, waitingReply }) => {
         const at = Math.max(
           activity?.lastReceivedAt ?? 0,

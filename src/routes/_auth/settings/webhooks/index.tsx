@@ -1,3 +1,4 @@
+import IconTile from "@/components/IconTile";
 import SectionBody from "@/components/SectionBody";
 import SectionHeader from "@/components/SectionHeader";
 import { useTranslation } from "@/hooks/useTranslation";
@@ -55,9 +56,9 @@ function ListWebhooks() {
             title={webhook.url}
             description={`${webhook.table_name} ${webhook.operations.map((operation) => operation.toUpperCase()).join(", ")}`}
             aside={
-              <div className="p-[8px]">
-                <Webhook className="w-[24px] h-[24px] text-muted-foreground" />
-              </div>
+              <IconTile>
+                <Webhook className="w-[20px] h-[20px]" />
+              </IconTile>
             }
             onClick={() =>
               navigate({

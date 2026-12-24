@@ -64,7 +64,7 @@ export default function StarterGallery({
   const { translate: t } = useTranslation();
 
   return (
-    <div className="flex-1 min-w-0 overflow-y-auto p-[26px_30px_40px] bg-muted">
+    <div className="flex-1 min-w-0 overflow-y-auto px-[20px] pt-[20px] pb-[40px] bg-muted">
       <p className="mb-[20px] text-[13.5px] text-muted-foreground max-w-[56ch]">
         {t(
           "Every layout is responsive and works right-to-left. The unsubscribe footer is added automatically to every send.",
@@ -82,7 +82,7 @@ export default function StarterGallery({
             <div className="h-[158px] bg-[oklch(0.95_0.012_150)] flex items-start justify-center p-[16px] border-b border-border">
               <Thumb preview={starter.preview} />
             </div>
-            <div className="p-[13px_15px]">
+            <div className="p-[16px]">
               <b className="block text-[14px] font-semibold mb-[3px]">
                 {t(starter.name)}
               </b>

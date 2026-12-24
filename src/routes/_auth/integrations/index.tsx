@@ -1,9 +1,12 @@
+import IconTile from "@/components/IconTile";
 import SectionBody from "@/components/SectionBody";
 import SectionHeader from "@/components/SectionHeader";
 import SectionItem from "@/components/SectionItem";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { Bot, Mail, Webhook } from "lucide-react";
 import { useTranslation } from "@/hooks/useTranslation";
+import { useIntegrations, type Integration } from "@/hooks/useIntegrations";
+import StatusBadge from "@/components/StatusBadge";
 import { useOnboarding } from "@/hooks/useOnboarding";
 import NoIntegrationNotice from "@/components/NoIntegrationNotice";
 import {
@@ -29,12 +32,10 @@ export const Route = createFileRoute("/_auth/integrations/")({
  *
  * Facebook is both - Messenger plus Lead Ads on one Page connection - and is
  * listed as a channel.
- *
- * Same styling as the automation insert menu's group labels.
  */
 function GroupLabel({ children }: { children: React.ReactNode }) {
   return (
-    <div className="px-[9px] pb-[5px] pt-[14px] text-[10.5px] font-bold uppercase tracking-[0.06em] text-muted-foreground">
+    <div className="px-[10px] pb-[4px] pt-[16px] text-[13px] font-semibold text-muted-foreground">
       {children}
     </div>
   );
@@ -42,6 +43,15 @@ function GroupLabel({ children }: { children: React.ReactNode }) {
 
 function IntegrationsIndex() {
   const { translate: t } = useTranslation();
+  const { connected } = useIntegrations();
+  const withStatus = (name: string, integration: Integration) => (
+    <span className="flex items-center gap-[8px]">
+      {name}
+      {connected[integration] && (
+        <StatusBadge label={t("Connected")} tone="success" />
+      )}
+    </span>
+  );
   const navigate = useNavigate();
   const { step: onboardingStep, hasInvitations } = useOnboarding();
 
@@ -50,19 +60,21 @@ function IntegrationsIndex() {
       <SectionHeader title={t("Integrations")} hideBackButton />
       <SectionBody className="gap-4">
         {onboardingStep === "integration" && (
-          <NoIntegrationNotice invitationLink={hasInvitations} />
+          <div className="mx-[10px]">
+            <NoIntegrationNotice invitationLink={hasInvitations} />
+          </div>
         )}
         <div className="flex flex-col">
           <GroupLabel>{t("Channels")}</GroupLabel>
           <SectionItem
             aside={
-              <div className="p-[8px]">
+              <IconTile isPlain>
                 <WhatsAppOutlined
-                  style={{ fontSize: "24px", color: "#25D366" }}
+                  style={{ fontSize: "20px", color: "#25D366" }}
                 />
-              </div>
+              </IconTile>
             }
-            title="WhatsApp"
+            title={withStatus("WhatsApp", "whatsapp")}
             onClick={() =>
               navigate({
                 to: "/integrations/whatsapp",
@@ -72,13 +84,13 @@ function IntegrationsIndex() {
           />
           <SectionItem
             aside={
-              <div className="p-[8px]">
+              <IconTile isPlain>
                 <InstagramOutlined
-                  style={{ fontSize: "24px", color: "#E1306C" }}
+                  style={{ fontSize: "20px", color: "#E1306C" }}
                 />
-              </div>
+              </IconTile>
             }
-            title="Instagram"
+            title={withStatus("Instagram", "instagram")}
             onClick={() =>
               navigate({
                 to: "/integrations/instagram",
@@ -88,13 +100,13 @@ function IntegrationsIndex() {
           />
           <SectionItem
             aside={
-              <div className="p-[8px]">
+              <IconTile isPlain>
                 <FacebookFilled
-                  style={{ fontSize: "24px", color: "#1877F2" }}
+                  style={{ fontSize: "20px", color: "#1877F2" }}
                 />
-              </div>
+              </IconTile>
             }
-            title="Facebook"
+            title={withStatus("Facebook", "facebook")}
             description={t("Messenger conversations and Lead Ads")}
             wrapDescription
             onClick={() =>
@@ -106,11 +118,11 @@ function IntegrationsIndex() {
           />
           <SectionItem
             aside={
-              <div className="p-[8px]">
-                <Mail className="w-[24px] h-[24px] text-muted-foreground" />
-              </div>
+              <IconTile isPlain>
+                <Mail className="w-[20px] h-[20px]" />
+              </IconTile>
             }
-            title={t("Email")}
+            title={withStatus(t("Email"), "email")}
             description={t("Send from your own domain")}
             wrapDescription
             onClick={() =>
@@ -123,11 +135,11 @@ function IntegrationsIndex() {
           <GroupLabel>{t("Lead sources")}</GroupLabel>
           <SectionItem
             aside={
-              <div className="p-[8px]">
-                <Webhook className="w-[24px] h-[24px] text-muted-foreground" />
-              </div>
+              <IconTile isPlain>
+                <Webhook className="w-[20px] h-[20px]" />
+              </IconTile>
             }
-            title={t("API Leads")}
+            title={withStatus(t("API Leads"), "api")}
             description={t("Post contacts to your own endpoint URL")}
             wrapDescription
             onClick={() =>
@@ -141,9 +153,9 @@ function IntegrationsIndex() {
           <SectionItem
             title={t("Connect Claude")}
             aside={
-              <div className="p-[8px]">
-                <Bot className="w-[24px] h-[24px] text-muted-foreground" />
-              </div>
+              <IconTile isPlain>
+                <Bot className="w-[20px] h-[20px]" />
+              </IconTile>
             }
             onClick={() =>
               navigate({
@@ -155,9 +167,9 @@ function IntegrationsIndex() {
           <SectionItem
             title={t("Connect ChatGPT")}
             aside={
-              <div className="p-[8px]">
-                <Bot className="w-[24px] h-[24px] text-muted-foreground" />
-              </div>
+              <IconTile isPlain>
+                <Bot className="w-[20px] h-[20px]" />
+              </IconTile>
             }
             onClick={() =>
               navigate({

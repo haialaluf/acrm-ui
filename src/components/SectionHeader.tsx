@@ -90,7 +90,7 @@ export default function SectionHeader({
         <div className="ms-auto shrink-0 flex items-center gap-[8px]">
           {onDelete && (
             <button
-              className="p-[8px] rounded-full hover:bg-muted disabled:opacity-30 disabled:hover:bg-transparent"
+              className="p-[8px] rounded-full text-muted-foreground hover:bg-destructive/10 hover:text-destructive disabled:opacity-30 disabled:hover:bg-transparent disabled:hover:text-muted-foreground"
               title={
                 deleteDisabled && deleteDisabledReason
                   ? `${t("Delete")} - ${deleteDisabledReason}`
@@ -100,9 +100,9 @@ export default function SectionHeader({
               disabled={deleteDisabled || deleteLoading}
             >
               {deleteLoading ? (
-                <Spinner size={24} />
+                <Spinner size={20} />
               ) : (
-                <Trash2 className="w-[24px] h-[24px]" />
+                <Trash2 className="w-[20px] h-[20px]" />
               )}
             </button>
           )}

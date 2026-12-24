@@ -287,3 +287,11 @@ export function buildEmailHealthIssues(
 
   return issues.sort((a, b) => order[a.severity] - order[b.severity]);
 }
+
+export const SENDING_STATUS_LABEL: Record<string, string> = {
+  ENABLED: "Enabled",
+  PAUSED: "Paused",
+  DISABLED: "Paused",
+  ENFORCED: "Paused by AWS",
+  REINSTATED: "Recently reinstated",
+};

@@ -233,7 +233,7 @@ export default function PeopleFilters({
             <button
               type="button"
               title={t("Sort")}
-              className="ms-auto shrink-0 whitespace-nowrap inline-flex items-center gap-[6px] h-[32px] px-[10px] rounded-full text-[14px] text-muted-foreground hover:bg-muted"
+              className="ms-auto md:pe-0 shrink-0 whitespace-nowrap inline-flex items-center gap-[6px] h-[32px] px-[10px] text-[14px] text-muted-foreground hover:text-foreground"
             >
               <ArrowDownUp className="w-[14px] h-[14px]" />
               {t(SORT_LABELS[sort])}

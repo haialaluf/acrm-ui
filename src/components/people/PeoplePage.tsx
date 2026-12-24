@@ -709,7 +709,7 @@ export default function PeoplePage({
         ) : (
           <>
             {isMobile && (
-              <div className="shrink-0 flex items-center gap-[8px] px-[20px] pb-[8px]">
+              <div className="shrink-0 flex items-center gap-[8px] px-[20px] pt-[12px] pb-[4px]">
                 {searchBar}
                 {viewSwitch}
               </div>

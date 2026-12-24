@@ -60,7 +60,7 @@ export default function ListPage({
       placeholder={searchLabel}
       className={
         isMobile
-          ? "shrink-0 flex px-[20px] pt-[10px]"
+          ? "shrink-0 flex px-[20px] pt-[12px] pb-[4px]"
           : "w-[120px] @min-[620px]:w-[180px] @min-[900px]:w-[300px]"
       }
     />

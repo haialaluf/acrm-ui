@@ -31,7 +31,7 @@ export default function Menu({ isCompact }: { isCompact: boolean }) {
 
   return (
     <div className="min-w-0 min-h-0 z-10 flex flex-col bg-sidebar text-sidebar-foreground border-e border-sidebar-border">
-      <div className="shrink-0 border-b border-border">
+      <div className="shrink-0 h-[60px] border-b border-border">
         <AccountMenu isCompact={isCompact} />
       </div>
       <nav

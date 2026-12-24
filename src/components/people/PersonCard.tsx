@@ -31,7 +31,12 @@ import {
   nameInitials,
 } from "@/utils/FormatUtils";
 import { isOpenPhase, stageOf } from "@/utils/leads";
-import { columnField, fieldValue, type Person } from "@/utils/people";
+import {
+  columnField,
+  fieldText,
+  fieldValue,
+  type Person,
+} from "@/utils/people";
 import CaseSummaryTab from "@/components/therapy/CaseSummaryTab";
 import BookSession from "./BookSession";
 import { useOpenPatientScreen, type PatientScreen } from "./patientScreen";
@@ -120,7 +125,7 @@ export default function PersonCard({
   const { translate: t } = useTranslation();
   const openScreen = useOpenPatientScreen();
   const formId = useId();
-  const { hasFileStorage, terms } = useWorkspace();
+  const { hasFileStorage, terms, money } = useWorkspace();
   const canCall = useCanCall();
   const { contact, stage, inCare } = person;
   const name = contact.name || t("No name");
@@ -192,7 +197,7 @@ export default function PersonCard({
     (inCare || !flow || !!person.sessions?.held || !!person.report);
   const isWorked = !!person.lead && !!stage && isOpenPhase(stage.phase);
   const pinned = columnField(flow);
-  const pinnedValue = pinned && fieldValue(person, pinned.id);
+  const pinnedValue = pinned && fieldText(person, pinned, money);
   const attempts = lead.pipeline.attempts;
   const tabs: CardTab[] = [
     "history",

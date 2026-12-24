@@ -61,10 +61,8 @@
   --flow-line: oklch(0.86 0.01 150);
 
   /* Tonal green surface for icon tiles and the contacts Select chip.
-     Deliberately NOT --secondary: that token inverts to near-white in `.dark`,
-     so a tile built on it turns into a white block in dark mode. Same rule as
-     `.avatar-tint` instead - hue and chroma are fixed, only lightness moves
-     between themes. */
+     Same rule as `.avatar-tint` - hue and chroma are fixed, only lightness
+     moves between themes. */
   --tonal: oklch(0.92 0.035 152);
   --tonal-foreground: oklch(0.45 0.13 152);
 
@@ -94,8 +92,8 @@
   --popover-foreground: oklch(0.92 0.008 150);
   --primary: oklch(0.7 0.15 152);
   --primary-foreground: oklch(0.16 0.02 160);
-  --secondary: oklch(0.98 0.005 150);
-  --secondary-foreground: oklch(0.27 0.01 160);
+  --secondary: oklch(0.33 0.03 160);
+  --secondary-foreground: oklch(0.92 0.012 150);
   --muted: oklch(0.26 0.025 160);
   --muted-foreground: oklch(0.74 0.012 150);
   --accent: oklch(0.3 0.03 160);
@@ -227,6 +225,46 @@ button:disabled {
   cursor: default;
 }
 
+html {
+  color-scheme: light;
+  -webkit-tap-highlight-color: oklch(from var(--primary) l c h / 0.12);
+}
+
+html.dark {
+  color-scheme: dark;
+}
+
+@layer base {
+  a,
+  button,
+  label,
+  summary {
+    touch-action: manipulation;
+  }
+
+  a,
+  button {
+    transition:
+      background-color 0.12s ease,
+      border-color 0.12s ease,
+      color 0.12s ease;
+  }
+
+  :is(a, button, summary, [role="button"], [tabindex="0"]):focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
 @layer components {
   .label {
     @apply text-[12px] text-muted-foreground mb-[8px];
@@ -246,24 +284,25 @@ button:disabled {
   }
 
   textarea {
+    display: block;
     field-sizing: content;
     resize: none;
   }
 
   input.text {
-    @apply w-full border-b-[2px] border-transparent hover:border-input pb-[2px] focus-visible:outline-none text-[16px] text-foreground placeholder:text-muted-foreground bg-transparent focus-visible:border-primary;
+    @apply w-full border-b border-input hover:border-muted-foreground/60 pb-[5px] outline-none text-[16px] text-foreground placeholder:text-muted-foreground/80 bg-transparent focus-visible:border-primary focus-visible:shadow-[0_1px_0_var(--primary)];
   }
 
   input.text:disabled {
-    @apply hover:border-transparent focus-visible:border-transparent text-muted-foreground cursor-default;
+    @apply border-transparent hover:border-transparent text-muted-foreground cursor-default;
   }
 
   input.text:read-only {
-    @apply hover:border-transparent focus-visible:border-transparent cursor-default;
+    @apply border-transparent hover:border-transparent focus-visible:border-transparent focus-visible:shadow-none cursor-default;
   }
 
   textarea.text {
-    @apply w-full border-b-[2px] border-transparent hover:border-input pb-[2px] focus-visible:outline-none text-[16px] text-foreground placeholder:text-muted-foreground bg-transparent focus-visible:border-primary;
+    @apply w-full border-b border-input hover:border-muted-foreground/60 pb-[5px] outline-none text-[16px] text-foreground placeholder:text-muted-foreground/80 bg-transparent focus-visible:border-primary focus-visible:shadow-[0_1px_0_var(--primary)];
   }
 
   .instructions {
@@ -275,15 +314,15 @@ button:disabled {
   }
 
   .instructions ul {
-    @apply list-disc ml-[16px] space-y-[6px];
+    @apply list-disc ms-[16px] space-y-[6px];
   }
 
   .instructions ol {
-    @apply list-decimal ml-[16px] space-y-[6px];
+    @apply list-decimal ms-[16px] space-y-[6px];
   }
 
   select {
-    @apply w-full pb-[2px] border-b-[2px] border-transparent hover:border-input focus-visible:outline-none text-[16px] text-foreground placeholder:text-muted-foreground bg-transparent focus-visible:border-primary;
+    @apply w-full border-b border-input hover:border-muted-foreground/60 pb-[5px] outline-none text-[16px] text-foreground placeholder:text-muted-foreground/80 bg-transparent focus-visible:border-primary focus-visible:shadow-[0_1px_0_var(--primary)];
   }
 
   button.primary {
@@ -294,8 +333,6 @@ button:disabled {
     @apply bg-transparent border border-destructive hover:bg-destructive/10 text-destructive rounded-full text-[16px] py-[8px];
   }
 
-  /* Tonal surface: icon tiles, and chips like Contacts' Select. See --tonal for
-     why this is not --secondary. */
   .tonal {
     background: var(--tonal);
     color: var(--tonal-foreground);
@@ -311,6 +348,10 @@ button:disabled {
     background: var(--primary-gradient);
     box-shadow: var(--primary-glow);
     color: var(--primary-foreground);
+    transition:
+      filter 0.12s ease,
+      transform 0.12s ease,
+      box-shadow 0.12s ease;
   }
 
   .btn-gradient:hover {
@@ -345,7 +386,24 @@ button:disabled {
   }
 
   .header-action {
-    @apply h-[36px] rounded-full flex items-center justify-center gap-[7px] text-[14px] font-semibold ps-[12px] pe-[15px] whitespace-nowrap shrink-0;
+    @apply h-[36px] rounded-full flex items-center justify-center gap-[7px] text-[14px] font-semibold px-[16px] whitespace-nowrap shrink-0;
+  }
+
+  .header-action:has(svg:not(.animate-spin)) {
+    @apply ps-[13px];
+  }
+
+  @container (max-width: 360px) {
+    .header-action:has(svg):has([class*="sr-only"]) {
+      @apply relative w-[36px] px-0;
+    }
+
+    /* The circle is smaller than a fingertip needs. */
+    .header-action:has([class*="sr-only"])::after {
+      content: "";
+      position: absolute;
+      inset: -6px;
+    }
   }
 
   /* Avatar fallback tinted by `--avatar-hue` (see `avatarHue` in Avatar.tsx).
@@ -495,7 +553,10 @@ input[type="range"]::-moz-range-track {
  over Ant Design's runtime styles.
 */
 .text-select.ant-select {
-  padding-inline-start: 0;
+  min-height: 30px;
+  padding-block: 2px 3px;
+  padding-inline: 0 4px;
+  line-height: 24px;
 }
 
 .text-select.ant-select .ant-select-placeholder {
@@ -540,7 +601,7 @@ input[type="range"]::-moz-range-track {
 /* Firefox */
 * {
   scrollbar-width: thin;
-  scrollbar-color: #ced0d1 transparent;
+  scrollbar-color: var(--input) transparent;
 }
 
 /* WebKit */
@@ -554,7 +615,7 @@ input[type="range"]::-moz-range-track {
 }
 
 *::-webkit-scrollbar-thumb {
-  background-color: #ced0d1;
+  background-color: var(--input);
   border-radius: 0.6rem;
   border: none;
 }
@@ -575,7 +636,7 @@ input[type="range"]::-moz-range-track {
 .markdown li,
 .markdown li ul,
 .markdown li ol {
-  margin-left: 1.4rem; /* Adjust margin for nested lists */
+  margin-inline-start: 1.4rem;
 }
 
 .markdown ol li {

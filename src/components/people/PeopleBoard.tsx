@@ -4,6 +4,7 @@ import Avatar, { avatarHue } from "@/components/Avatar";
 import { BoardCard, BoardColumn } from "@/components/leads/LeadBoard";
 import { AttemptDots, maxAttemptsOf } from "@/components/leads/LeadBits";
 import { useTranslation } from "@/hooks/useTranslation";
+import { useWorkspace } from "@/hooks/useWorkspace";
 import type { LeadFlow } from "@/supabase/client";
 import {
   contactDisplayAddress,
@@ -12,7 +13,7 @@ import {
 import { nameInitials } from "@/utils/FormatUtils";
 import {
   columnField,
-  fieldValue,
+  fieldText,
   type PeopleColumn,
   type Person,
 } from "@/utils/people";
@@ -35,9 +36,10 @@ function ColumnCards({
   onOpen: (id: string) => void;
 }) {
   const { translate: t } = useTranslation();
+  const { money } = useWorkspace();
   const scroller = useRef<HTMLDivElement>(null);
   const field = columnField(flow);
-  const detailOf = (p: Person) => field && fieldValue(p, field.id);
+  const detailOf = (p: Person) => field && fieldText(p, field, money);
 
   const virtualizer = useVirtualizer({
     count: people.length,

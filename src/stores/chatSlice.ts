@@ -193,18 +193,24 @@ export const createChatSlice: StateCreator<Partial<AppState>> = (
     set((state) => applyMessages(state, msgs)),
   pushThreadPage: (rows: ThreadPageRow[]) =>
     set((state) => {
-      let next = applyConversations(
-        state,
-        rows.flatMap((row) => row.conversations ?? []),
-      );
+      const withConversations = {
+        ...state,
+        ...applyConversations(
+          state,
+          rows.flatMap((row) => row.conversations ?? []),
+        ),
+      } as AppState;
 
       const lastMessages = rows
         .map((row) => row.last_message)
         .filter(Boolean) as MessageRow[];
 
-      next = applyMessages({ ...state, ...next } as AppState, lastMessages);
+      const { chat } = {
+        ...withConversations,
+        ...applyMessages(withConversations, lastMessages),
+      } as AppState;
 
-      const threads = new Map(next.chat!.threads);
+      const threads = new Map(chat.threads);
 
       for (const row of rows) {
         const thread = threads.get(row.thread_key);
@@ -216,7 +222,7 @@ export const createChatSlice: StateCreator<Partial<AppState>> = (
         });
       }
 
-      return { chat: { ...next.chat!, threads } };
+      return { chat: { ...chat, threads } };
     }),
   notifyRealtimeMessage: (msg: MessageRow) =>
     set((state) => {

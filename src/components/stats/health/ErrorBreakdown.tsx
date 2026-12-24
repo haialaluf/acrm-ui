@@ -55,7 +55,7 @@ export default function ErrorBreakdown({
                 <div className="text-[15px] font-semibold tabular-nums">
                   {formatNumber(count)}
                 </div>
-                <div className="text-[11px] text-muted-foreground tabular-nums">
+                <div className="text-[12px] text-muted-foreground tabular-nums">
                   {formatPercent(count / total)}
                 </div>
               </div>

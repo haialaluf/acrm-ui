@@ -1,3 +1,4 @@
+import IconTile from "@/components/IconTile";
 import SectionBody from "@/components/SectionBody";
 import SectionHeader from "@/components/SectionHeader";
 import SectionItem from "@/components/SectionItem";
@@ -51,9 +52,9 @@ function FacebookIndex() {
           <SectionItem
             title={t("Third-party invitations")}
             aside={
-              <div className="p-[8px]">
-                <Link className="w-[24px] h-[24px] text-muted-foreground" />
-              </div>
+              <IconTile isPlain>
+                <Link className="w-[20px] h-[20px]" />
+              </IconTile>
             }
             onClick={() =>
               navigate({
@@ -70,11 +71,11 @@ function FacebookIndex() {
               <SectionItem
                 key={integration.address}
                 aside={
-                  <div className="p-[8px]">
+                  <IconTile isPlain>
                     <FacebookFilled
-                      style={{ fontSize: "24px", color: "#1877F2" }}
+                      style={{ fontSize: "20px", color: "#1877F2" }}
                     />
-                  </div>
+                  </IconTile>
                 }
                 title={title}
                 description={

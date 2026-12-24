@@ -76,7 +76,7 @@ export function Card({
 }) {
   return (
     <section
-      className={`bg-popover border border-border rounded-[16px] p-[18px] ${className}`}
+      className={`bg-popover border border-border rounded-[16px] p-[20px] ${className}`}
     >
       {children}
     </section>
@@ -96,7 +96,7 @@ export function CardHead({
   // column, where a title plus a row of filter pills does not fit on one line.
   // The title cannot shrink (nowrap), so without wrapping the controls overlap it.
   return (
-    <header className="flex flex-wrap items-baseline justify-between gap-x-[12px] gap-y-[10px] mb-[14px]">
+    <header className="flex flex-wrap items-baseline justify-between gap-x-[12px] gap-y-[8px] mb-[16px]">
       <div className="flex items-baseline gap-[10px] min-w-0">
         <h3 className="text-[14px] font-semibold whitespace-nowrap m-0">
           {title}
@@ -112,6 +112,22 @@ export function CardHead({
   );
 }
 
+/** One detail of an account: what it is, over what it says. */
+export function Fact({
+  label,
+  children,
+}: {
+  label: string;
+  children: ReactNode;
+}) {
+  return (
+    <div className="min-w-0">
+      <dt className="text-[12px] text-muted-foreground mb-[4px]">{label}</dt>
+      <dd className="m-0 text-[14px] leading-[22px]">{children}</dd>
+    </div>
+  );
+}
+
 export function Chip({
   children,
   tone = "neutral",
@@ -123,7 +139,7 @@ export function Chip({
 }) {
   return (
     <span
-      className={`inline-flex items-center gap-[6px] rounded-full whitespace-nowrap px-[10px] py-[3px] text-[11.5px] font-medium ${TONE[tone].chip}`}
+      className={`inline-flex items-center gap-[6px] rounded-full whitespace-nowrap px-[10px] py-[3px] text-[12px] font-medium ${TONE[tone].chip}`}
     >
       {dot && (
         <span
@@ -151,7 +167,7 @@ export function FilterPill({
       onClick={onClick}
       aria-pressed={active}
       className={
-        "text-[12.5px] rounded-full px-[12px] py-[5px] border cursor-pointer transition-colors " +
+        "text-[13px] rounded-full px-[12px] py-[5px] border cursor-pointer transition-colors " +
         (active
           ? "border-primary bg-primary/10 text-primary"
           : "border-border bg-transparent text-foreground hover:bg-accent")
@@ -187,14 +203,14 @@ export function Delta({
   const threshold = asPercentagePoints ? 0.5 : 0.01;
   if (Math.abs(change) < threshold) {
     return (
-      <span className="text-[11px] text-muted-foreground">{flatLabel}</span>
+      <span className="text-[12px] text-muted-foreground">{flatLabel}</span>
     );
   }
   const up = change > 0;
   const good = invert ? !up : up;
   return (
     <span
-      className={`text-[11px] ${good ? "text-success-strong" : "text-destructive-strong"}`}
+      className={`text-[12px] ${good ? "text-success-strong" : "text-destructive-strong"}`}
     >
       {up ? "▲" : "▼"} {Math.abs(change).toFixed(asPercentagePoints ? 1 : 2)}
       {asPercentagePoints ? "pp" : ""}

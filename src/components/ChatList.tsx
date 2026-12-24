@@ -7,6 +7,8 @@ import { timestampDescending } from "@/stores/chatSlice";
 import { filters, Filters } from "@/stores/uiSlice";
 import { useConversationsPage } from "@/queries/useConversationsPage";
 import { useTranslation } from "@/hooks/useTranslation";
+import { Btn } from "@/components/leads/LeadBits";
+import Empty from "@/components/people/Empty";
 import Spinner from "./Spinner";
 
 /** Row height (72px item + 4px gap) - items are fixed height, so no measuring. */
@@ -45,7 +47,12 @@ const ChatList = () => {
     hasNextPage,
     isFetchingNextPage,
     isLoading,
+    isError,
+    refetch,
   } = useConversationsPage();
+
+  const isNarrowed =
+    !!searchPattern || filterName !== Filters.ALL || tagsFilter.length > 0;
 
   const scroller = useRef<HTMLDivElement>(null);
 
@@ -180,23 +187,38 @@ const ChatList = () => {
       ) : isLoading ? (
         <PageLoader />
       ) : (
-        <div className="h-full flex items-center justify-center flex-col text-foreground text-[15px] mt-[-24px]">
-          {t("Nothing here")}
-          {(searchPattern ||
-            filterName !== Filters.ALL ||
-            tagsFilter.length > 0) && (
-            <button
-              className="text-[13px] text-primary"
-              onClick={() => {
-                setSearchPattern("");
-                setFilterName(Filters.ALL);
-                setTagsFilter([]);
-              }}
-            >
-              {t("remove filters...")}
-            </button>
+        <Empty
+          title={
+            isError
+              ? t("The list could not be loaded")
+              : isNarrowed
+                ? t("No results")
+                : t("No conversations yet")
+          }
+          body={
+            isError
+              ? t("Check your connection and try again.")
+              : isNarrowed
+                ? undefined
+                : t("New messages from every channel will appear here.")
+          }
+        >
+          {isError ? (
+            <Btn onClick={() => void refetch()}>{t("Try again")}</Btn>
+          ) : (
+            isNarrowed && (
+              <Btn
+                onClick={() => {
+                  setSearchPattern("");
+                  setFilterName(Filters.ALL);
+                  setTagsFilter([]);
+                }}
+              >
+                {t("Show everyone")}
+              </Btn>
+            )
           )}
-        </div>
+        </Empty>
       )}
     </div>
   );

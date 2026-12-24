@@ -88,13 +88,13 @@ export default function EventsTimeline({ events }: { events: LogRow[] }) {
               </div>
               <div className="min-w-0 grow">
                 <div className="flex items-baseline justify-between gap-[8px]">
-                  <span className="text-[11px] text-muted-foreground">
+                  <span className="text-[12px] text-muted-foreground">
                     {t(CATEGORY_LABEL[event.category] ?? event.category)}
                     {isScheduled(event.category)
                       ? ` · ${t("Scheduled check")}`
                       : ` · ${t("Live event")}`}
                   </span>
-                  <span className="text-[11px] shrink-0 whitespace-nowrap text-muted-foreground tabular-nums">
+                  <span className="text-[12px] shrink-0 whitespace-nowrap text-muted-foreground tabular-nums">
                     {new Date(event.created_at).toLocaleString(undefined, {
                       day: "numeric",
                       month: "short",
@@ -103,7 +103,7 @@ export default function EventsTimeline({ events }: { events: LogRow[] }) {
                     })}
                   </span>
                 </div>
-                <div className="text-[12.5px] mt-[2px] leading-relaxed">
+                <div className="text-[13px] mt-[2px] leading-relaxed">
                   {event.message}
                 </div>
               </div>

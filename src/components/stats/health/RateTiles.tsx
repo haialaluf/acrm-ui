@@ -143,7 +143,7 @@ export default function RateTiles({
             />
           </div>
           <Sparkline values={tile.series} color={TONE_VAR[tile.tone]} />
-          <div className="text-[11px] text-muted-foreground mt-[4px]">
+          <div className="text-[12px] text-muted-foreground mt-[4px]">
             {tile.sub}
           </div>
         </Card>

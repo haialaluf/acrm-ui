@@ -1,6 +1,19 @@
+import { theme, type ThemeConfig } from "antd";
+
 /* Shared Ant Design component tokens that map antd's palette onto the app's
    CSS variables. Import these into per-feature `ConfigProvider` themes instead
    of duplicating the token map at each call site. */
+
+/** Behind every antd component. `colorPrimary` is `--primary` as a hex: antd
+ *  derives its shades from it, which it cannot do from a CSS variable. */
+export const appTheme = (isDark: boolean): ThemeConfig => ({
+  algorithm: isDark ? theme.darkAlgorithm : theme.defaultAlgorithm,
+  token: {
+    colorPrimary: isDark ? "#46b86e" : "#0ea053",
+    colorBgElevated: "var(--popover)",
+  },
+  components: { Button: { primaryShadow: "none" } },
+});
 
 export const datePickerTokens = {
   colorBorder: "var(--border)",
@@ -56,12 +69,14 @@ export const fieldSelectTheme = {
   components: {
     Select: {
       ...selectTokens,
-      colorBorder: "transparent",
+      colorBorder: "var(--input)",
+      hoverBorderColor: "var(--muted-foreground)",
       colorBgContainer: "transparent",
       colorBgContainerDisabled: "transparent",
       colorTextDisabled: "var(--muted-foreground)",
       colorTextQuaternary: "var(--muted-foreground)",
       fontSize: 16,
+      controlHeight: 30,
       multipleItemBg: "var(--secondary)",
       optionSelectedColor: "var(--accent-foreground)",
     },

@@ -13,7 +13,7 @@ export default function StatusIcon(status: OutgoingStatus) {
   const mark = (
     <svg
       className={
-        `w-[16px] ml-[3px] ${color}` +
+        `w-[16px] ms-[4px] ${color}` +
         (icon === "clock" ? " h-[15px]" : " h-[11px]")
       }
     >

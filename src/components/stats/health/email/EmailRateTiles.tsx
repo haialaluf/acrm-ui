@@ -120,7 +120,7 @@ export default function EmailRateTiles({
       <div className="grid grid-cols-2 @2xl:grid-cols-4 gap-[12px]">
         {tiles.map((tile) => (
           <div key={tile.key} className="min-w-0">
-            <div className="text-[11.5px] text-muted-foreground">
+            <div className="text-[12px] text-muted-foreground">
               {tile.label}
             </div>
             <div className="flex items-baseline gap-[8px] flex-wrap">
@@ -136,7 +136,7 @@ export default function EmailRateTiles({
                 flatLabel={t("flat")}
               />
             </div>
-            <div className="text-[11px] text-muted-foreground">
+            <div className="text-[12px] text-muted-foreground">
               {formatNumber(tile.count)} {t("of")} {formatNumber(current.sent)}
             </div>
             {tile.note && (

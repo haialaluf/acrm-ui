@@ -27,6 +27,7 @@ export default function ContactTagSelect({
     <ConfigProvider theme={fieldSelectTheme}>
       <Select
         mode="tags"
+        aria-label={t("Add tags")}
         variant="underlined"
         className="text-select"
         style={{ width: "100%" }}

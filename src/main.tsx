@@ -1,4 +1,4 @@
-import { StrictMode, useEffect } from "react";
+import { StrictMode, useEffect, useMemo } from "react";
 import { createRoot } from "react-dom/client";
 import "./global.css";
 import { ConfigProvider } from "antd";
@@ -7,6 +7,8 @@ import { RouterProvider, createRouter } from "@tanstack/react-router";
 import { TickProvider } from "./contexts/useTick";
 import { WhatsAppIntegrationProvider } from "./contexts/WhatsAppIntegrationContext";
 import { loadTranslations } from "./i18n/translations";
+import { useMediaQuery } from "./hooks/useMediaQuery";
+import { appTheme } from "./components/antdTokens";
 import useBoundStore from "./stores/useBoundStore";
 import { detectDefaultLanguage, isRtl, type Language } from "./stores/uiSlice";
 
@@ -74,13 +76,19 @@ function applyDirection(lang: Language) {
 
 function App() {
   const language = useBoundStore((state) => state.ui.language);
+  const isDark = useMediaQuery("(prefers-color-scheme: dark)");
+  const theme = useMemo(() => appTheme(isDark), [isDark]);
 
   useEffect(() => {
     applyDirection(language);
   }, [language]);
 
   return (
-    <ConfigProvider direction={isRtl(language) ? "rtl" : "ltr"}>
+    <ConfigProvider
+      direction={isRtl(language) ? "rtl" : "ltr"}
+      theme={theme}
+      button={{ shape: "round" }}
+    >
       <RouterProvider router={router} />
     </ConfigProvider>
   );

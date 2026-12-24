@@ -117,6 +117,7 @@ export default function ReactionPicker({
     <button
       type="button"
       aria-disabled={!!disabledReason}
+      aria-label={t("React")}
       title={disabledReason ? undefined : t("React")}
       className={
         "w-[26px] h-[26px] rounded-full flex items-center justify-center bg-background border border-border shadow-md text-muted-foreground" +

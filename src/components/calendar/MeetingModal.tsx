@@ -174,7 +174,7 @@ export function MeetingForm({
           <DatePicker
             value={date}
             onChange={(d) => d && setDate(d)}
-            format="YYYY-MM-DD"
+            format="DD/MM/YYYY"
             allowClear={false}
             className="w-full"
           />

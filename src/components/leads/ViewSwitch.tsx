@@ -23,7 +23,7 @@ export default function ViewSwitch<T extends string>({
           title={label}
           aria-label={label}
           aria-pressed={view === id}
-          className={`inline-flex items-center gap-[6px] rounded-full h-[30px] px-[11px] text-[13px] ${
+          className={`inline-flex items-center gap-[6px] rounded-full h-[30px] max-md:h-[34px] px-[11px] text-[13px] ${
             view === id
               ? "bg-background text-foreground shadow-sm"
               : "text-muted-foreground"

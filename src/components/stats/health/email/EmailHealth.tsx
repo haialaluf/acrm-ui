@@ -99,7 +99,7 @@ export default function EmailHealth() {
   const hasNeverBeenChecked = !snapshotsLoading && !snapshots?.length;
 
   return (
-    <div className="@container flex flex-col gap-[14px] p-[24px] max-md:px-[14px] max-w-[1200px] mx-auto w-full">
+    <div className="@container flex flex-col gap-[16px] p-[20px] max-w-[1320px] w-full">
       <header className="flex items-center justify-between gap-[16px] flex-wrap">
         <div className="min-w-0">
           <div className="flex items-center gap-[8px] text-[13px] text-muted-foreground flex-wrap">
@@ -165,13 +165,13 @@ export default function EmailHealth() {
             />
           )}
 
-          <div className="grid gap-[14px] items-start grid-cols-1">
-            <aside className="flex flex-col gap-[14px] order-2 @3xl:order-1">
+          <div className="grid gap-[16px] items-start grid-cols-1">
+            <aside className="flex flex-col gap-[16px] order-2 @3xl:order-1">
               {!hasNeverBeenChecked && <EmailAccountFacts state={state} />}
               <SuppressionSummary />
               <EventsTimeline events={events ?? []} />
             </aside>
-            <div className="flex flex-col gap-[14px] min-w-0 order-1 @3xl:order-2">
+            <div className="flex flex-col gap-[16px] min-w-0 order-1 @3xl:order-2">
               <HealthIssues
                 issues={issues}
                 emptyBody={t(
@@ -208,7 +208,7 @@ function NotYetChecked({ title, body }: { title: string; body: string }) {
       </span>
       <div className="min-w-0">
         <div className="text-[14px] font-semibold">{title}</div>
-        <div className="text-[12.5px] text-muted-foreground mt-[2px] leading-relaxed">
+        <div className="text-[13px] text-muted-foreground mt-[2px] leading-relaxed">
           {body}
         </div>
       </div>

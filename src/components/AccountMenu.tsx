@@ -124,14 +124,14 @@ export default function AccountMenu({
       <button
         type="button"
         title={t("Account and organization")}
-        className={`h-[60px] w-full shrink-0 flex items-center gap-[10px] text-start hover:bg-muted ${
-          isCompact ? "justify-center" : "px-[14px]"
+        className={`h-full min-h-[59px] w-full shrink-0 flex items-center gap-[8px] text-start hover:bg-muted ${
+          isCompact ? "justify-center" : "ps-[14px] pe-[20px]"
         }`}
       >
         <Avatar
           src={agent?.picture || user?.user_metadata?.picture}
           fallback={userName.charAt(0)}
-          size={34}
+          size={32}
           className="bg-primary text-primary-foreground text-[14px] shrink-0"
         />
         {!isCompact && (

@@ -268,15 +268,20 @@ export function StepStages({
                   <div className="flex flex-col">
                     <button
                       type="button"
+                      title={t("Move up")}
+                      aria-label={`${t("Move up")}: ${s.name}`}
+                      disabled={i === 0}
                       onClick={() => move(s.id, -1)}
-                      className="p-[1px] text-muted-foreground"
+                      className="px-[5px] py-[2px] rounded-[5px] text-muted-foreground hover:bg-accent disabled:opacity-30"
                     >
                       <ChevronUp className="w-[13px] h-[13px]" />
                     </button>
                     <button
                       type="button"
+                      title={t("Move down")}
+                      aria-label={`${t("Move down")}: ${s.name}`}
                       onClick={() => move(s.id, 1)}
-                      className="p-[1px] text-muted-foreground"
+                      className="px-[5px] py-[2px] rounded-[5px] text-muted-foreground hover:bg-accent disabled:opacity-30"
                     >
                       <ChevronDown className="w-[13px] h-[13px]" />
                     </button>
@@ -467,9 +472,12 @@ export function StepOutcomes({
                     )}
                   </div>
                 </div>
-                <div className="flex flex-col md:opacity-0 group-hover:opacity-100">
+                <div className="flex flex-col md:opacity-0 group-hover:opacity-100 focus-within:opacity-100">
                   <button
                     type="button"
+                    title={t("Move up")}
+                    aria-label={t("Move up")}
+                    className="px-[5px] py-[2px] rounded-[5px] hover:bg-accent"
                     onClick={(e) => {
                       e.stopPropagation();
                       move(o.id, -1);
@@ -479,6 +487,9 @@ export function StepOutcomes({
                   </button>
                   <button
                     type="button"
+                    title={t("Move down")}
+                    aria-label={t("Move down")}
+                    className="px-[5px] py-[2px] rounded-[5px] hover:bg-accent"
                     onClick={(e) => {
                       e.stopPropagation();
                       move(o.id, 1);

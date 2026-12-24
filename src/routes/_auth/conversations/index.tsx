@@ -1,3 +1,4 @@
+import IconTile from "@/components/IconTile";
 import { createFileRoute } from "@tanstack/react-router";
 import ChatList from "@/components/ChatList";
 import ChatSearch from "@/components/ChatSearch";
@@ -130,9 +131,9 @@ function Conversations() {
                   </div>
                 }
                 aside={
-                  <div className="p-[8px]">
-                    <Bell className="w-[24px] h-[24px] text-primary" />
-                  </div>
+                  <IconTile>
+                    <Bell className="w-[20px] h-[20px]" />
+                  </IconTile>
                 }
               />
             </div>

@@ -86,7 +86,7 @@ export default function HealthHero({
         <div className="grid grid-cols-1 sm:grid-cols-2">
           <Tile
             label={t("Quality rating")}
-            value={humanizeEnum(state?.qualityRating) || t("Unknown")}
+            value={t(humanizeEnum(state?.qualityRating))}
             tone={toneFor(state?.qualityRating)}
             note={
               state?.qualityRating === "GREEN"
@@ -96,7 +96,7 @@ export default function HealthHero({
           />
           <Tile
             label={t("Sending status")}
-            value={humanizeEnum(state?.canSendMessage) || t("Unknown")}
+            value={t(humanizeEnum(state?.canSendMessage))}
             tone={toneFor(state?.canSendMessage)}
             note={
               state?.restrictions.length
@@ -224,7 +224,7 @@ function Tile({
           />
         </div>
       )}
-      <div className="text-[11.5px] text-muted-foreground leading-snug">
+      <div className="text-[12px] text-muted-foreground leading-snug">
         {note}
       </div>
     </div>

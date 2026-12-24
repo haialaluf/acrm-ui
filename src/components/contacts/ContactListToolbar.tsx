@@ -41,7 +41,7 @@ export default function ContactListToolbar({
   const { translate: t } = useTranslation();
 
   return (
-    <div className="px-[18px] py-[8px] flex items-center justify-between gap-[12px] text-[12px] text-muted-foreground">
+    <div className="px-[20px] py-[8px] flex items-center justify-between gap-[12px] text-[12px] text-muted-foreground">
       <span className="truncate">
         {count} {label}
         {!!selectedCount && ` · ${selectedCount} ${t("selected")}`}

@@ -352,7 +352,7 @@ export default function BroadcastBatchDetail({
               key={tile.kind}
               label={tile.label}
               value={tile.value}
-              color={tile.color}
+              color={tile.value ? tile.color : "var(--muted-foreground)"}
               active={statusFilter === tile.kind}
               onClick={
                 tile.value > 0 ? () => toggleFilter(tile.kind) : undefined
@@ -423,11 +423,11 @@ export default function BroadcastBatchDetail({
                         {reason.code && (
                           <span
                             dir="ltr"
-                            className="inline-block font-mono opacity-75 me-[5px]"
+                            className="inline-block font-mono opacity-75"
                           >
                             {reason.code}
                           </span>
-                        )}
+                        )}{" "}
                         {t(reason.title)}
                       </span>
                     )}

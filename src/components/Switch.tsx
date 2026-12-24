@@ -39,8 +39,11 @@ const Switch = forwardRef<HTMLInputElement, SwitchProps>(
         <div
           className={`
             w-[36px] h-[20px] 
-            bg-muted-foreground
-            peer-focus:outline-none 
+            bg-input
+            transition-colors
+            peer-focus-visible:outline-2
+            peer-focus-visible:outline-offset-2
+            peer-focus-visible:outline-ring
             rounded-full peer 
             peer-checked:after:translate-x-full 
             rtl:peer-checked:after:-translate-x-full 
@@ -48,11 +51,12 @@ const Switch = forwardRef<HTMLInputElement, SwitchProps>(
             after:absolute 
             after:top-[2px] 
             after:start-[2px] 
-            after:bg-primary-foreground
+            after:bg-white
+            after:shadow-sm
             after:rounded-full 
             after:h-[16px] 
             after:w-[16px] 
-            after:transition-all 
+            after:transition-transform 
             ${tone === "warning" ? "peer-checked:bg-warning" : "peer-checked:bg-primary"}
             cursor-pointer
             ${disabled ? "opacity-50 cursor-not-allowed" : ""}

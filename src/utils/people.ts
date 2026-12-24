@@ -4,6 +4,7 @@ import type { SessionRow } from "@/queries/useAppointments";
 import type { ContactActivity } from "@/queries/useContactActivity";
 import type {
   ContactWithAddressesRow,
+  LeadField,
   LeadFlow,
   LeadStage,
 } from "@/supabase/client";
@@ -426,6 +427,17 @@ export type PeopleDimension =
 
 export const fieldValue = (p: Person, fieldId: string) =>
   String(p.lead?.pipeline.fields[fieldId] ?? "");
+
+/** A field's value as it is read, with its currency when it is money. */
+export function fieldText(
+  person: Person,
+  field: LeadField,
+  money: (amount: number) => string,
+) {
+  const value = fieldValue(person, field.id);
+  const isAmount = field.type === "money" && value.trim() && !isNaN(+value);
+  return isAmount ? money(+value) : value;
+}
 
 /**
  * Applies the filter one dimension at a time. The returned function leaves out

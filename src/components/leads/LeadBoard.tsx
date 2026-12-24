@@ -144,8 +144,10 @@ export function BoardCard({
     >
       <div className="flex items-center gap-[8px]">
         {avatar}
-        <button type="button" className="text-start text-[14px] truncate grow">
-          {name}
+        <button type="button" className="text-start text-[14px] grow min-w-0">
+          <span dir="auto" className="block w-fit max-w-full truncate">
+            {name}
+          </span>
         </button>
         {mark}
       </div>

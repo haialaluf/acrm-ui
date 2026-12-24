@@ -44,10 +44,23 @@
   opacity: 0.5;
 }
 .rbc-off-range-bg {
-  background: var(--muted);
+  background: oklch(from var(--foreground) l c h / 0.045);
 }
 .rbc-today {
-  background: oklch(from var(--primary) l c h / 0.07);
+  background: oklch(from var(--primary) l c h / 0.06);
+}
+.rbc-header.rbc-today {
+  background: none;
+  color: var(--primary);
+  font-weight: 700;
+}
+/* The library puts this in the row for all-day events, which this calendar
+   does not have. */
+.rbc-allday-cell:not(:has(.rbc-event)) {
+  display: none;
+}
+.board-closed {
+  background: oklch(from var(--foreground) l c h / 0.045);
 }
 .rbc-now .rbc-button-link {
   color: var(--primary);
@@ -55,24 +68,53 @@
 }
 
 /* events */
-.rbc-event {
-  background: var(--primary);
-  border: none;
+.rbc-calendar .rbc-event,
+.rbc-calendar .rbc-day-slot .rbc-event {
+  background: color-mix(in oklab, var(--primary) 16%, var(--card));
+  color: var(--foreground);
+  border: 1px solid var(--card);
+  border-inline-start: 3px solid var(--primary);
   border-radius: 6px;
-  padding: 2px 6px;
-  font-size: 12px;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
+  padding: 3px 7px;
+  font-size: 13px;
+  line-height: 1.3;
+  text-align: start;
+  transition: background-color 0.12s ease;
+}
+.rbc-calendar .rbc-event:hover {
+  background: color-mix(in oklab, var(--primary) 26%, var(--card));
+}
+.rbc-calendar .rbc-day-slot .rbc-event {
+  flex-flow: column nowrap;
+  align-items: stretch;
+}
+.rbc-calendar .rbc-day-slot .rbc-event-label {
+  width: auto;
+  padding: 0;
+  font-size: 11px;
+  color: var(--muted-foreground);
+  font-variant-numeric: tabular-nums;
+}
+.rbc-calendar .rbc-day-slot .rbc-event-content {
+  flex: 0 1 auto;
+  width: auto;
+  min-height: 0;
+  font-weight: 600;
+}
+.rbc-calendar .rbc-event.board-past {
+  opacity: 0.6;
 }
 .rbc-event:focus {
   outline: 2px solid var(--ring);
   outline-offset: 1px;
 }
-.rbc-event.rbc-selected {
-  background: oklch(from var(--primary) calc(l - 0.06) c h);
+.rbc-calendar .rbc-event.rbc-selected {
+  background: color-mix(in oklab, var(--primary) 32%, var(--card));
 }
 .rbc-show-more {
   color: var(--primary);
-  font-size: 11px;
+  font-size: 12px;
+  background: none;
 }
 
 /* time grid */
@@ -80,8 +122,18 @@
 .rbc-time-content {
   border-color: var(--border);
 }
+.rbc-time-content {
+  border-top-width: 1px;
+}
+.rbc-time-header .rbc-header {
+  border-bottom-width: 0;
+}
 .rbc-time-content > * + * > * {
   border-inline-start: 1px solid var(--border);
+}
+/* It sits inside the column, whose own line is already drawn. */
+.rbc-time-content > * + * > .rbc-events-container {
+  border-inline-start-width: 0;
 }
 .rbc-timeslot-group {
   border-bottom: 1px solid var(--border);
@@ -99,6 +151,9 @@
 }
 .rbc-day-slot .rbc-time-slot {
   border-top: 1px dotted oklch(from var(--border) l c h / 0.5);
+}
+.rbc-day-slot .rbc-time-slot:first-child {
+  border-top-width: 0;
 }
 .rbc-slot-selection {
   background: oklch(from var(--primary) l c h / 0.25);
@@ -119,9 +174,4 @@
     .rbc-time-header-content
   ) {
   border-color: var(--border);
-}
-
-/* RTL: the library flips most things; nudge time gutter borders */
-[dir="rtl"] .rbc-time-content > .rbc-time-gutter {
-  border-inline-end: 1px solid var(--border);
 }

@@ -61,16 +61,16 @@ export default function SuppressionSummary() {
         </div>
       ) : (
         <>
-          <div className="flex flex-col gap-[8px]">
+          <div className="flex flex-col gap-[8px] max-w-[320px]">
             {ORDER.filter((kind) => counts[kind] > 0).map((kind) => (
               <div key={kind} className="flex items-center gap-[10px]">
                 <span
                   className={`rounded-full w-[8px] h-[8px] shrink-0 ${TONE[TONE_FOR[kind]].dot}`}
                 />
-                <span className="text-[12.5px] grow min-w-0">
+                <span className="text-[13px] grow min-w-0">
                   {t(LABEL[kind])}
                 </span>
-                <span className="text-[12.5px] tabular-nums shrink-0">
+                <span className="text-[13px] tabular-nums shrink-0">
                   {formatNumber(counts[kind])}
                 </span>
               </div>

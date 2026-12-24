@@ -48,7 +48,7 @@ export default function HealthIssues({
             <div className="text-[14px] font-semibold">
               {t("Nothing to fix")}
             </div>
-            <div className="text-[12.5px] text-muted-foreground">
+            <div className="text-[13px] text-muted-foreground">
               {emptyBody ??
                 t(
                   "No blocking issues reported by Meta, and your sending signals look healthy.",
@@ -105,16 +105,16 @@ export default function HealthIssues({
               </button>
               {isOpen && (
                 <div className="pb-[16px] ps-[20px] pe-[8px] flex flex-col gap-[10px]">
-                  <div className="text-[12.5px] text-muted-foreground leading-relaxed">
+                  <div className="text-[13px] text-muted-foreground leading-relaxed">
                     {issue.detail}
                   </div>
-                  <div className="rounded-[10px] p-[12px] text-[12.5px] leading-relaxed bg-primary/8">
+                  <div className="rounded-[10px] p-[12px] text-[13px] leading-relaxed bg-primary/8">
                     <span className="text-primary font-semibold">
                       {t("What to do")} ·{" "}
                     </span>
                     {issue.fix}
                   </div>
-                  <Ltr className="text-[11px] text-muted-foreground font-mono">
+                  <Ltr className="text-[12px] text-muted-foreground font-mono">
                     {issue.meta}
                   </Ltr>
                 </div>

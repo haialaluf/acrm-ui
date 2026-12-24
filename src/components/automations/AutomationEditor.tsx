@@ -3,6 +3,7 @@ import { useBlocker, useNavigate } from "@tanstack/react-router";
 import { ArrowLeft, BarChart3, Copy, Info, Trash2 } from "lucide-react";
 import { Switch } from "antd";
 import type { AutomationStep, AutomationTrigger } from "@/supabase/client";
+import HeaderButton from "@/components/HeaderButton";
 import ConfirmModal from "@/components/ConfirmModal";
 import { useTranslation } from "@/hooks/useTranslation";
 import { useIsMobile } from "@/hooks/useIsMobile";
@@ -262,7 +263,7 @@ export default function AutomationEditor({ id }: { id: string }) {
   return (
     <div className="flex min-h-0 flex-1">
       <div className="flex min-w-0 flex-1 flex-col">
-        <div className="header gap-3 max-md:gap-2 max-md:px-3">
+        <div className="header gap-3 max-md:gap-2">
           <button
             type="button"
             aria-label={t("Back to automations")}
@@ -273,7 +274,7 @@ export default function AutomationEditor({ id }: { id: string }) {
           </button>
 
           <input
-            className="min-w-0 flex-[0_1_280px] rounded-[7px] border border-transparent bg-transparent px-[7px] py-1 text-[20px] font-semibold text-card-foreground outline-none hover:border-border focus:border-primary focus:bg-background max-md:flex-1 md:min-w-[90px]"
+            className="min-w-0 flex-[0_1_280px] truncate rounded-[7px] border border-transparent bg-transparent px-[7px] py-1 text-[20px] max-md:text-[17px] font-semibold text-card-foreground outline-none hover:border-border focus:border-primary focus:bg-background max-md:flex-1 md:min-w-[90px]"
             value={name}
             aria-label={t("Automation name")}
             onChange={(e) => {
@@ -294,14 +295,14 @@ export default function AutomationEditor({ id }: { id: string }) {
             aria-label={t("Stats")}
             aria-pressed={showStats}
             className={
-              "inline-flex shrink-0 items-center gap-[7px] rounded-lg border px-[10px] py-[5px] text-[12.5px] max-md:p-2 " +
+              "inline-flex h-[36px] shrink-0 items-center gap-[7px] rounded-full border px-[14px] text-[14px] max-md:w-[36px] max-md:justify-center max-md:px-0 " +
               (showStats
-                ? "border-primary bg-primary text-white"
+                ? "border-primary bg-primary text-primary-foreground"
                 : "border-border bg-card hover:bg-muted")
             }
             onClick={() => setShowStats(!showStats)}
           >
-            <BarChart3 className="h-[14px] w-[14px] max-md:h-4 max-md:w-4" />
+            <BarChart3 className="h-[16px] w-[16px]" />
             <span className="max-md:hidden">{t("Stats")}</span>
           </button>
 
@@ -316,19 +317,18 @@ export default function AutomationEditor({ id }: { id: string }) {
             }
           />
 
-          <button
-            type="button"
-            disabled={!dirty || cannotSave || updateAutomation.isPending}
-            className="shrink-0 rounded-lg border border-primary bg-primary px-[13px] py-[5px] text-[12.5px] text-white disabled:opacity-45 max-md:px-3 max-md:py-2 max-md:text-[14px]"
+          <HeaderButton
+            label={dirty ? t("Save") : t("Saved")}
+            invalid={!dirty}
+            disabled={cannotSave}
+            loading={updateAutomation.isPending}
             onClick={() => void save()}
-          >
-            {dirty ? t("Save") : t("Saved")}
-          </button>
+          />
         </div>
 
         <button
           type="button"
-          className="flex w-full items-start gap-2 border-b border-border bg-card px-[22px] py-[9px] text-start text-[12.5px] leading-relaxed text-muted-foreground max-md:px-4 md:cursor-default"
+          className="flex w-full items-start gap-2 border-b border-border bg-card px-[20px] py-[10px] text-start text-[12.5px] leading-relaxed text-muted-foreground md:cursor-default"
           aria-expanded={isMobile ? sentenceOpen : undefined}
           onClick={() => setSentenceOpen(!sentenceOpen)}
         >
@@ -358,7 +358,7 @@ export default function AutomationEditor({ id }: { id: string }) {
         )
       ) : (
         <aside className="flex w-[372px] shrink-0 flex-col overflow-hidden border-s border-border bg-card">
-          <div className="border-b border-border px-[18px] pb-[14px] pt-4">
+          <div className="border-b border-border px-[20px] py-4">
             {drawerHeader}
           </div>
 
@@ -367,7 +367,7 @@ export default function AutomationEditor({ id }: { id: string }) {
           </div>
 
           {selectedStep && (
-            <div className="border-t border-border px-[18px] py-3">
+            <div className="border-t border-border px-[20px] py-3">
               {drawerFooter}
             </div>
           )}

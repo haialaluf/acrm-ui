@@ -36,15 +36,17 @@ function ConnectClaude() {
         }
       />
 
-      <SectionBody className="gap-6">
-        <p className="text-[13px] text-muted-foreground">
+      <SectionBody className="gap-[28px] px-[10px]">
+        <p className="text-[14px] leading-relaxed text-muted-foreground">
           {t(
             "Connect Claude to your ACRM account so you can ask it to do things in your CRM directly from a conversation. You'll log in with your ACRM account, the same way you log in here.",
           )}
         </p>
 
         <div className="flex flex-col gap-[8px]">
-          <div className="label">{t("Server URL")}</div>
+          <h2 className="text-[15px] font-semibold text-foreground">
+            {t("Server URL")}
+          </h2>
           <div className="flex items-center gap-2 rounded-[10px] border border-border bg-card px-3 py-[10px] w-full">
             <span className="text-[13px] truncate grow font-mono" dir="ltr">
               {MCP_URL}
@@ -62,7 +64,7 @@ function ConnectClaude() {
               )}
             </button>
           </div>
-          <p className="text-[13px] text-muted-foreground">
+          <p className="text-[14px] leading-relaxed text-muted-foreground">
             {t(
               "In claude.ai or Claude Desktop: Settings → Connectors → Add custom connector, and paste this URL.",
             )}
@@ -70,7 +72,9 @@ function ConnectClaude() {
         </div>
 
         <div className="flex flex-col gap-[8px]">
-          <div className="label">{t("Claude Code")}</div>
+          <h2 className="text-[15px] font-semibold text-foreground">
+            {t("Claude Code")}
+          </h2>
           <div className="flex items-center gap-2 rounded-[10px] border border-border bg-card px-3 py-[10px] w-full">
             <span className="text-[13px] truncate grow font-mono" dir="ltr">
               {CLI_COMMAND}
@@ -91,8 +95,10 @@ function ConnectClaude() {
         </div>
 
         <div className="flex flex-col gap-[8px]">
-          <div className="label">{t("What Claude can do today")}</div>
-          <ul className="list-disc ps-[20px] text-[13px] text-muted-foreground flex flex-col gap-[4px]">
+          <h2 className="text-[15px] font-semibold text-foreground">
+            {t("What Claude can do today")}
+          </h2>
+          <ul className="list-disc ps-[20px] text-[14px] leading-relaxed text-muted-foreground flex flex-col gap-[4px]">
             <li>
               {t(
                 "Read and search your conversations, contacts and appointments, and reply in an open thread",
@@ -127,13 +133,15 @@ function ConnectClaude() {
         </div>
 
         <div className="flex flex-col gap-[8px]">
-          <div className="label">{t("Ready-made workflows")}</div>
-          <p className="text-[13px] text-muted-foreground">
+          <h2 className="text-[15px] font-semibold text-foreground">
+            {t("Ready-made workflows")}
+          </h2>
+          <p className="text-[14px] leading-relaxed text-muted-foreground">
             {t(
               "These you start by name - type them in Claude Code, or pick them from the + menu in Claude Desktop. Claude won't offer them on its own, so it is worth knowing they are there.",
             )}
           </p>
-          <ul className="list-disc ps-[20px] text-[13px] text-muted-foreground flex flex-col gap-[4px]">
+          <ul className="list-disc ps-[20px] text-[14px] leading-relaxed text-muted-foreground flex flex-col gap-[4px]">
             <li>
               <code className="font-mono" dir="ltr">
                 setup_agent
@@ -170,7 +178,7 @@ function ConnectClaude() {
           </ul>
         </div>
 
-        <p className="text-[13px] text-muted-foreground">
+        <p className="text-[14px] leading-relaxed text-muted-foreground">
           {t("Prefer an API key instead of logging in? Use your")}{" "}
           <a href="/settings/api-keys" className="underline">
             {t("API Keys")}

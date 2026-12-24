@@ -1,3 +1,4 @@
+import IconTile from "@/components/IconTile";
 import SectionBody from "@/components/SectionBody";
 import SectionHeader from "@/components/SectionHeader";
 import SectionItem from "@/components/SectionItem";
@@ -66,9 +67,9 @@ function OnboardingIndex() {
           <SectionItem
             key={token.id}
             aside={
-              <div className="p-[8px]">
-                <Link className="w-[24px] h-[24px] text-muted-foreground" />
-              </div>
+              <IconTile isPlain>
+                <Link className="w-[20px] h-[20px]" />
+              </IconTile>
             }
             title={token.name}
             description={

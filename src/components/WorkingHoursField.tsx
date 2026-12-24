@@ -106,98 +106,91 @@ export default function WorkingHoursField({
           return (
             <div
               key={d.key}
-              className={`flex flex-col rounded-[12px] px-3 py-[6px] ${
-                on ? "bg-primary/5" : "bg-muted"
+              className={`flex flex-col rounded-[12px] border px-3 py-[6px] ${
+                on ? "border-transparent bg-primary/5" : "border-border"
               }`}
             >
-              {on ? (
-                windows.map((w, i) => (
-                  <div key={i} className="flex items-center gap-2 h-[44px]">
-                    {i === 0 ? (
-                      <>
-                        <Switch
-                          checked={on}
-                          disabled={disabled}
-                          onCheckedChange={(checked) =>
-                            toggleDay(d.key, checked)
-                          }
-                        />
-                        <div className="text-[14px] w-[80px] shrink-0 text-foreground">
-                          {t(d.label)}
-                        </div>
-                      </>
-                    ) : (
-                      <div className="w-[112px] shrink-0" />
-                    )}
-                    <div className="grow" />
-                    <TimeInput
-                      value={w.from}
-                      invalid={!!issues[i]}
-                      disabled={disabled}
-                      onChange={(v) => setWindow(d.key, i, { from: v })}
-                    />
-                    <span className="text-[13px] text-muted-foreground">
-                      {t("to")}
-                    </span>
-                    <TimeInput
-                      value={w.to}
-                      invalid={!!issues[i]}
-                      disabled={disabled}
-                      onChange={(v) => setWindow(d.key, i, { to: v })}
-                    />
-                    {windows.length > 1 ? (
-                      <MiniButton
-                        title={t("Remove window")}
-                        disabled={disabled}
-                        onClick={() => removeWindow(d.key, i)}
-                      >
-                        <X className="w-[15px] h-[15px]" />
-                      </MiniButton>
-                    ) : (
-                      <MiniButton
-                        title={t("Add a working-hours window for this day")}
-                        disabled={disabled}
-                        onClick={() => addWindow(d.key)}
-                      >
-                        <Plus className="w-[15px] h-[15px]" />
-                      </MiniButton>
-                    )}
-                    {i === 0 ? (
-                      <MiniButton
-                        title={t("Apply these hours to all active days")}
-                        disabled={disabled}
-                        onClick={() => applyToAll(sortWindows(windows))}
-                      >
-                        <Copy className="w-[15px] h-[15px]" />
-                      </MiniButton>
-                    ) : i === windows.length - 1 ? (
-                      <MiniButton
-                        title={t("Add a working-hours window for this day")}
-                        disabled={disabled}
-                        onClick={() => addWindow(d.key)}
-                      >
-                        <Plus className="w-[15px] h-[15px]" />
-                      </MiniButton>
-                    ) : (
-                      <div className="w-[29px] shrink-0" />
-                    )}
-                  </div>
-                ))
-              ) : (
-                <div className="flex items-center gap-3 h-[44px]">
+              <div className="flex max-sm:flex-col">
+                <div className="flex items-center gap-[10px] h-[44px] grow">
                   <Switch
                     checked={on}
                     disabled={disabled}
+                    aria-label={t(d.label)}
                     onCheckedChange={(checked) => toggleDay(d.key, checked)}
                   />
-                  <div className="text-[14px] w-[80px] shrink-0 text-muted-foreground">
+                  <div
+                    className={`grow text-[14px] ${on ? "text-foreground" : "text-muted-foreground"}`}
+                  >
                     {t(d.label)}
                   </div>
-                  <div className="grow text-end text-[13px] text-muted-foreground">
-                    {t("Closed")}
-                  </div>
+                  {!on && (
+                    <div className="text-[13px] text-muted-foreground">
+                      {t("Closed")}
+                    </div>
+                  )}
                 </div>
-              )}
+                {on && (
+                  <div className="flex flex-col">
+                    {windows.map((w, i) => (
+                      <div key={i} className="flex items-center gap-2 h-[44px]">
+                        <TimeInput
+                          label={`${t(d.label)} - ${t("Start time")}`}
+                          value={w.from}
+                          invalid={!!issues[i]}
+                          disabled={disabled}
+                          onChange={(v) => setWindow(d.key, i, { from: v })}
+                        />
+                        <span className="text-[13px] text-muted-foreground">
+                          {t("to")}
+                        </span>
+                        <TimeInput
+                          label={`${t(d.label)} - ${t("End time")}`}
+                          value={w.to}
+                          invalid={!!issues[i]}
+                          disabled={disabled}
+                          onChange={(v) => setWindow(d.key, i, { to: v })}
+                        />
+                        {windows.length > 1 ? (
+                          <MiniButton
+                            title={t("Remove window")}
+                            disabled={disabled}
+                            onClick={() => removeWindow(d.key, i)}
+                          >
+                            <X className="w-[15px] h-[15px]" />
+                          </MiniButton>
+                        ) : (
+                          <MiniButton
+                            title={t("Add a working-hours window for this day")}
+                            disabled={disabled}
+                            onClick={() => addWindow(d.key)}
+                          >
+                            <Plus className="w-[15px] h-[15px]" />
+                          </MiniButton>
+                        )}
+                        {i === 0 ? (
+                          <MiniButton
+                            title={t("Apply these hours to all active days")}
+                            disabled={disabled}
+                            onClick={() => applyToAll(sortWindows(windows))}
+                          >
+                            <Copy className="w-[15px] h-[15px]" />
+                          </MiniButton>
+                        ) : i === windows.length - 1 ? (
+                          <MiniButton
+                            title={t("Add a working-hours window for this day")}
+                            disabled={disabled}
+                            onClick={() => addWindow(d.key)}
+                          >
+                            <Plus className="w-[15px] h-[15px]" />
+                          </MiniButton>
+                        ) : (
+                          <div className="w-[29px] max-sm:w-[35px] shrink-0" />
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
               {errored.size > 0 && (
                 <div className="text-[11px] text-destructive text-end pb-[4px]">
                   {errored.has("order")
@@ -230,7 +223,7 @@ function MiniButton({
       title={title}
       onClick={onClick}
       disabled={disabled}
-      className="p-[7px] rounded-full hover:bg-muted text-muted-foreground shrink-0 disabled:opacity-50 disabled:hover:bg-transparent"
+      className="p-[7px] max-sm:p-[10px] rounded-full hover:bg-muted text-muted-foreground shrink-0 disabled:opacity-50 disabled:hover:bg-transparent"
     >
       {children}
     </button>
@@ -238,11 +231,13 @@ function MiniButton({
 }
 
 function TimeInput({
+  label,
   value,
   onChange,
   invalid,
   disabled,
 }: {
+  label: string;
   value: string;
   onChange: (value: string) => void;
   invalid?: boolean;
@@ -252,10 +247,11 @@ function TimeInput({
     <input
       type="time"
       dir="ltr"
+      aria-label={label}
       value={value}
       disabled={disabled}
       onChange={(e) => onChange(e.target.value)}
-      className={`text-[14px] text-foreground bg-popover border rounded-[8px] px-[8px] py-[5px] w-[92px] outline-none focus:border-primary disabled:opacity-50 ${
+      className={`text-[14px] text-foreground bg-popover border rounded-[8px] px-[8px] py-[5px] w-[92px] max-sm:w-[104px] outline-none focus:border-primary disabled:opacity-50 ${
         invalid ? "border-destructive" : "border-border"
       }`}
     />

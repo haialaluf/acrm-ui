@@ -1,3 +1,4 @@
+import IconTile from "@/components/IconTile";
 import type { ReactNode } from "react";
 import { ConfigProvider, Segmented } from "antd";
 import {
@@ -124,9 +125,9 @@ export default function TemplatesList({
       <SectionItem
         title={t("Create template")}
         aside={
-          <div className="p-[8px] bg-primary/10 rounded-full">
-            <Plus className="w-[24px] h-[24px] text-primary" />
-          </div>
+          <IconTile>
+            <Plus className="w-[20px] h-[20px]" />
+          </IconTile>
         }
         onClick={onCreate}
       />
@@ -175,9 +176,9 @@ export default function TemplatesList({
               </div>
             }
             aside={
-              <div className="p-[8px] bg-muted rounded-full">
-                <LayoutTemplate className="w-[24px] h-[24px] text-muted-foreground" />
-              </div>
+              <IconTile>
+                <LayoutTemplate className="w-[20px] h-[20px]" />
+              </IconTile>
             }
             onClick={() => onSelect(template)}
           />
@@ -220,9 +221,9 @@ export function EmailTemplatesList({
       <SectionItem
         title={t("Create template")}
         aside={
-          <div className="p-[8px] bg-primary/10 rounded-full">
-            <Plus className="w-[24px] h-[24px] text-primary" />
-          </div>
+          <IconTile>
+            <Plus className="w-[20px] h-[20px]" />
+          </IconTile>
         }
         onClick={onCreate}
       />
@@ -273,9 +274,9 @@ export function EmailTemplatesList({
             </div>
           }
           aside={
-            <div className="p-[8px] bg-muted rounded-full">
-              <Mail className="w-[24px] h-[24px] text-muted-foreground" />
-            </div>
+            <IconTile>
+              <Mail className="w-[20px] h-[20px]" />
+            </IconTile>
           }
           onClick={() => onSelect(template)}
         />

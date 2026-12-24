@@ -163,7 +163,7 @@ export default function VolumeChart({ days }: { days: DayMetrics[] }) {
           </ResponsiveContainer>
         </div>
       )}
-      <div className="flex items-center gap-[14px] text-[11px] text-muted-foreground mt-[10px] flex-wrap">
+      <div className="flex items-center gap-[14px] text-[12px] text-muted-foreground mt-[10px] flex-wrap">
         <Legend color="var(--primary)" label={t("Read")} />
         <Legend
           color="color-mix(in oklab, var(--primary) 28%, transparent)"

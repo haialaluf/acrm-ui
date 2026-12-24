@@ -75,6 +75,7 @@ export default function ListRow({
         <div className="flex flex-col justify-center grow min-w-0">
           <div className="flex items-center gap-[8px] min-w-0">
             <NameTag
+              dir="auto"
               className={`truncate text-start text-foreground ${dense ? "text-[14px]" : "text-[16px]"}`}
             >
               {name}

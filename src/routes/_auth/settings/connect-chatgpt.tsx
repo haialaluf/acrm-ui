@@ -43,15 +43,17 @@ function ConnectChatGPT() {
         }
       />
 
-      <SectionBody className="gap-6">
-        <p className="text-[13px] text-muted-foreground">
+      <SectionBody className="gap-[28px] px-[10px]">
+        <p className="text-[14px] leading-relaxed text-muted-foreground">
           {t(
             "Connect ChatGPT to your DelaCRM account to work with your contacts, conversations and appointments from a chat. Sign in with the same account you use here. You can keep Claude and ChatGPT connected at the same time.",
           )}
         </p>
 
         <div className="flex flex-col gap-[8px]">
-          <div className="label">{t("Server URL")}</div>
+          <h2 className="text-[15px] font-semibold text-foreground">
+            {t("Server URL")}
+          </h2>
           <div className="flex items-center gap-2 rounded-[10px] border border-border bg-card px-3 py-[10px] w-full">
             <span
               className="text-[13px] break-all min-w-0 grow font-mono select-all"
@@ -73,7 +75,10 @@ function ConnectChatGPT() {
               )}
             </button>
           </div>
-          <p className="text-[13px] text-muted-foreground" role="status">
+          <p
+            className="text-[14px] leading-relaxed text-muted-foreground"
+            role="status"
+          >
             {copyStatus === "copied"
               ? t("URL copied")
               : copyStatus === "error"
@@ -83,7 +88,9 @@ function ConnectChatGPT() {
         </div>
 
         <div className="flex flex-col gap-[8px]">
-          <div className="label">{t("Set up in ChatGPT")}</div>
+          <h2 className="text-[15px] font-semibold text-foreground">
+            {t("Set up in ChatGPT")}
+          </h2>
           <a
             href="https://chatgpt.com/plugins"
             target="_blank"
@@ -93,7 +100,7 @@ function ConnectChatGPT() {
             {t("Open ChatGPT Plugins")}
             <ExternalLink className="w-[16px] h-[16px]" />
           </a>
-          <ol className="list-decimal ps-[20px] text-[13px] text-muted-foreground flex flex-col gap-[8px]">
+          <ol className="list-decimal ps-[20px] text-[14px] leading-relaxed text-muted-foreground flex flex-col gap-[8px]">
             <li>
               {t(
                 "In ChatGPT on the web, open Plugins → Add → Create custom MCP server.",
@@ -117,7 +124,7 @@ function ConnectChatGPT() {
             </li>
             <li>{t("Open the DelaCRM plugin and select Try in chat.")}</li>
           </ol>
-          <p className="text-[13px] text-muted-foreground">
+          <p className="text-[14px] leading-relaxed text-muted-foreground">
             {t(
               "If Create custom MCP server is unavailable, check whether developer mode is available in your ChatGPT settings. Workspace accounts may need an administrator to enable custom integrations.",
             )}
@@ -125,8 +132,10 @@ function ConnectChatGPT() {
         </div>
 
         <div className="flex flex-col gap-[8px]">
-          <div className="label">{t("Try your connection")}</div>
-          <p className="text-[13px] text-muted-foreground">
+          <h2 className="text-[15px] font-semibold text-foreground">
+            {t("Try your connection")}
+          </h2>
+          <p className="text-[14px] leading-relaxed text-muted-foreground">
             {t(
               "Ask ChatGPT: Show me my latest five contacts in DelaCRM without changing anything.",
             )}
@@ -134,8 +143,10 @@ function ConnectChatGPT() {
         </div>
 
         <div className="flex flex-col gap-[8px]">
-          <div className="label">{t("What ChatGPT can help with")}</div>
-          <ul className="list-disc ps-[20px] text-[13px] text-muted-foreground flex flex-col gap-[4px]">
+          <h2 className="text-[15px] font-semibold text-foreground">
+            {t("What ChatGPT can help with")}
+          </h2>
+          <ul className="list-disc ps-[20px] text-[14px] leading-relaxed text-muted-foreground flex flex-col gap-[4px]">
             <li>
               {t(
                 "Read and search your conversations, contacts and appointments, and reply in an open thread",

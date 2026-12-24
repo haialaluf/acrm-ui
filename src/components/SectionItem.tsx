@@ -53,11 +53,11 @@ export default function SectionItem({
       }
       onClick={isDisabled ? undefined : onClick}
     >
-      <div className="ps-[10px] pe-[15px] flex items-center">{aside}</div>
+      <div className="ps-[10px] pe-[12px] flex items-center">{aside}</div>
 
       <div
         className={`flex flex-col justify-center grow min-w-0 ${
-          actions ? "pe-[6px]" : "pe-[15px]"
+          actions ? "pe-[6px]" : "pe-[10px]"
         }`}
       >
         {/* Upper Row: Title */}

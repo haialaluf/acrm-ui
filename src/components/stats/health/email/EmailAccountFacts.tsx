@@ -1,20 +1,16 @@
 import { useTranslation } from "@/hooks/useTranslation";
-import { Card, CardHead, Chip, Ltr } from "../primitives";
+import { Card, CardHead, Chip, Fact, Ltr } from "../primitives";
 import type { EmailHealthState } from "./emailHealthState";
-import { toneForReputation, toneForSendingStatus } from "./emailHealthState";
+import {
+  SENDING_STATUS_LABEL,
+  toneForReputation,
+  toneForSendingStatus,
+} from "./emailHealthState";
 
 const REPUTATION_LABEL: Record<string, string> = {
   none: "No findings",
   low: "Minor warning",
   high: "Serious warning",
-};
-
-const SENDING_STATUS_LABEL: Record<string, string> = {
-  ENABLED: "Enabled",
-  PAUSED: "Paused",
-  DISABLED: "Paused",
-  ENFORCED: "Paused by AWS",
-  REINSTATED: "Recently reinstated",
 };
 
 /**
@@ -36,7 +32,7 @@ export default function EmailAccountFacts({
   return (
     <Card>
       <CardHead title={t("Amazon SES status")} />
-      <dl className="grid grid-cols-2 gap-y-[12px] gap-x-[10px] m-0">
+      <dl className="grid grid-cols-2 @2xl:grid-cols-4 gap-[16px] m-0">
         <Fact label={t("Sending")}>
           <Chip tone={toneForSendingStatus(state.sendingStatus)} dot>
             {t(
@@ -57,7 +53,7 @@ export default function EmailAccountFacts({
         </Fact>
         {state.suppressedCount != null && (
           <Fact label={t("Blocked addresses")}>
-            <span className="text-[13px] tabular-nums">
+            <span className="tabular-nums">
               {state.suppressedCount.toLocaleString()}
             </span>
           </Fact>
@@ -65,27 +61,12 @@ export default function EmailAccountFacts({
         {state.tenantName && (
           <Fact label={t("Sender ID")}>
             {/* An AWS identifier - must not be bidi-reordered in RTL. */}
-            <Ltr className="text-[11px] font-mono text-muted-foreground">
+            <Ltr className="text-[13px] font-mono text-muted-foreground">
               {state.tenantName}
             </Ltr>
           </Fact>
         )}
       </dl>
     </Card>
-  );
-}
-
-function Fact({
-  label,
-  children,
-}: {
-  label: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <div className="min-w-0">
-      <dt className="text-[11px] text-muted-foreground mb-[3px]">{label}</dt>
-      <dd className="m-0">{children}</dd>
-    </div>
   );
 }

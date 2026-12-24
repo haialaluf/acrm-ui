@@ -129,8 +129,8 @@ function Wizard({ saved }: { saved: LeadFlow | null }) {
 
       <div className="grow overflow-y-auto">
         <div
-          className={`mx-auto flex gap-[28px] px-[14px] md:px-[24px] py-[18px] md:py-[28px] ${
-            showPreview ? "max-w-[1180px]" : "max-w-[860px]"
+          className={`mx-auto flex gap-[32px] px-[20px] py-[20px] md:py-[24px] ${
+            showPreview ? "max-w-[1320px]" : "max-w-[860px]"
           }`}
         >
           <div className="grow min-w-0">
@@ -175,7 +175,7 @@ function Wizard({ saved }: { saved: LeadFlow | null }) {
         </div>
       </div>
 
-      <div className="flex items-center gap-[8px] px-[14px] md:px-[24px] h-[68px] shrink-0 border-t border-border bg-background">
+      <div className="flex items-center gap-[8px] px-[20px] h-[64px] shrink-0 border-t border-border bg-background">
         {index > 0 && (
           <Btn onClick={() => setStep(steps[index - 1].id)}>
             <ArrowLeft className="w-[15px] h-[15px]" />

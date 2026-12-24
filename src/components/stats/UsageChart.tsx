@@ -8,6 +8,7 @@ import {
   ResponsiveContainer,
 } from "recharts";
 import { useTranslation } from "@/hooks/useTranslation";
+import { isRtl } from "@/stores/uiSlice";
 
 type UsageRow = {
   period: string;
@@ -27,7 +28,8 @@ export default function UsageChart({
   color?: string;
   formatLabel?: (period: string) => string;
 }) {
-  const { translate: t } = useTranslation();
+  const { translate: t, currentLanguage } = useTranslation();
+  const rtl = isRtl(currentLanguage);
 
   if (!data.length) {
     return (
@@ -46,32 +48,48 @@ export default function UsageChart({
     unit === "count" ? "" : unit === "usd" ? " USD" : ` ${unit.toUpperCase()}`;
 
   return (
-    <ResponsiveContainer width="100%" height={160}>
-      <BarChart
-        data={chartData}
-        margin={{ top: 4, right: 4, left: -20, bottom: 0 }}
-      >
-        <CartesianGrid strokeDasharray="3 3" opacity={0.3} vertical={false} />
-        <XAxis dataKey="label" tick={{ fontSize: 11 }} />
-        <YAxis tick={{ fontSize: 11 }} />
-        <Tooltip
-          content={({ active, payload, label }) => {
-            if (!active || !payload?.length) return null;
-            const val = payload[0].value as number;
-            return (
-              <div className="bg-background border border-border rounded-lg px-[10px] py-[6px] text-[12px] shadow-sm">
-                {periodLabel}: {label}
-                <br />
-                <span className="font-medium">
-                  {val.toLocaleString(undefined, { maximumFractionDigits: 2 })}
-                  {unitLabel}
-                </span>
-              </div>
-            );
-          }}
-        />
-        <Bar dataKey="quantity" fill={color} radius={[3, 3, 0, 0]} />
-      </BarChart>
-    </ResponsiveContainer>
+    <div dir="ltr">
+      <ResponsiveContainer width="100%" height={160}>
+        <BarChart
+          data={chartData}
+          margin={{ top: 4, right: 4, left: 4, bottom: 0 }}
+        >
+          <CartesianGrid strokeDasharray="3 3" opacity={0.3} vertical={false} />
+          <XAxis dataKey="label" tick={{ fontSize: 11 }} reversed={rtl} />
+          <YAxis
+            width={44}
+            tick={{ fontSize: 11 }}
+            tickFormatter={(value: number) =>
+              value.toLocaleString(undefined, { notation: "compact" })
+            }
+            orientation={rtl ? "right" : "left"}
+            axisLine={false}
+            tickLine={false}
+          />
+          <Tooltip
+            content={({ active, payload, label }) => {
+              if (!active || !payload?.length) return null;
+              const val = payload[0].value as number;
+              return (
+                <div
+                  dir={rtl ? "rtl" : "ltr"}
+                  className="bg-background border border-border rounded-lg px-[10px] py-[6px] text-[12px] shadow-sm"
+                >
+                  {periodLabel}: {label}
+                  <br />
+                  <span className="font-medium">
+                    {val.toLocaleString(undefined, {
+                      maximumFractionDigits: 2,
+                    })}
+                    {unitLabel}
+                  </span>
+                </div>
+              );
+            }}
+          />
+          <Bar dataKey="quantity" fill={color} radius={[3, 3, 0, 0]} />
+        </BarChart>
+      </ResponsiveContainer>
+    </div>
   );
 }

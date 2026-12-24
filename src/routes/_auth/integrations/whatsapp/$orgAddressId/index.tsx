@@ -1,3 +1,4 @@
+import IconTile from "@/components/IconTile";
 import SectionBody from "@/components/SectionBody";
 import SectionHeader from "@/components/SectionHeader";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
@@ -87,9 +88,9 @@ function WhatsAppDetails() {
         <SectionItem
           title={t("Message templates")}
           aside={
-            <div className="p-[8px]">
-              <LayoutTemplate className="w-[24px] h-[24px] text-muted-foreground" />
-            </div>
+            <IconTile isPlain>
+              <LayoutTemplate className="w-[20px] h-[20px]" />
+            </IconTile>
           }
           onClick={() =>
             navigate({

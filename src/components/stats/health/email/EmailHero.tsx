@@ -4,7 +4,7 @@ import type { RiskLevel } from "../healthState";
 import { Chip, formatNumber, formatPercent, TONE } from "../primitives";
 import type { EmailAggregate } from "./emailMetrics";
 import type { EmailHealthIssue, EmailHealthState } from "./emailHealthState";
-import { toneForRisk } from "./emailHealthState";
+import { SENDING_STATUS_LABEL, toneForRisk } from "./emailHealthState";
 
 const RISK_COPY: Record<RiskLevel, { title: string; body: string }> = {
   safe: {
@@ -76,11 +76,14 @@ export default function EmailHero({
             )}
             {state?.sendingStatus && (
               <Chip tone={risk === "blocked" ? "destructive" : "neutral"}>
-                {state.sendingStatus}
+                {t(
+                  SENDING_STATUS_LABEL[state.sendingStatus] ??
+                    state.sendingStatus,
+                )}
               </Chip>
             )}
           </div>
-          <p className="text-[12.5px] text-muted-foreground mt-[4px] leading-relaxed m-0">
+          <p className="text-[13px] text-muted-foreground mt-[4px] leading-relaxed m-0">
             {t(copy.body)}
           </p>
 
@@ -128,11 +131,11 @@ function HeroStat({
 }) {
   return (
     <div className="min-w-0">
-      <div className="text-[11px] text-muted-foreground">{label}</div>
+      <div className="text-[12px] text-muted-foreground">{label}</div>
       <div className="text-[20px] font-semibold tabular-nums leading-tight">
         {value}
       </div>
-      <div className="text-[11px] text-muted-foreground">{note}</div>
+      <div className="text-[12px] text-muted-foreground">{note}</div>
     </div>
   );
 }

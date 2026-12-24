@@ -20,7 +20,9 @@ export default function Empty({
       )}
       <div className="text-[17px] font-semibold">{title}</div>
       {body && <div className="text-[14px] text-muted-foreground">{body}</div>}
-      {children && <div className="flex gap-[8px] mt-[8px]">{children}</div>}
+      {children && (
+        <div className="flex gap-[8px] mt-[8px] empty:hidden">{children}</div>
+      )}
     </div>
   );
 }

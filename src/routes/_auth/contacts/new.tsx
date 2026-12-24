@@ -331,7 +331,7 @@ function ContactNew() {
                     <input
                       type="tel"
                       className={`text ${errors.addresses?.[idx]?.address ? "border-destructive" : ""}`}
-                      placeholder={t("+54 9 11 1234 5678")}
+                      placeholder={t("+972 50 123 4567")}
                       {...reg}
                       onBlur={(e) => {
                         reg.onBlur(e);

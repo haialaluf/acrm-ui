@@ -161,7 +161,7 @@ export default function RecipientsStep({
           value={filter}
           onChange={setFilter}
           contacts={withAddress}
-          className="px-[16px] pt-[6px]"
+          className="px-[20px] pt-[6px]"
         />
 
         <ContactListToolbar
@@ -185,7 +185,7 @@ export default function RecipientsStep({
           scrollResetKey={filter}
           selectedKeys={selectedIds}
           onToggle={toggleAddress}
-          className="px-[8px] pb-[12px]"
+          className="pb-[12px]"
           empty={
             <div className="py-[40px] text-center text-muted-foreground text-[14px]">
               {/* "No results" is only the right answer when a filter excluded

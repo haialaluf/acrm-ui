@@ -12,7 +12,7 @@ const tagSelectTheme = {
   components: {
     Select: {
       // Field
-      colorBorder: "transparent",
+      colorBorder: "var(--border)",
       hoverBorderColor: "var(--input)",
       activeBorderColor: "var(--primary)",
       colorBgContainer: "transparent",
@@ -57,6 +57,7 @@ export default function TagFilter({
       <ConfigProvider theme={tagSelectTheme}>
         <Select
           mode="multiple"
+          aria-label={placeholder ?? t("Filter by tags")}
           variant="underlined"
           className="text-select"
           allowClear

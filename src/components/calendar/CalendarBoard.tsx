@@ -53,6 +53,16 @@ type CalEvent = {
   end: Date;
 };
 
+const BOARD_COMPONENTS = {
+  month: {
+    event: ({ title }: { title: React.ReactNode }) => (
+      <span dir="auto" className="block w-fit max-w-full truncate">
+        {title}
+      </span>
+    ),
+  },
+};
+
 const BOARD_VIEWS: View[] = [Views.MONTH, Views.WEEK, Views.DAY];
 
 // The board only exposes month/week/day, all of which are valid dayjs units;
@@ -133,12 +143,41 @@ export default function CalendarBoard({
     [appointments, t],
   );
 
-  const workSet = useMemo(
-    () => workingDayIndexSet(calendar.working_hours ?? {}),
-    [calendar],
-  );
   const bounds = useMemo(
     () => workingHoursBounds(calendar.working_hours ?? {}),
+    [calendar],
+  );
+
+  // The library squeezes what falls outside the shown hours into its edge.
+  const shownHours = useMemo(() => {
+    const hours = events
+      .filter(({ start }) => dayjs(start).isSame(date, navUnit(view)))
+      .flatMap(({ start, end }) => [
+        start.getHours(),
+        dayjs(end).isSame(start, "day")
+          ? end.getHours() + (end.getMinutes() ? 1 : 0)
+          : 24,
+      ]);
+    const { min, max } = bounds;
+    const first = Math.min(min.getHours(), ...hours);
+    const last = Math.max(
+      max.getHours() + (max.getMinutes() ? 1 : 0),
+      ...hours,
+    );
+
+    return {
+      min: first < min.getHours() ? dayjs(min).hour(first).toDate() : min,
+      max:
+        last > 23
+          ? dayjs(max).endOf("day").toDate()
+          : last > max.getHours() + (max.getMinutes() ? 1 : 0)
+            ? dayjs(max).hour(last).minute(0).toDate()
+            : max,
+    };
+  }, [events, bounds, date, view]);
+
+  const workSet = useMemo(
+    () => workingDayIndexSet(calendar.working_hours ?? {}),
     [calendar],
   );
 
@@ -151,7 +190,7 @@ export default function CalendarBoard({
     const inside = windows.some(
       (w) => minutes >= toMin(w.from) && minutes < toMin(w.to),
     );
-    return inside ? {} : { style: { background: "var(--muted)" } };
+    return inside ? {} : { className: "board-closed" };
   }
 
   function openNew(start: Date, end: Date) {
@@ -383,11 +422,12 @@ export default function CalendarBoard({
             onView={setView}
             onNavigate={setDate}
             views={BOARD_VIEWS}
+            components={BOARD_COMPONENTS}
             messages={messages}
             selectable
             popup
-            min={bounds.min}
-            max={bounds.max}
+            min={shownHours.min}
+            max={shownHours.max}
             step={30}
             timeslots={2}
             onSelectSlot={({ start, end }) =>
@@ -405,9 +445,10 @@ export default function CalendarBoard({
               })
             }
             dayPropGetter={(d) =>
-              !workSet.has(d.getDay())
-                ? { style: { background: "var(--muted)" } }
-                : {}
+              workSet.has(d.getDay()) ? {} : { className: "board-closed" }
+            }
+            eventPropGetter={({ end }) =>
+              end < new Date() ? { className: "board-past" } : {}
             }
             slotPropGetter={slotPropGetter}
             style={{ height: "100%" }}

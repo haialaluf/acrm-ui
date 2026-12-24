@@ -5,7 +5,15 @@ import {
   toneFor,
   type AccountHealthState,
 } from "./healthState";
-import { Card, CardHead, Chip, Ltr, TONE, formatNumber } from "./primitives";
+import {
+  Card,
+  CardHead,
+  Chip,
+  Fact,
+  Ltr,
+  TONE,
+  formatNumber,
+} from "./primitives";
 
 const time = (iso: string | null) =>
   iso
@@ -73,42 +81,30 @@ export default function AccountFacts({
             : undefined
         }
       />
-      <div className="flex flex-col">
-        {rows.map((row, i) => (
-          <div
-            key={row.label}
-            className={`flex items-center justify-between gap-[12px] py-[9px] ${i ? "border-t border-border" : ""}`}
-          >
-            <span className="text-[12px] text-muted-foreground shrink-0">
-              {row.label}
-            </span>
-            {row.status !== undefined ? (
-              row.status ? (
-                <Chip tone={toneFor(row.status)} dot>
-                  {humanizeEnum(row.status)}
-                </Chip>
-              ) : (
-                <span className="text-[12.5px] text-muted-foreground">-</span>
-              )
+      <dl className="grid grid-cols-2 @2xl:grid-cols-4 gap-x-[16px] gap-y-[20px] m-0">
+        {rows.map((row) => (
+          <Fact key={row.label} label={row.label}>
+            {row.status ? (
+              <Chip tone={toneFor(row.status)} dot>
+                {t(humanizeEnum(row.status))}
+              </Chip>
             ) : row.ltr ? (
-              <Ltr className="text-[12.5px] tabular-nums truncate">
-                {row.value}
-              </Ltr>
+              <Ltr className="tabular-nums break-all">{row.value}</Ltr>
             ) : (
-              <span className="text-[12.5px] text-end">{row.value}</span>
+              (row.value ?? "-")
             )}
-          </div>
+          </Fact>
         ))}
-      </div>
+      </dl>
 
       {state.restrictions.length > 0 && (
         <div
-          className={`mt-[12px] rounded-[10px] p-[12px] ${TONE.destructive.tint}`}
+          className={`mt-[16px] rounded-[10px] p-[12px] ${TONE.destructive.tint}`}
         >
           {state.restrictions.map((r) => (
             <div
               key={r.type}
-              className="text-[12.5px] leading-snug text-destructive-strong"
+              className="text-[13px] leading-snug text-destructive-strong"
             >
               {r.type}
               {r.expiration
@@ -119,7 +115,7 @@ export default function AccountFacts({
         </div>
       )}
 
-      <div className="text-[11px] text-muted-foreground mt-[12px] leading-snug">
+      <div className="text-[12px] text-muted-foreground mt-[16px] leading-snug">
         {t(
           "Refreshed when you open this page, every 4 hours, and on every event from Meta.",
         )}

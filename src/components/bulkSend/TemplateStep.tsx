@@ -66,21 +66,23 @@ export default function TemplateStep({
   return (
     <>
       <WizardHeader {...place} />
-      <div className="page-column shrink-0">
-        {/* Shown even with one channel available: the header says this step
+      <div className="shrink-0 px-[10px]">
+        <div className="page-column">
+          {/* Shown even with one channel available: the header says this step
           "decides who you can send to", so naming the channel is the point. */}
-        <ChannelToggle
-          channel={channel}
-          onChannel={onChannel}
-          channels={available}
-        />
-
-        <div className="px-[16px] pt-[10px] pb-[8px]">
-          <PillSearch
-            value={search}
-            onChange={setSearch}
-            placeholder={t("Search template")}
+          <ChannelToggle
+            channel={channel}
+            onChannel={onChannel}
+            channels={available}
           />
+
+          <div className="px-[10px] pt-[12px] pb-[4px]">
+            <PillSearch
+              value={search}
+              onChange={setSearch}
+              placeholder={t("Search template")}
+            />
+          </div>
         </div>
       </div>
 
@@ -137,24 +139,26 @@ export default function TemplateStep({
           scroller, so anything placed after it inside would only be reachable
           by scrolling past every template. */}
       {channel === "whatsapp" && (
-        <div className="page-column shrink-0 px-[10px] pb-[10px] pt-[8px]">
-          {/* Only approved templates can be sent, so an org with drafts
+        <div className="shrink-0 px-[10px] py-[12px]">
+          <div className="page-column px-[10px]">
+            {/* Only approved templates can be sent, so an org with drafts
               pending review sees an empty list and needs telling why. */}
-          {!whatsapp.isLoading && whatsappTemplates.length === 0 && (
-            <div className="px-[6px] pb-[8px] text-center text-muted-foreground text-[13px]">
-              {t("Only approved templates can be sent")}
-            </div>
-          )}
+            {!whatsapp.isLoading && whatsappTemplates.length === 0 && (
+              <div className="px-[6px] pb-[8px] text-center text-muted-foreground text-[13px]">
+                {t("Only approved templates can be sent")}
+              </div>
+            )}
 
-          {whatsapp.onManage && (
-            <button
-              onClick={whatsapp.onManage}
-              className="w-full flex items-center justify-center gap-[6px] rounded-[14px] py-[12px] text-[13px] font-medium text-muted-foreground border border-dashed border-border hover:bg-accent transition-colors"
-            >
-              <LayoutTemplate className="w-[14px] h-[14px]" />
-              {t("Manage templates")}
-            </button>
-          )}
+            {whatsapp.onManage && (
+              <button
+                onClick={whatsapp.onManage}
+                className="w-full flex items-center justify-center gap-[6px] rounded-[14px] py-[12px] text-[13px] font-medium text-muted-foreground border border-dashed border-border hover:bg-accent transition-colors"
+              >
+                <LayoutTemplate className="w-[14px] h-[14px]" />
+                {t("Manage templates")}
+              </button>
+            )}
+          </div>
         </div>
       )}
     </>
