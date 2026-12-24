@@ -11,6 +11,7 @@ export default function ContactListItem({
   subtitle,
   dense,
   selected,
+  active,
   onToggle,
   onOpen,
   disabledReason,
@@ -20,8 +21,11 @@ export default function ContactListItem({
   /** Usually the one address this row stands for, formatted for display. */
   subtitle: ReactNode;
   dense?: boolean;
+  /** Ticked. */
   selected?: boolean;
-  /** Present in selection mode: draws the checkbox and owns the row click. */
+  /** Open beside the list. */
+  active?: boolean;
+  /** Draws the checkbox. Without `onOpen` the whole row ticks it. */
   onToggle?: () => void;
   onOpen?: () => void;
   disabledReason?: string;
@@ -30,10 +34,10 @@ export default function ContactListItem({
 }) {
   const { translate: t } = useTranslation();
   const disabled = !!disabledReason;
-  const activate = onToggle ?? onOpen;
+  const activate = onOpen ?? onToggle;
   const interactive = !disabled && !!activate;
   // Reachable by keyboard; its click bubbles to the row.
-  const NameTag = interactive && !onToggle ? "button" : "div";
+  const NameTag = interactive && onOpen ? "button" : "div";
 
   return (
     <div
@@ -47,18 +51,19 @@ export default function ContactListItem({
           : interactive
             ? "cursor-pointer "
             : "") +
-        (selected
-          ? onToggle
+        (active
+          ? "bg-accent "
+          : selected
             ? "bg-primary/8 "
-            : "bg-accent "
-          : interactive
-            ? "hover:bg-accent "
-            : "")
+            : interactive
+              ? "hover:bg-accent "
+              : "")
       }
     >
       {onToggle && (
         <Checkbox
           checked={!!selected}
+          label={`${t("Select")}: ${contact.name || t("No name")}`}
           onChange={disabled ? () => {} : onToggle}
         />
       )}
@@ -72,7 +77,7 @@ export default function ContactListItem({
           // Unnamed contacts keep the flat grey: there is no name to
           // colour-code, and grey is itself the signal.
           hue={contact.name ? avatarHue(contact.id) : null}
-          className="bg-muted text-muted-foreground"
+          className="shrink-0 bg-muted text-muted-foreground"
         />
         <div className="flex flex-col justify-center grow min-w-0">
           <div className="flex items-center gap-[8px] min-w-0">

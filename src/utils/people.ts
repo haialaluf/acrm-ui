@@ -12,7 +12,14 @@ import {
   emptyContactFilter,
   type ContactFilterValue,
 } from "./contactFilter";
-import { currentLead, queueGroupOf, stageOf, waitingSince } from "./leads";
+import {
+  currentLead,
+  isOpenPhase,
+  queueGroupOf,
+  stageOf,
+  waitingSince,
+} from "./leads";
+import { groupBy } from "./groups";
 import { sessionStats } from "./sessions";
 
 export type PersonGroup =
@@ -105,18 +112,6 @@ const COMPANY_GROUP_ORDER: PersonGroup[] = [
   "closed",
   "none",
 ];
-
-function groupBy<T>(rows: T[], keyOf: (row: T) => string | null) {
-  const groups = new Map<string, T[]>();
-  for (const row of rows) {
-    const key = keyOf(row);
-    if (!key) continue;
-    const group = groups.get(key);
-    if (group) group.push(row);
-    else groups.set(key, [row]);
-  }
-  return groups;
-}
 
 function personSessions(
   rows: SessionRow[],
@@ -340,6 +335,32 @@ export function peopleTabs(
     ...stages.map((s) => tab(s.id, s)),
     tab(NO_STAGE_TAB),
     ...(isTherapy ? [tab(ARCHIVED_TAB)] : []),
+  ];
+}
+
+export type PeopleColumn = {
+  id: string;
+  /** Null for the people who are in no stage. */
+  stage: LeadStage | null;
+  people: Person[];
+  /** Still being worked, so the column is open unless someone closes it. */
+  isActive: boolean;
+};
+
+/** The board's columns: every stage, then the people in none, if any. */
+export function boardColumns(people: Person[], flow: LeadFlow): PeopleColumn[] {
+  const byTab = groupBy(people, (p) => p.tab);
+  const none = byTab.get(NO_STAGE_TAB);
+  return [
+    ...flow.stages.map((stage) => ({
+      id: stage.id,
+      stage,
+      people: byTab.get(stage.id) ?? [],
+      isActive: isOpenPhase(stage.phase),
+    })),
+    ...(none
+      ? [{ id: NO_STAGE_TAB, stage: null, people: none, isActive: false }]
+      : []),
   ];
 }
 

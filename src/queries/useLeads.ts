@@ -6,6 +6,8 @@ import {
 } from "@tanstack/react-query";
 import {
   supabase,
+  type BulkLeadChange,
+  type BulkLeadResult,
   type Json,
   type LeadChange,
   type LeadFlow,
@@ -14,6 +16,7 @@ import {
 } from "@/supabase/client";
 import useBoundStore from "@/stores/useBoundStore";
 import { CONFIG_STALE_TIME } from "./cacheConfig";
+import { inChunks } from "@/utils/groups";
 import { queryKeys } from "./queryKeys";
 import { throwFunctionError } from "./throwFunctionError";
 
@@ -37,6 +40,23 @@ async function fetchLeads(orgId: string) {
     rows.push(...data);
     if (data.length < PAGE_SIZE) return rows;
   }
+}
+
+/** Small enough for one request to finish well within the time limit. */
+const BULK_SIZE = 200;
+
+async function fetchLeadsById(orgId: string, leadIds: string[]) {
+  const leads = [];
+  for (const ids of inChunks(leadIds, BULK_SIZE)) {
+    const { data } = await supabase
+      .from("leads")
+      .select(LEAD_COLUMNS)
+      .eq("organization_id", orgId)
+      .in("leadgen_id", ids)
+      .throwOnError();
+    leads.push(...data);
+  }
+  return leads as PipelineLead[];
 }
 
 async function fetchLead(orgId: string, leadId: string) {
@@ -126,35 +146,33 @@ export async function updateCachedLeads(
   );
 }
 
-function setPipeline(
-  queryClient: QueryClient,
-  orgId: string | null,
-  leadId: string,
-  pipeline: LeadPipeline,
-) {
-  return updateCachedLeads(queryClient, orgId, (leads) =>
-    leads.map((lead) =>
-      lead.leadgen_id === leadId ? { ...lead, pipeline } : lead,
-    ),
-  );
-}
-
 function useLeadMutationHelpers() {
   const queryClient = useQueryClient();
   const orgId = useBoundStore((state) => state.ui.activeOrgId);
 
+  /** Null takes the lead off the list. */
+  function settleAll(pipelines: Map<string, LeadPipeline | null>) {
+    void updateCachedLeads(queryClient, orgId, (leads) =>
+      leads.flatMap((lead) => {
+        const pipeline = pipelines.get(lead.leadgen_id);
+        if (pipeline === undefined) return lead;
+        return pipeline ? { ...lead, pipeline } : [];
+      }),
+    );
+    void queryClient.invalidateQueries({
+      predicate: ({ queryKey }) =>
+        queryKey[0] === orgId &&
+        queryKey[1] === "contacts" &&
+        queryKey[3] === "lead",
+    });
+  }
+
   return {
     orgId,
     queryClient,
-    settle: (leadId: string, pipeline: LeadPipeline) => {
-      void setPipeline(queryClient, orgId, leadId, pipeline);
-      void queryClient.invalidateQueries({
-        predicate: ({ queryKey }) =>
-          queryKey[0] === orgId &&
-          queryKey[1] === "contacts" &&
-          queryKey[3] === "lead",
-      });
-    },
+    settleAll,
+    settle: (leadId: string, pipeline: LeadPipeline) =>
+      settleAll(new Map([[leadId, pipeline]])),
   };
 }
 
@@ -261,30 +279,54 @@ export function useUpdateLeadFields() {
   });
 }
 
+/** Removes the leads a change opened and puts back the others. */
+const restoreLeads = async (orgId: string, changes: BulkLeadChange[]) =>
+  void (await supabase
+    .rpc("restore_leads", {
+      p_organization_id: orgId,
+      p_changes: changes as unknown as Json,
+    })
+    .throwOnError());
+
 /** Undo: puts back `previous`, unless someone changed the lead since. */
 export function useRestoreLead() {
-  const { orgId, queryClient, settle } = useLeadMutationHelpers();
+  const { orgId, queryClient, settleAll } = useLeadMutationHelpers();
 
   return useMutation({
     mutationFn: async ({
       leadId,
+      contactId,
       change,
       noteId,
+      isOpened,
     }: {
       leadId: string;
       contactId: string | null;
       change: LeadChange;
       noteId?: string | null;
+      /** The change opened the lead, so undoing it removes the lead. */
+      isOpened?: boolean;
     }) => {
-      await supabase
-        .rpc("restore_lead", {
-          p_organization_id: orgId!,
-          p_leadgen_id: leadId,
-          p_pipeline: change.previous as Json,
-          p_expected: change.pipeline as Json,
-          p_event_id: change.event_id ?? undefined,
-        })
-        .throwOnError();
+      if (isOpened) {
+        await restoreLeads(orgId!, [
+          {
+            ...change,
+            leadgen_id: leadId,
+            contact_id: contactId!,
+            opened: true,
+          },
+        ]);
+      } else {
+        await supabase
+          .rpc("restore_lead", {
+            p_organization_id: orgId!,
+            p_leadgen_id: leadId,
+            p_pipeline: change.previous as Json,
+            p_expected: change.pipeline as Json,
+            p_event_id: change.event_id ?? undefined,
+          })
+          .throwOnError();
+      }
       if (noteId) {
         await supabase
           .from("contact_notes")
@@ -292,16 +334,107 @@ export function useRestoreLead() {
           .eq("id", noteId)
           .throwOnError();
       }
-      return change.previous;
     },
-    onSuccess: (pipeline, { leadId, contactId }) => {
-      settle(leadId, pipeline);
+    onSuccess: (_data, { leadId, contactId, change, isOpened }) => {
+      settleAll(new Map([[leadId, isOpened ? null : change.previous]]));
       if (contactId) {
         void queryClient.invalidateQueries({
           queryKey: queryKeys.contacts.notes(orgId, contactId),
         });
       }
     },
+  });
+}
+
+export type BulkUpdateInput = {
+  contactIds: string[];
+  toStage?: string;
+  fields?: Record<string, string>;
+  next?: LeadNext | null;
+};
+
+/** Moves many people at once. When it stops part way, what was saved is still
+ *  returned, with `failed` counting the rest. */
+export function useBulkUpdateLeads() {
+  const { orgId, queryClient, settleAll } = useLeadMutationHelpers();
+
+  return useMutation({
+    mutationFn: async (input: BulkUpdateInput) => {
+      const result = {
+        changes: [],
+        skipped: [],
+        failed: 0,
+      } as BulkLeadResult & {
+        failed: number;
+      };
+      let done = 0;
+      for (const ids of inChunks(input.contactIds, BULK_SIZE)) {
+        try {
+          const { data } = await supabase
+            .rpc("bulk_update_leads", {
+              p_organization_id: orgId!,
+              p_contact_ids: ids,
+              p_to_stage: input.toStage,
+              p_fields: input.fields as Json,
+              p_next: (input.next ?? undefined) as Json,
+            })
+            .throwOnError();
+          const { changes, skipped } = data as unknown as BulkLeadResult;
+          result.changes.push(...changes);
+          result.skipped.push(...skipped);
+        } catch (e) {
+          if (!done) throw e;
+          result.failed = input.contactIds.length - done;
+          break;
+        }
+        done += ids.length;
+      }
+
+      const opened = result.changes.flatMap((c) =>
+        c.opened ? c.leadgen_id : [],
+      );
+      if (opened.length) {
+        const leads = await fetchLeadsById(orgId!, opened).catch(() => null);
+        const isNew = new Set(opened);
+        if (leads) {
+          await updateCachedLeads(queryClient, orgId, (cached) => [
+            ...leads,
+            ...cached.filter((l) => !isNew.has(l.leadgen_id)),
+          ]);
+        } else {
+          void queryClient.invalidateQueries({
+            queryKey: queryKeys.leads.pipeline(orgId),
+          });
+        }
+      }
+      return result;
+    },
+    onSuccess: ({ changes }) =>
+      settleAll(new Map(changes.map((c) => [c.leadgen_id, c.pipeline]))),
+  });
+}
+
+/** Undo for many people. A lead that the change opened is removed, so the
+ *  person is again in no stage. */
+export function useRestoreLeads() {
+  const { orgId, queryClient, settleAll } = useLeadMutationHelpers();
+
+  return useMutation({
+    mutationFn: async (changes: BulkLeadChange[]) => {
+      for (const part of inChunks(changes, BULK_SIZE)) {
+        await restoreLeads(orgId!, part);
+      }
+    },
+    onSuccess: (_data, changes) =>
+      settleAll(
+        new Map(
+          changes.map((c) => [c.leadgen_id, c.opened ? null : c.previous]),
+        ),
+      ),
+    onError: () =>
+      queryClient.invalidateQueries({
+        queryKey: queryKeys.leads.pipeline(orgId),
+      }),
   });
 }
 

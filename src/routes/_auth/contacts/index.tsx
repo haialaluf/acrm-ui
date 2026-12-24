@@ -280,11 +280,14 @@ function ListContacts() {
         scrollResetKey={filter}
         selectedKeys={selectionMode ? selected : undefined}
         onToggle={toggleContact}
-        onOpen={(id) =>
-          navigate({
-            to: `/contacts/${id}`,
-            hash: (prevHash: string | undefined) => prevHash!,
-          })
+        onOpen={
+          selectionMode
+            ? undefined
+            : (id) =>
+                navigate({
+                  to: `/contacts/${id}`,
+                  hash: (prevHash: string | undefined) => prevHash!,
+                })
         }
         empty={
           hasAnyFilter ? (

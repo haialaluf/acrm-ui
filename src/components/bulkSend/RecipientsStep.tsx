@@ -51,6 +51,7 @@ export default function RecipientsStep({
   channel,
   selectedIds,
   setSelectedIds,
+  firstIds,
   onNext,
   dailyLimit,
   tier,
@@ -62,6 +63,8 @@ export default function RecipientsStep({
   /** Selected ADDRESSES, not contact ids. */
   selectedIds: Set<string>;
   setSelectedIds: (s: Set<string>) => void;
+  /** Contacts to list before the rest: the ones the wizard was opened with. */
+  firstIds?: string[] | null;
   onNext: () => void;
   dailyLimit: number | null;
   tier?: string | null;
@@ -98,12 +101,21 @@ export default function RecipientsStep({
     [withAddress, filter, activityMatch],
   );
 
+  const ordered = useMemo(() => {
+    if (!firstIds?.length) return filtered;
+    const first = new Set(firstIds);
+    return [
+      ...filtered.filter((c) => first.has(c.id)),
+      ...filtered.filter((c) => !first.has(c.id)),
+    ];
+  }, [filtered, firstIds]);
+
   // The filter runs on contacts (a search hit on one of a contact's numbers is
   // a hit on the contact), then every surviving contact is expanded into its
   // addresses - so both of someone's numbers stay listed together.
   const rows = useMemo<ContactRow[]>(
     () =>
-      filtered.flatMap((c) =>
+      ordered.flatMap((c) =>
         contactRecipients(c, channel).map((r) => ({
           kind: "contact" as const,
           key: r.address,
@@ -112,7 +124,7 @@ export default function RecipientsStep({
           disabledReason: disabledReason(r),
         })),
       ),
-    [filtered, channel, disabledReason],
+    [ordered, channel, disabledReason],
   );
 
   const selectable = useMemo(

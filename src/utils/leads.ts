@@ -196,6 +196,18 @@ export function addFromNow(
     .toISOString();
 }
 
+/** What a lead starts from, for someone who has none yet. */
+export const newPipeline = (now: Dayjs): LeadPipeline => ({
+  stage: null,
+  phase: "new",
+  stage_since: now.toISOString(),
+  closed_at: null,
+  attempts: 0,
+  next: null,
+  fields: {},
+  answers: {},
+});
+
 /** The outcome a lead lands in, and what saving it will ask for. */
 export function outcomePlan(
   flow: LeadFlow,

@@ -8,22 +8,17 @@ import {
   type ApplyOutcomeResult,
   type PipelineLead,
 } from "@/queries/useLeads";
-import type { LeadChange, LeadFlow, LeadNext } from "@/supabase/client";
+import type { LeadFlow, LeadNext } from "@/supabase/client";
 import { NEXT_TYPE_LABELS, stageOf } from "@/utils/leads";
 import { useFormatWhen } from "./LeadBits";
 import type { OutcomeSubmit } from "./OutcomeForm";
 
-type Undo = {
-  leadId: string;
-  contactId: string | null;
-  change: LeadChange;
-  noteId?: string | null;
-};
+type Undo = () => Promise<unknown>;
 
 const TOAST_MS = 5000;
 
 /** Saving a change to a lead, and the message that says what was saved and
- *  offers to undo it. Render `toast` inside a `relative` container. */
+ *  offers to undo it. `notify` shows the same message for any other change. Render `toast` inside a `relative` container. */
 export function useLeadActions(
   flow: LeadFlow | null | undefined,
   onUndone?: (leadId: string) => void,
@@ -32,7 +27,7 @@ export function useLeadActions(
   const formatWhen = useFormatWhen();
   const applyOutcome = useApplyLeadOutcome();
   const snoozeLead = useSnoozeLead();
-  const restore = useRestoreLead();
+  const restoreLead = useRestoreLead();
   const [toast, setToast] = useState<{ message: string; undo?: Undo } | null>(
     null,
   );
@@ -44,8 +39,13 @@ export function useLeadActions(
     return () => clearTimeout(timer);
   }, [toast]);
 
+  const notify = (message: string, undo?: Undo) => setToast({ message, undo });
+
   async function submit(
-    lead: Pick<PipelineLead, "leadgen_id" | "contact_id">,
+    lead: Pick<PipelineLead, "leadgen_id" | "contact_id"> & {
+      /** Opened by this very change, so undoing it removes the lead. */
+      isOpened?: boolean;
+    },
     s: OutcomeSubmit,
     suffix?: string,
   ) {
@@ -83,14 +83,15 @@ export function useLeadActions(
     }
     if (suffix) parts.push(suffix);
 
-    setToast({
-      message: parts.join(" · "),
-      undo: {
+    notify(parts.join(" · "), async () => {
+      await restoreLead.mutateAsync({
         leadId: lead.leadgen_id,
         contactId: lead.contact_id,
         change: result,
         noteId: result.note_id,
-      },
+        isOpened: lead.isOpened,
+      });
+      onUndone?.(lead.leadgen_id);
     });
     return true;
   }
@@ -100,35 +101,40 @@ export function useLeadActions(
       { leadId: lead.leadgen_id, next },
       {
         onSuccess: (change) =>
-          setToast({
-            message: `${t("Next step moved to")} ${formatWhen(next.at)}`,
-            undo: {
-              leadId: lead.leadgen_id,
-              contactId: lead.contact_id,
-              change,
+          notify(
+            `${t("Next step moved to")} ${formatWhen(next.at)}`,
+            async () => {
+              await restoreLead.mutateAsync({
+                leadId: lead.leadgen_id,
+                contactId: lead.contact_id,
+                change,
+              });
+              onUndone?.(lead.leadgen_id);
             },
-          }),
-        onError: (e) => setToast({ message: e.message }),
+          ),
+        onError: (e) => notify(e.message),
       },
     );
   }
 
-  function undo(u: Undo) {
+  async function undo(run: Undo) {
     setToast(null);
-    restore.mutate(u, {
-      onSuccess: () => onUndone?.(u.leadId),
-      onError: (e) =>
-        setToast({
-          message: e.message.includes("lead_changed")
-            ? t("Could not undo - the lead changed since")
-            : e.message,
-        }),
-    });
+    try {
+      await run();
+    } catch (e) {
+      const message = e instanceof Error ? e.message : String(e);
+      notify(
+        message.includes("lead_changed")
+          ? t("Could not undo - the lead changed since")
+          : message,
+      );
+    }
   }
 
   return {
     submit,
     snooze,
+    notify,
     saving: applyOutcome.isPending,
     error,
     clearError: () => setError(null),
@@ -143,7 +149,7 @@ export function useLeadActions(
         {toast.undo && (
           <button
             type="button"
-            onClick={() => undo(toast.undo!)}
+            onClick={() => void undo(toast.undo!)}
             className="rounded-full shrink-0 h-[30px] px-[12px] bg-background/15 hover:bg-background/25"
           >
             {t("Undo")}

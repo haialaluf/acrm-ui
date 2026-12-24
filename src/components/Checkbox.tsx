@@ -4,19 +4,25 @@ import { Check } from "lucide-react";
 export default function Checkbox({
   checked,
   onChange,
+  label,
 }: {
   checked: boolean;
   onChange: () => void;
+  label?: string;
 }) {
   return (
     <button
       type="button"
+      role="checkbox"
+      aria-checked={checked}
+      aria-label={label}
+      title={label}
       onClick={(e) => {
         e.preventDefault();
         e.stopPropagation();
         onChange();
       }}
-      className="inline-flex items-center justify-center rounded-[6px] shrink-0 transition-all"
+      className="relative inline-flex items-center justify-center rounded-[6px] shrink-0 transition-all before:absolute before:-inset-[10px]"
       style={{
         width: 20,
         height: 20,

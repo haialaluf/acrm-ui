@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   createFileRoute,
+  useLocation,
   useNavigate,
+  useRouter,
   useSearch,
 } from "@tanstack/react-router";
 
@@ -32,6 +34,7 @@ import {
   type TemplateData,
 } from "@/supabase/client";
 import { contactPhone } from "@/utils/ContactAddressUtils";
+import { fill } from "@/utils/fill";
 import { formatPhoneNumber } from "@/utils/FormatUtils";
 
 import WizardHeader from "@/components/bulkSend/WizardHeader";
@@ -82,6 +85,8 @@ import {
   expandRecipients,
   immediateCount,
   initVars,
+  isUnreachable,
+  reachableAddresses,
   type Recipient,
   recipientContactIds,
   type ScheduleMode,
@@ -148,6 +153,12 @@ function BulkSendWizard() {
     templateId: prefillTemplateId,
     resendBatch,
   } = useSearch({ from: "/_auth/conversations/bulk-send" });
+  // People ticked on the people page, who start selected.
+  const router = useRouter();
+  const [chosenIds, setChosenIds] = useState(
+    useLocation().state.contactIds ?? null,
+  );
+  const [cameFromPeople] = useState(!!chosenIds);
   const resendKey = useMemo(
     () => (resendBatch ? decodeBatchKey(resendBatch) : null),
     [resendBatch],
@@ -351,6 +362,17 @@ function BulkSendWizard() {
     setStage("variables");
   }, [prefillContactId, prefillTemplateId, contacts, approved]);
 
+  const chosenContacts = useMemo(() => {
+    const ids = new Set(chosenIds);
+    return (contacts ?? []).filter((c) => ids.has(c.id));
+  }, [contacts, chosenIds]);
+  const appliedChosenRef = useRef(false);
+  useEffect(() => {
+    if (appliedChosenRef.current || !chosenContacts.length) return;
+    appliedChosenRef.current = true;
+    setSelectedIds(new Set(reachableAddresses(chosenContacts, channel)));
+  }, [chosenContacts, channel]);
+
   // Opt-outs and unreachable addresses are left out, the same rows
   // RecipientsStep refuses to select. When the original template can no longer
   // be sent, the wizard stays on the template step with the selection made.
@@ -377,12 +399,7 @@ function BulkSendWizard() {
       failedMessages.map((m) => m.contact_address),
     );
     const selectable = expandRecipients(contacts, resendChannel)
-      .filter(
-        (r) =>
-          failedAddresses.has(r.address) &&
-          r.contact.status !== "removed" &&
-          r.status !== "inactive",
-      )
+      .filter((r) => failedAddresses.has(r.address) && !isUnreachable(r))
       .map((r) => r.address);
     setChannel(resendChannel);
     setSelectedIds(new Set(selectable));
@@ -489,6 +506,11 @@ function BulkSendWizard() {
     if (stage === "recipients") setStage("template");
     else if (stage === "variables") setStage("recipients");
     else if (stage === "review") setStage("variables");
+    else leave();
+  }
+
+  function leave() {
+    if (cameFromPeople) router.history.back();
     else navigate({ to: "/conversations", hash: (h) => h! });
   }
 
@@ -715,6 +737,7 @@ function BulkSendWizard() {
   function reset() {
     setStage("template");
     setSelectedIds(new Set());
+    setChosenIds(null);
     setResendCount(0);
     setTemplate(null);
     setVars({});
@@ -736,6 +759,21 @@ function BulkSendWizard() {
   const templateName =
     channel === "email" ? emailTemplate?.name : template?.name;
 
+  const chosenText = (() => {
+    if (!chosenContacts.length) return null;
+    const total = chosenContacts.length;
+    const reached = reachableAddresses(chosenContacts, channel).length;
+    if (reached === total) {
+      return total === 1
+        ? t("To the one person you chose")
+        : fill(t, "To the {n} people you chose", { n: total });
+    }
+    return fill(t, "{n} of the {total} people you chose can get this", {
+      n: reached,
+      total,
+    });
+  })();
+
   // Header content varies by stage.
   const header = (() => {
     const step = STEP_FOR[stage];
@@ -745,14 +783,14 @@ function BulkSendWizard() {
           title: t("Choose a template"),
           subtitle: resendCount
             ? `${t("Resending to")} ${resendCount} ${t("failed recipients")}`
-            : t("This decides who you can send to"),
+            : (chosenText ?? t("This decides who you can send to")),
           step,
           showProgress: true,
         };
       case "recipients":
         return {
           title: t("Choose recipients"),
-          subtitle: templateName,
+          subtitle: chosenText ?? templateName,
           step,
           showProgress: true,
         };
@@ -806,7 +844,7 @@ function BulkSendWizard() {
             // Switching channel invalidates any selection made for the other
             // one: reachability differs, so keeping it would silently drop
             // whoever is unreachable on the new channel at send time.
-            setSelectedIds(new Set());
+            setSelectedIds(new Set(reachableAddresses(chosenContacts, next)));
           }}
           available={available}
           whatsapp={{
@@ -854,6 +892,7 @@ function BulkSendWizard() {
           channel={channel}
           selectedIds={selectedIds}
           setSelectedIds={setSelectedIds}
+          firstIds={chosenIds}
           onNext={() => setStage("variables")}
           dailyLimit={dailyLimit}
           tier={messagingLimit?.tier}
@@ -955,7 +994,7 @@ function BulkSendWizard() {
           error={sendError}
           onReset={reset}
           onRetry={() => setStage("review")}
-          onClose={() => navigate({ to: "/conversations", hash: (h) => h! })}
+          onClose={leave}
         />
       )}
 

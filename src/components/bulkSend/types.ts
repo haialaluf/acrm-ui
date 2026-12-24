@@ -77,6 +77,22 @@ export function expandRecipients(
   return contacts.flatMap((c) => contactRecipients(c, channel));
 }
 
+/** Undeliverable, or its owner asked not to be messaged on any channel. */
+export const isUnreachable = (r: Recipient) =>
+  r.contact.status === "removed" || r.status === "inactive";
+
+/** The address to message each contact on: their first that can be reached, so
+ *  nobody gets the same message twice. */
+export function reachableAddresses(
+  contacts: ContactWithAddressesRow[],
+  channel: Channel,
+): string[] {
+  return contacts.flatMap((c) => {
+    const first = contactRecipients(c, channel).find((r) => !isUnreachable(r));
+    return first ? first.address : [];
+  });
+}
+
 /** An address as it should be read: phone numbers formatted and LTR-isolated
  *  so they survive an RTL line, email verbatim. */
 export function recipientAddressLabel(

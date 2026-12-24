@@ -4,9 +4,12 @@ import {
   type PeopleSort,
 } from "./people";
 
-/** The page's filter and order as kept in the address. Anything at its default
+/** How the page shows the people it found. */
+export type PeopleLook = { sort: PeopleSort; view: "list" | "board" };
+
+/** The page's filter and look as kept in the address. Anything at its default
  *  is left out. */
-export type PeopleSearch = Partial<PeopleFilter> & { sort?: PeopleSort };
+export type PeopleSearch = Partial<PeopleFilter> & Partial<PeopleLook>;
 
 const SORTS: PeopleSort[] = ["attention", "newest", "name"];
 
@@ -26,13 +29,14 @@ const isEmpty = (v: unknown) =>
 /** Drops defaults, so an unfiltered page has a clean address. */
 export function toPeopleSearch(
   filter: PeopleFilter,
-  sort: PeopleSort,
+  { sort, view }: PeopleLook,
 ): PeopleSearch {
   return {
     ...Object.fromEntries(
       Object.entries(filter).filter(([, value]) => !isEmpty(value)),
     ),
     ...(sort === "attention" ? {} : { sort }),
+    ...(view === "list" ? {} : { view }),
   };
 }
 
@@ -66,6 +70,9 @@ export function parsePeopleSearch(raw: Record<string, unknown>): PeopleSearch {
       sentSince: time(raw.sentSince),
       notSentSince: time(raw.notSentSince),
     },
-    SORTS.find((s) => s === raw.sort) ?? "attention",
+    {
+      sort: SORTS.find((s) => s === raw.sort) ?? "attention",
+      view: raw.view === "board" ? "board" : "list",
+    },
   );
 }

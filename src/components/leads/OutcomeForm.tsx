@@ -188,20 +188,25 @@ export default function OutcomeForm({
   error,
   canFollow,
   canMessage = true,
+  canNote = true,
+  hint,
   onCancel,
   onSwitch,
   onSave,
 }: {
   flow: LeadFlow;
-  lead: PipelineLead;
+  lead: Pick<PipelineLead, "pipeline">;
   intent: OutcomeIntent;
-  queueMode: boolean;
+  queueMode?: boolean;
   saving: boolean;
   error: string | null;
   /** Offers to move on to the next person once saved. */
   canFollow?: boolean;
   /** Off for someone who asked not to be messaged. */
   canMessage?: boolean;
+  /** Off when the change is about many people. */
+  canNote?: boolean;
+  hint?: string;
   onCancel: () => void;
   onSwitch: (intent: OutcomeIntent) => void;
   onSave: (submit: OutcomeSubmit, follow: boolean) => void;
@@ -277,7 +282,7 @@ export default function OutcomeForm({
         <span className="text-[15px] font-semibold">
           {outcome ? outcome.label : `${t("Move to")} ${plan.to?.name ?? ""}`}
         </span>
-        {plan.moving && (
+        {plan.moving && outcome && (
           <span className="inline-flex items-center gap-[6px] text-[13px] text-muted-foreground">
             <ArrowRight className="w-[14px] h-[14px]" />
             <StagePill stage={plan.to} />
@@ -363,16 +368,22 @@ export default function OutcomeForm({
           </div>
         )}
 
-        <div>
-          <Label>{t("Note (optional)")}</Label>
-          <textarea
-            value={note}
-            onChange={(e) => setNote(e.target.value)}
-            rows={2}
-            placeholder={t("What is worth remembering?")}
-            className="w-full rounded-[10px] px-[12px] py-[8px] text-[15px] outline-none resize-none border border-border bg-background"
-          />
-        </div>
+        {canNote && (
+          <div>
+            <Label>{t("Note (optional)")}</Label>
+            <textarea
+              value={note}
+              onChange={(e) => setNote(e.target.value)}
+              rows={2}
+              placeholder={t("What is worth remembering?")}
+              className="w-full rounded-[10px] px-[12px] py-[8px] text-[15px] outline-none resize-none border border-border bg-background"
+            />
+          </div>
+        )}
+
+        {hint && (
+          <div className="text-[13px] text-muted-foreground">{hint}</div>
+        )}
 
         {error && <div className="text-[13px] text-destructive">{error}</div>}
 

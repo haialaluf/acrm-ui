@@ -8,7 +8,7 @@ import { downloadPatientExport } from "@/utils/patientExport";
 import {
   useArchiveContacts,
   usePermanentlyDeleteContact,
-  useRestoreContact,
+  useRestoreContacts,
 } from "@/queries/useContacts";
 
 export function ExportPatientButton({ contactId }: { contactId: string }) {
@@ -76,7 +76,7 @@ export function ArchivedPatientBanner({
   const { translate: t } = useTranslation();
   const { data: agent } = useCurrentAgent();
   const canErase = ["admin", "owner"].includes(agent?.extra?.role || "");
-  const restore = useRestoreContact();
+  const restore = useRestoreContacts();
   const erase = usePermanentlyDeleteContact();
   const [confirming, setConfirming] = useState(false);
 
@@ -89,7 +89,7 @@ export function ArchivedPatientBanner({
         <button
           className="flex items-center gap-[6px] rounded-full border border-border px-[14px] py-[7px] text-[14px] hover:bg-accent"
           disabled={restore.isPending}
-          onClick={() => restore.mutate(contactId)}
+          onClick={() => restore.mutate([contactId])}
         >
           <ArchiveRestore className="w-[16px] h-[16px]" />
           {t("Restore")}

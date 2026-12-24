@@ -1,13 +1,17 @@
 import { useCallback, useContext, useState, type ReactNode } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { Dropdown } from "antd";
+import dayjs from "dayjs";
 import {
   Check,
   ChevronDown,
+  List,
+  ListChecks,
   LoaderCircle,
   MoreVertical,
   Plus,
   Settings,
+  SquareKanban,
   Upload,
   Users,
 } from "lucide-react";
@@ -21,6 +25,7 @@ import type {
   OutcomeSubmit,
 } from "@/components/leads/OutcomeForm";
 import { useLeadActions } from "@/components/leads/useLeadActions";
+import ViewSwitch from "@/components/leads/ViewSwitch";
 import SearchBar from "@/components/SearchBar";
 import SectionHeader from "@/components/SectionHeader";
 import { TickContext } from "@/contexts/useTick";
@@ -35,20 +40,28 @@ import { useCreateLead, type PipelineLead } from "@/queries/useLeads";
 import { usePeople } from "@/queries/usePeople";
 import { contactDisplayAddress } from "@/utils/ContactAddressUtils";
 import { fill } from "@/utils/fill";
-import { dueState, outcomePlan } from "@/utils/leads";
+import { dueState, newPipeline, outcomePlan } from "@/utils/leads";
 import {
   ARCHIVED_TAB,
+  boardColumns,
   emptyPeopleFilter,
   peopleMatcher,
   peopleTabs,
   sectionLetter,
   sortPeople,
+  type PeopleColumn,
   type PeopleFilter,
   type Person,
   type PersonSection,
 } from "@/utils/people";
-import { toPeopleSearch, type PeopleSearch } from "@/utils/peopleSearch";
+import {
+  toPeopleSearch,
+  type PeopleLook,
+  type PeopleSearch,
+} from "@/utils/peopleSearch";
 import { isAdminRole } from "@/utils/roles";
+import BulkBar from "./BulkBar";
+import PeopleBoard from "./PeopleBoard";
 import PeopleFilters from "./PeopleFilters";
 import PersonCard, {
   CardFrame,
@@ -126,6 +139,7 @@ function SectionTitle({
   isLate,
   isOpen,
   onToggle,
+  onSelect,
 }: {
   title: string;
   count: number;
@@ -134,7 +148,10 @@ function SectionTitle({
   /** Set for a section that folds. */
   isOpen?: boolean;
   onToggle: () => void;
+  /** Offered while the section is folded and nobody in it can be ticked. */
+  onSelect?: () => void;
 }) {
+  const { translate: t } = useTranslation();
   const text = (
     <span
       className={`text-[14px] font-semibold ${isLate ? "text-destructive" : "text-foreground"}`}
@@ -167,6 +184,15 @@ function SectionTitle({
           {size}
         </button>
       )}
+      {onSelect && (
+        <button
+          type="button"
+          className="text-[13px] text-primary hover:underline"
+          onClick={onSelect}
+        >
+          {t("Select them")}
+        </button>
+      )}
       {hint && (
         <span className="hidden md:inline truncate text-[13px] text-muted-foreground">
           {hint}
@@ -179,11 +205,11 @@ function SectionTitle({
 /** A lead to show in the form before it exists. Saving opens the real one, so
  *  closing the form leaves the person as they were. */
 const draftLead = ({ contact }: Person): PipelineLead => {
-  const now = new Date().toISOString();
+  const now = dayjs();
   return {
     leadgen_id: "",
     contact_id: contact.id,
-    created_time: now,
+    created_time: now.toISOString(),
     platform: null,
     form_id: null,
     form_name: null,
@@ -191,16 +217,7 @@ const draftLead = ({ contact }: Person): PipelineLead => {
     adset_id: null,
     ad_id: null,
     contact,
-    pipeline: {
-      stage: null,
-      phase: "new",
-      stage_since: now,
-      closed_at: null,
-      attempts: 0,
-      next: null,
-      fields: {},
-      answers: {},
-    },
+    pipeline: newPipeline(now),
   } as PipelineLead;
 };
 
@@ -235,6 +252,11 @@ export default function PeoplePage({
     setSavedFrom(null);
   });
   const [showWaiting, setShowWaiting] = useState(false);
+  const [selected, setSelected] = useState<Set<string>>(new Set());
+  /** A phone has no room for checkboxes until someone asks to select. */
+  const [isSelecting, setIsSelecting] = useState(false);
+  /** Board columns opened or closed by hand, by column. */
+  const [columnsOpen, setColumnsOpen] = useState<Record<string, boolean>>({});
   /** What is being reported, by person: the card asked to open can have one
    *  while the one open now still waits to be saved or left. */
   const [reports, setReports] = useState<Record<string, OutcomeIntent>>({});
@@ -261,15 +283,23 @@ export default function PeoplePage({
 
   const kind = { flow, isTherapy };
   const hasGroups = !!flow || isTherapy;
-  const { sort: chosenSort = "attention", ...chosen } = search;
+  const {
+    sort: chosenSort = "attention",
+    view: chosenView = "list",
+    ...chosen
+  } = search;
   const sort = hasGroups ? chosenSort : "name";
+  const view = flow ? chosenView : "list";
+  const isBoard = view === "board";
   const filter: PeopleFilter = {
     ...emptyPeopleFilter(),
     ...chosen,
     search: query,
     // A link to a stage that was since removed shows everyone.
     stage:
-      peopleTabs([], kind).find((tab) => tab.id === search.stage)?.id ?? null,
+      (!isBoard &&
+        peopleTabs([], kind).find((tab) => tab.id === search.stage)?.id) ||
+      null,
     today: hasGroups && !!search.today,
   };
   const { match: activityMatch } = useContactActivityMatch(filter);
@@ -277,24 +307,48 @@ export default function PeoplePage({
 
   const isNarrowed =
     Object.keys(
-      toPeopleSearch({ ...filter, stage: null, today: false }, "attention"),
+      toPeopleSearch(
+        { ...filter, stage: null, today: false },
+        { sort: "attention", view: "list" },
+      ),
     ).length > 0;
   const isFiltered = isNarrowed || !!filter.stage || filter.today;
 
+  const look: PeopleLook = { sort: chosenSort, view };
+
   function setFilter(next: PeopleFilter) {
     setQuery(next.search);
-    onSearch(toPeopleSearch(next, sort));
+    onSearch(toPeopleSearch(next, look));
+  }
+
+  function clearSelection() {
+    setSelected(new Set());
+    setIsSelecting(false);
+  }
+
+  function setView(next: PeopleLook["view"]) {
+    clearSelection();
+    if (next === "board") {
+      // The tab being looked at stays open as a column.
+      setColumnsOpen(filter.stage ? { [filter.stage]: true } : {});
+    }
+    onSearch(
+      toPeopleSearch({ ...filter, stage: null }, { ...look, view: next }),
+    );
   }
 
   // The backlog stays in reach while working on today, as one folded line.
-  const byAttention = sort === "attention" && hasGroups;
+  const byAttention = sort === "attention" && hasGroups && !isBoard;
   const shown = sortPeople(
     filter.today && byAttention
       ? matching("today").filter((p) => p.needsToday || p.group === "waiting")
       : matching(),
-    sort,
+    isBoard ? "attention" : sort,
     kind,
   );
+  const board = isBoard ? boardColumns(shown, flow!) : [];
+  const isColumnOpen = ({ id, isActive, people: found }: PeopleColumn) =>
+    columnsOpen[id] ?? (isActive || (!!query.trim() && found.length > 0));
   const canFold =
     byAttention && !query && (filter.today || (!isNarrowed && !filter.stage));
   const foldWaiting = canFold && !showWaiting;
@@ -308,20 +362,39 @@ export default function PeoplePage({
         flow,
       )("stage").filter((p) => !shownIds.has(p.id))
     : [];
-  const showElsewhere = () =>
-    setFilter({
-      ...emptyPeopleFilter(),
-      search: query,
-      stage: elsewhere.every((p) => p.tab === ARCHIVED_TAB)
-        ? ARCHIVED_TAB
-        : null,
-    });
+  function showElsewhere() {
+    const areArchived = elsewhere.every((p) => p.tab === ARCHIVED_TAB);
+    onSearch(
+      toPeopleSearch(
+        {
+          ...emptyPeopleFilter(),
+          search: query,
+          stage: areArchived ? ARCHIVED_TAB : null,
+        },
+        // The board has no column for archived patients.
+        areArchived ? { ...look, view: "list" } : look,
+      ),
+    );
+  }
   const elsewhereText =
     elsewhere.length === 1
       ? t("The search found one more person elsewhere")
       : fill(t, "The search found {n} more people elsewhere", {
           n: elsewhere.length,
         });
+
+  const elsewhereLine = (
+    <div className="h-full flex items-center justify-center gap-[8px] text-[14px] text-muted-foreground">
+      {elsewhereText}
+      <button
+        type="button"
+        className="text-primary hover:underline"
+        onClick={showElsewhere}
+      >
+        {t("Show")}
+      </button>
+    </div>
+  );
 
   function setReport(id: string, intent: OutcomeIntent | null) {
     setReports(({ [id]: _, ...others }) =>
@@ -341,6 +414,7 @@ export default function PeoplePage({
     suffix?: string,
   ) {
     if (id === personId) setIsWorkedOn(true);
+    const isOpened = !lead;
     let leadId = lead?.leadgen_id;
     if (!leadId) {
       try {
@@ -352,7 +426,7 @@ export default function PeoplePage({
     }
     setSavedFrom(null);
     const isSaved = await actions.submit(
-      { leadgen_id: leadId, contact_id: id },
+      { leadgen_id: leadId, contact_id: id, isOpened },
       submit,
       suffix,
     );
@@ -414,6 +488,7 @@ export default function PeoplePage({
     });
   }
   const titles = isTherapy ? CLINIC_TITLES : COMPANY_TITLES;
+  const waiting = shown.flatMap((p) => (p.section === "waiting" ? p.id : []));
   const sizes = new Map<PersonSection, number>();
   for (const p of shown) sizes.set(p.section, (sizes.get(p.section) ?? 0) + 1);
   let heading = "";
@@ -447,6 +522,11 @@ export default function PeoplePage({
                   isLate={section === "overdue"}
                   isOpen={isWaiting && canFold ? showWaiting : undefined}
                   onToggle={() => setShowWaiting(!showWaiting)}
+                  onSelect={
+                    isWaiting && foldWaiting && !isMobile
+                      ? () => select(waiting)
+                      : undefined
+                  }
                 />
               ),
             },
@@ -470,24 +550,16 @@ export default function PeoplePage({
       kind: "heading",
       key: "elsewhere",
       height: HEADING_HEIGHT + 12,
-      content: (
-        <div className="h-full flex items-center justify-center gap-[8px] text-[14px] text-muted-foreground">
-          {elsewhereText}
-          <button
-            type="button"
-            className="text-primary hover:underline"
-            onClick={showElsewhere}
-          >
-            {t("Show")}
-          </button>
-        </div>
-      ),
+      content: elsewhereLine,
     });
   }
 
-  const order = rows.flatMap((row) => (row.kind === "contact" ? row.key : []));
+  const rowIds = rows.flatMap((row) => (row.kind === "contact" ? row.key : []));
+  const order = isBoard
+    ? board.filter(isColumnOpen).flatMap((c) => c.people.map((p) => p.id))
+    : rowIds;
   const index = personId ? order.indexOf(personId) : -1;
-  const scope = JSON.stringify([filter, sort]);
+  const scope = JSON.stringify([filter, look]);
   const around = { prev: order[index - 1], next: order[index + 1] };
   // Working on someone can move them down the list or off it. The arrows then
   // go on from where they were, not from where they landed.
@@ -518,6 +590,34 @@ export default function PeoplePage({
           next: others[hasMoved ? spot.index : index + 1] ?? null,
         };
   const person = people.find((p) => p.id === personId);
+
+  // Archived patients are only restored, one at a time from their card.
+  const canSelect = !isBoard && filter.stage !== ARCHIVED_TAB;
+  const ticked = canSelect
+    ? people.filter((p) => selected.has(p.id) && p.tab !== ARCHIVED_TAB)
+    : [];
+  const isTicking =
+    canSelect && (ticked.length > 0 || (isMobile && isSelecting));
+  const areAllTicked =
+    rowIds.length > 0 && rowIds.every((id) => selected.has(id));
+
+  function toggle(id: string) {
+    setSelected((ids) => {
+      const next = new Set(ids);
+      if (!next.delete(id)) next.add(id);
+      return next;
+    });
+  }
+
+  function select(ids: string[]) {
+    setSelected(new Set([...selected, ...ids]));
+  }
+
+  function toggleAll() {
+    if (!areAllTicked) return select(rowIds);
+    const shownRows = new Set(rowIds);
+    setSelected(new Set([...selected].filter((id) => !shownRows.has(id))));
+  }
 
   /** Whom "save and next" goes to. Today's work ends with today's people
    *  instead of running on into the ones planned for later. */
@@ -570,10 +670,49 @@ export default function PeoplePage({
       placeholder={t("Search by name, phone, email...")}
       className={
         isMobile
-          ? "px-[20px] pb-[8px] flex shrink-0"
-          : "w-[180px] @min-[720px]:w-[340px]"
+          ? "grow min-w-0 flex"
+          : "w-[120px] @min-[620px]:w-[180px] @min-[900px]:w-[300px]"
       }
     />
+  );
+
+  const viewSwitch = flow && (
+    <ViewSwitch
+      views={[
+        { id: "list", Icon: List, label: t("List") },
+        { id: "board", Icon: SquareKanban, label: t("Board") },
+      ]}
+      view={view}
+      onView={setView}
+      labelClassName="hidden @min-[620px]:inline"
+    />
+  );
+
+  const empty = elsewhere.length ? (
+    <Empty title={t("No results here")} body={elsewhereText}>
+      <Btn onClick={showElsewhere}>{t("Show results")}</Btn>
+    </Empty>
+  ) : isDone && !isNarrowed ? (
+    <Empty
+      icon={<Check className="w-[24px] h-[24px]" />}
+      title={t("You are done for today")}
+      body={t("Nobody is waiting for you right now.")}
+    >
+      <Btn onClick={() => setFilter({ ...filter, today: false })}>
+        {t("Show everyone")}
+      </Btn>
+    </Empty>
+  ) : (
+    <Empty
+      title={t("No results")}
+      body={isNarrowed ? t("Try removing some of the filters.") : undefined}
+    >
+      {isFiltered && (
+        <Btn onClick={() => setFilter(emptyPeopleFilter())}>
+          {t("Show everyone")}
+        </Btn>
+      )}
+    </Empty>
   );
 
   return (
@@ -585,6 +724,7 @@ export default function PeoplePage({
           action={
             <div className="flex items-center gap-[8px]">
               {!isMobile && searchBar}
+              {!isMobile && viewSwitch}
               {hasKeypad && <KeypadButton />}
               <Dropdown
                 trigger={["click"]}
@@ -596,6 +736,16 @@ export default function PeoplePage({
                       icon: <Upload className="w-[15px] h-[15px]" />,
                       onClick: openImport,
                     },
+                    ...(isMobile && canSelect && rowIds.length > 0
+                      ? [
+                          {
+                            key: "select",
+                            label: t("Select people"),
+                            icon: <ListChecks className="w-[15px] h-[15px]" />,
+                            onClick: () => setIsSelecting(true),
+                          },
+                        ]
+                      : []),
                     ...(canSetup
                       ? [
                           {
@@ -658,8 +808,13 @@ export default function PeoplePage({
           </Empty>
         ) : (
           <>
-            {isMobile && searchBar}
-            {hasGroups && (
+            {isMobile && (
+              <div className="shrink-0 flex items-center gap-[8px] px-[20px] pb-[8px]">
+                {searchBar}
+                {viewSwitch}
+              </div>
+            )}
+            {hasGroups && !isBoard && (
               <StageTabs
                 tabs={peopleTabs(matching("stage"), kind)}
                 active={filter.stage}
@@ -667,67 +822,90 @@ export default function PeoplePage({
                 onChange={(stage) => setFilter({ ...filter, stage })}
               />
             )}
-            <PeopleFilters
-              filter={filter}
-              onChange={(patch) => setFilter({ ...filter, ...patch })}
-              onClear={() => setFilter(emptyPeopleFilter())}
-              isFiltered={isFiltered}
-              people={people}
-              matching={matching}
-              flow={flow}
-              todayCount={
-                hasGroups
-                  ? matching("today").filter((p) => p.needsToday).length
-                  : null
-              }
-              sort={sort}
-              onSort={
-                hasGroups
-                  ? (next) => onSearch(toPeopleSearch(filter, next))
-                  : undefined
-              }
-            />
-            <ContactList
-              rows={rows}
-              columns={columns}
-              dense={!isMobile}
-              nameLabel={isMobile ? undefined : t("Name")}
-              scrollResetKey={scope}
-              activeKey={personId}
-              onOpen={openPerson}
-              empty={
-                elsewhere.length ? (
-                  <Empty title={t("No results here")} body={elsewhereText}>
-                    <Btn onClick={showElsewhere}>{t("Show results")}</Btn>
-                  </Empty>
-                ) : isDone && !isNarrowed ? (
-                  <Empty
-                    icon={<Check className="w-[24px] h-[24px]" />}
-                    title={t("You are done for today")}
-                    body={t("Nobody is waiting for you right now.")}
-                  >
-                    <Btn onClick={() => setFilter({ ...filter, today: false })}>
-                      {t("Show everyone")}
-                    </Btn>
-                  </Empty>
-                ) : (
-                  <Empty
-                    title={t("No results")}
-                    body={
-                      isNarrowed
-                        ? t("Try removing some of the filters.")
-                        : undefined
-                    }
-                  >
-                    {isFiltered && (
-                      <Btn onClick={() => setFilter(emptyPeopleFilter())}>
-                        {t("Show everyone")}
-                      </Btn>
-                    )}
-                  </Empty>
-                )
-              }
-            />
+            {isTicking ? (
+              <BulkBar
+                chosen={ticked}
+                hiddenCount={
+                  ticked.filter((p) => !rowIds.includes(p.id)).length
+                }
+                flow={flow}
+                isTherapy={isTherapy}
+                onSelectAll={
+                  isMobile && !areAllTicked ? () => select(rowIds) : undefined
+                }
+                onClear={clearSelection}
+                onRemoved={(ids) => {
+                  if (personId && ids.includes(personId)) {
+                    openPerson(null, { force: true });
+                  }
+                }}
+                notify={actions.notify}
+              />
+            ) : (
+              <PeopleFilters
+                filter={filter}
+                onChange={(patch) => setFilter({ ...filter, ...patch })}
+                onClear={() => setFilter(emptyPeopleFilter())}
+                isFiltered={isFiltered}
+                people={people}
+                matching={matching}
+                flow={flow}
+                todayCount={
+                  hasGroups
+                    ? matching("today").filter((p) => p.needsToday).length
+                    : null
+                }
+                sort={sort}
+                onSort={
+                  hasGroups && !isBoard
+                    ? (next) =>
+                        onSearch(
+                          toPeopleSearch(filter, { ...look, sort: next }),
+                        )
+                    : undefined
+                }
+              />
+            )}
+            {isBoard && shown.length > 0 && elsewhere.length > 0 && (
+              <div className="shrink-0 pb-[10px]">{elsewhereLine}</div>
+            )}
+            {isBoard && shown.length > 0 ? (
+              <PeopleBoard
+                columns={board}
+                isOpen={isColumnOpen}
+                onToggle={(column) =>
+                  setColumnsOpen({
+                    ...columnsOpen,
+                    [column.id]: !isColumnOpen(column),
+                  })
+                }
+                flow={flow!}
+                activeId={personId}
+                onOpen={openPerson}
+                onMove={(id, stageId) => {
+                  const moved = people.find((p) => p.id === id);
+                  if (moved && moved.tab !== stageId) {
+                    void pickStage(moved, stageId);
+                  }
+                }}
+              />
+            ) : (
+              <ContactList
+                rows={rows}
+                columns={columns}
+                dense={!isMobile}
+                nameLabel={isMobile ? undefined : t("Name")}
+                scrollResetKey={scope}
+                activeKey={personId}
+                selectedKeys={
+                  canSelect && (!isMobile || isTicking) ? selected : undefined
+                }
+                onToggle={toggle}
+                onToggleAll={canSelect ? toggleAll : undefined}
+                onOpen={isMobile && isTicking ? undefined : openPerson}
+                empty={empty}
+              />
+            )}
           </>
         )}
       </div>

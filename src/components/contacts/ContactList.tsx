@@ -1,6 +1,8 @@
 import { useEffect, useEffectEvent, useRef, type ReactNode } from "react";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import type { ContactWithAddressesRow } from "@/supabase/client";
+import Checkbox from "@/components/Checkbox";
+import { useTranslation } from "@/hooks/useTranslation";
 import ContactListItem from "./ContactListItem";
 
 /**
@@ -48,6 +50,7 @@ export default function ContactList({
   selectedKeys,
   activeKey,
   onToggle,
+  onToggleAll,
   onOpen,
   empty,
   className,
@@ -57,11 +60,13 @@ export default function ContactList({
 }: {
   rows: ContactListRow[];
   dense?: boolean;
-  /** Present to draw checkboxes; absent means the rows just navigate. */
+  /** Present to draw checkboxes. Without `onOpen` the whole row ticks them. */
   selectedKeys?: Set<string>;
   /** The row that is open beside the list, marked and kept in view. */
   activeKey?: string | null;
   onToggle?: (key: string) => void;
+  /** Present to draw the checkbox that ticks every row, beside the titles. */
+  onToggleAll?: () => void;
   onOpen?: (key: string) => void;
   empty?: ReactNode;
   className?: string;
@@ -73,7 +78,11 @@ export default function ContactList({
   /** Present to draw the row of column titles; this one is the name's. */
   nameLabel?: string;
 }) {
+  const { translate: t } = useTranslation();
   const scroller = useRef<HTMLDivElement>(null);
+  const isAllSelected = rows.every(
+    (row) => row.kind !== "contact" || !!selectedKeys?.has(row.key),
+  );
   const rowHeight = dense ? DENSE_ROW_HEIGHT : ROW_HEIGHT;
 
   const virtualizer = useVirtualizer({
@@ -121,6 +130,13 @@ export default function ContactList({
         <div
           className={`sticky top-0 z-10 flex items-center h-[32px] px-[10px] bg-background border-b border-border text-[13px] text-muted-foreground ${dense ? "gap-[10px]" : "gap-[15px]"}`}
         >
+          {onToggleAll && (
+            <Checkbox
+              checked={isAllSelected}
+              onChange={onToggleAll}
+              label={t("Select all")}
+            />
+          )}
           <span className="grow-[2] basis-0 min-w-0">{nameLabel}</span>
           {columns?.map((c) => (
             <span key={c.id} className={`truncate ${c.className}`}>
@@ -162,9 +178,8 @@ export default function ContactList({
                       subtitle={row.subtitle}
                       dense={dense}
                       disabledReason={row.disabledReason}
-                      selected={
-                        selectedKeys?.has(row.key) || row.key === activeKey
-                      }
+                      selected={selectedKeys?.has(row.key)}
+                      active={row.key === activeKey}
                       onToggle={
                         selectedKeys && onToggle
                           ? () => onToggle(row.key)

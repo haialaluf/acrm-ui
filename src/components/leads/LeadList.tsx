@@ -15,6 +15,7 @@ import type { PipelineLead } from "@/queries/useLeads";
 import type { LeadFlow } from "@/supabase/client";
 import { isIncludedIn, nameInitials } from "@/utils/FormatUtils";
 import { queueGroups, stageOf, type QueueGroupId } from "@/utils/leads";
+import ViewSwitch from "./ViewSwitch";
 import {
   AttemptDots,
   Chip,
@@ -123,29 +124,7 @@ export function ListHeader({
     <div className="flex items-center justify-between px-[16px] h-[64px] shrink-0">
       <div className="text-[22px] font-bold text-primary">{t("Leads")}</div>
       <div className="flex items-center gap-[6px]">
-        <div className="flex rounded-full p-[3px] bg-muted">
-          {tabs.map(({ id, Icon, label, n }) => (
-            <button
-              key={id}
-              type="button"
-              onClick={() => onView(id)}
-              title={label}
-              className={`inline-flex items-center gap-[6px] rounded-full h-[30px] px-[11px] text-[13px] ${
-                view === id
-                  ? "bg-background text-foreground shadow-sm"
-                  : "text-muted-foreground"
-              }`}
-            >
-              <Icon className="w-[15px] h-[15px]" />
-              {view === id && label}
-              {n != null && n > 0 && (
-                <span className="rounded-full bg-primary text-primary-foreground text-[11px] px-[6px] leading-[17px]">
-                  {n}
-                </span>
-              )}
-            </button>
-          ))}
-        </div>
+        <ViewSwitch views={tabs} view={view} onView={onView} />
         {canSetup && (
           <Link
             to="/leads/setup"

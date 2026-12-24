@@ -13,6 +13,7 @@ import {
   supabase,
 } from "@/supabase/client";
 import useBoundStore from "@/stores/useBoundStore";
+import { groupBy, inChunks } from "@/utils/groups";
 import { normalizePhoneNumber } from "@/utils/FormatUtils";
 import type { AddressConflict } from "@/hooks/useAddressConflicts";
 import { CONTACT_STALE_TIME } from "./cacheConfig";
@@ -22,6 +23,9 @@ import { updateCachedLeads } from "./useLeads";
 import { useCurrentOrganization } from "./useOrganizations";
 import { addTherapyNote } from "./useContactNotes";
 import { forgetPatientChats } from "@/components/therapy/therapyStore";
+
+/** Ids per request, so a filter on many of them stays within the size limit. */
+const CHUNK_SIZE = 200;
 
 const CONTACT_WITH_ADDRESSES = "*, addresses:contacts_addresses(*)";
 
@@ -693,16 +697,105 @@ export function useDeleteContacts() {
       if (!orgId) throw new Error("No active organization");
       if (!ids.length) return;
 
-      // Delete in chunks to keep the `in(...)` filter within request-size
-      // limits when removing large selections.
-      const CHUNK_SIZE = 200;
-      for (let i = 0; i < ids.length; i += CHUNK_SIZE) {
-        await deleteContactsWithLeads(orgId, ids.slice(i, i + CHUNK_SIZE));
+      for (const part of inChunks(ids, CHUNK_SIZE)) {
+        await deleteContactsWithLeads(orgId, part);
       }
     },
     onSuccess: (_data, ids) => {
       dropContactsFromCaches(queryClient, orgId, ids);
     },
+    // It can stop part way through.
+    onError: () =>
+      queryClient.invalidateQueries({ queryKey: [orgId, "contacts"] }),
+  });
+}
+
+type ContactTags = Pick<ContactWithAddressesRow, "id" | "tags">;
+
+async function writeTags(orgId: string, contacts: ContactTags[]) {
+  const byTags = groupBy(contacts, (c) => JSON.stringify(c.tags));
+  for (const same of byTags.values()) {
+    for (const part of inChunks(same, CHUNK_SIZE)) {
+      await supabase
+        .from("contacts")
+        .update({ tags: part[0].tags })
+        .eq("organization_id", orgId)
+        .in(
+          "id",
+          part.map((c) => c.id),
+        )
+        .throwOnError();
+    }
+  }
+}
+
+function putTagsInCaches(
+  queryClient: QueryClient,
+  orgId: OrgId,
+  contacts: ContactTags[],
+) {
+  const tagsOf = new Map(contacts.map((c) => [c.id, c.tags]));
+  queryClient.setQueryData<{ data: ContactWithAddressesRow[] }>(
+    queryKeys.contacts.all(orgId),
+    (list) =>
+      list && {
+        data: list.data.map((c) =>
+          tagsOf.has(c.id) ? { ...c, tags: tagsOf.get(c.id)! } : c,
+        ),
+      },
+  );
+  for (const { id, tags } of contacts) {
+    queryClient.setQueryData<{ data: ContactWithAddressesRow }>(
+      queryKeys.contacts.detail(orgId, id),
+      (detail) => detail && { data: { ...detail.data, tags } },
+    );
+  }
+}
+
+/** Adds tags to many contacts and returns what the changed ones had before.
+ *  Reads the tags again first: the cached ones can be minutes old, and writing
+ *  them back would drop what someone else added. */
+export function useAddContactTags() {
+  const queryClient = useQueryClient();
+  const orgId = useBoundStore((state) => state.ui.activeOrgId);
+
+  return useMutation({
+    mutationFn: async ({ ids, tags }: { ids: string[]; tags: string[] }) => {
+      const before: ContactTags[] = [];
+      for (const part of inChunks(ids, CHUNK_SIZE)) {
+        const { data } = await supabase
+          .from("contacts")
+          .select("id, tags")
+          .eq("organization_id", orgId!)
+          .in("id", part)
+          .throwOnError();
+        before.push(
+          ...data.filter((c) => tags.some((tag) => !c.tags?.includes(tag))),
+        );
+      }
+      const after = before.map((c) => ({
+        id: c.id,
+        tags: [...new Set([...(c.tags ?? []), ...tags])],
+      }));
+      await writeTags(orgId!, after);
+      putTagsInCaches(queryClient, orgId, after);
+      return before;
+    },
+    onError: () =>
+      queryClient.invalidateQueries({
+        queryKey: queryKeys.contacts.all(orgId),
+      }),
+  });
+}
+
+/** Undo for `useAddContactTags`, given what it returned. */
+export function useRestoreContactTags() {
+  const queryClient = useQueryClient();
+  const orgId = useBoundStore((state) => state.ui.activeOrgId);
+
+  return useMutation({
+    mutationFn: (before: ContactTags[]) => writeTags(orgId!, before),
+    onSuccess: (_data, before) => putTagsInCaches(queryClient, orgId, before),
   });
 }
 
@@ -743,6 +836,9 @@ export function useArchiveContacts() {
     mutationFn: async (ids: string[]) => {
       for (const id of ids) await invokePatientAction(`${id}/archive`, "POST");
     },
+    // It can stop part way through.
+    onError: () =>
+      queryClient.invalidateQueries({ queryKey: [orgId, "contacts"] }),
     onSuccess: (_data, ids) => {
       if (orgId) forgetPatientChats(orgId, ids);
       const gone = new Set(ids);
@@ -763,12 +859,14 @@ export function useArchiveContacts() {
   });
 }
 
-export function useRestoreContact() {
+export function useRestoreContacts() {
   const queryClient = useQueryClient();
   const orgId = useBoundStore((state) => state.ui.activeOrgId);
 
   return useMutation({
-    mutationFn: (id: string) => invokePatientAction(`${id}/restore`, "POST"),
+    mutationFn: async (ids: string[]) => {
+      for (const id of ids) await invokePatientAction(`${id}/restore`, "POST");
+    },
     onSuccess: () =>
       queryClient.invalidateQueries({
         queryKey: queryKeys.contacts.all(orgId),

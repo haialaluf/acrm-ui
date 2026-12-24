@@ -21,6 +21,12 @@ declare module "@tanstack/react-router" {
   interface Register {
     router: typeof router;
   }
+
+  interface HistoryState {
+    /** Contacts already chosen for a broadcast. Kept out of the address, which
+     *  could not hold hundreds of them. */
+    contactIds?: string[];
+  }
 }
 
 const queryClient = new QueryClient();

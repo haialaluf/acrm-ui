@@ -16,12 +16,15 @@ import {
 import { Btn, NEXT_TYPE_ICONS, useFormatWhen } from "./LeadBits";
 
 /** Moves the next step without reporting anything. */
-function PostponeMenu({
+export function PostponeMenu({
   next,
   onPick,
+  children,
 }: {
   next: LeadNext | null;
   onPick: (next: LeadNext) => void;
+  /** The button that opens it. */
+  children?: ReactNode;
 }) {
   const { translate: t } = useTranslation();
   const now = useContext(TickContext);
@@ -70,10 +73,12 @@ function PostponeMenu({
         </div>
       }
     >
-      <Btn className="h-[30px] text-[13px] px-[12px] shrink-0">
-        <Clock className="w-[13px] h-[13px]" />
-        {next ? t("Postpone") : t("Set a time")}
-      </Btn>
+      {children ?? (
+        <Btn className="h-[30px] text-[13px] px-[12px] shrink-0">
+          <Clock className="w-[13px] h-[13px]" />
+          {next ? t("Postpone") : t("Set a time")}
+        </Btn>
+      )}
     </Popover>
   );
 }
