@@ -11,12 +11,15 @@ export default function Header() {
 
   return (
     <div className="header flex justify-between w-full">
-      <div className="flex items-center truncate">
-        <div className="text-primary tracking-tighter font-bold text-[24px]">
+      <div className="flex items-center min-w-0">
+        <div
+          dir="auto"
+          className="truncate text-primary tracking-tighter font-bold text-[24px]"
+        >
           {org?.name || "DelaCRM"}
         </div>
       </div>
-      <div className="flex justify-end items-center">
+      <div className="flex justify-end items-center shrink-0">
         <HideIfNotPermitted surface="header.newConversation">
           <LinkButton
             to="/conversations/bulk-send"

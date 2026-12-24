@@ -8,7 +8,8 @@ export const Route = createFileRoute("/_auth/people")({
 });
 
 /** Also draws `/people/:personId`: the same list, with that person's card
- *  beside it, so opening a card never reloads or scrolls the list. */
+ *  beside it, so opening a card never reloads or scrolls the list. With a chat
+ *  after the `#`, the chat takes the list's place. */
 function People() {
   // Read again here: the router keeps a value that `validateSearch` dropped.
   const search = parsePeopleSearch(Route.useSearch());
@@ -37,10 +38,18 @@ function People() {
         void navigate({
           ...target(id),
           search: (prev) => prev,
-          hash,
+          hash: options?.thread === undefined ? hash : (options.thread ?? ""),
           // Back returns to the list, not through everyone looked at.
           replace: !!id && !!personId,
           ignoreBlocker: options?.force,
+        })
+      }
+      onTalk={(threadKey, { keepsCard }) =>
+        void navigate({
+          ...target(keepsCard ? personId : null),
+          search: (prev) => prev,
+          hash: threadKey ?? "",
+          replace: !threadKey,
         })
       }
     />

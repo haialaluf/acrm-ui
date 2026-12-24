@@ -1,13 +1,10 @@
 import { createFileRoute, Navigate, Outlet } from "@tanstack/react-router";
 import useBoundStore from "@/stores/useBoundStore";
 import Menu from "@/components/Menu";
-import Chat from "@/components/Chat";
-import ChatHeader from "@/components/ChatHeader";
-import ChatFooter from "@/components/ChatFooter";
-import { useEffect, useRef, useState } from "react";
+import ChatPane from "@/components/ChatPane";
+import MessagesChat from "@/components/people/MessagesChat";
+import { useEffect, useRef } from "react";
 import { useLocation } from "@tanstack/react-router";
-import FilePicker from "@/components/FileUploader/FilePicker";
-import FilePreviewer from "@/components/FilePreviewer";
 import ActionCard from "@/components/ActionCard";
 import { useTranslation } from "@/hooks/useTranslation";
 import {
@@ -19,10 +16,10 @@ import {
 } from "lucide-react";
 import HideIfNotPermitted from "@/components/HideIfNotPermitted";
 import { GATED_SECTIONS, useAccess } from "@/hooks/useAccess";
+import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { useResizable } from "@/hooks/useResizable";
 import { isRtl, type Language } from "@/stores/uiSlice";
-import { useCurrentAgent, useCurrentAgents } from "@/queries/useAgents";
-import { isGhost } from "@/utils/roles";
+import { useCurrentAgents } from "@/queries/useAgents";
 import StatsCenter from "@/components/stats/StatsCenter";
 import CalendarCenter from "@/components/calendar/CalendarCenter";
 import BroadcastCenter from "@/components/broadcasts/BroadcastCenter";
@@ -38,6 +35,12 @@ export const Route = createFileRoute("/_auth")({
 });
 
 const MIN_PANEL_WIDTH = 300;
+/** Leaves the chat room to breathe while a card is open beside it. */
+const PANEL_WIDTH_WITH_CARD = 340;
+
+/** Clicking a name in Messages opens the person's card beside the chat. Only
+ *  while developing, until it replaces the contact page for everyone. */
+const HAS_CARD_IN_MESSAGES = import.meta.env.DEV;
 
 function getMenuWidth() {
   return window.innerWidth >= 1024 ? 64 : 48;
@@ -53,8 +56,6 @@ function AppLayout() {
   const { translate: t, currentLanguage } = useTranslation();
   const activeOrgId = useBoundStore((state) => state.ui.activeOrgId);
   const { data: agents } = useCurrentAgents();
-  const { data: currentAgent } = useCurrentAgent();
-  const isGhostViewer = isGhost(currentAgent?.extra?.role);
   const hasAiAgents = agents?.some((a) => a.ai);
   const { allows, isResolved } = useAccess();
   const activeThreadKey = useBoundStore((state) => state.ui.activeThreadKey);
@@ -99,15 +100,27 @@ function AppLayout() {
   // The Leads page lays out its own list, panel and board, and the setup
   // wizard is a full page of its own.
   const isLeadsRoute = pathname === "/leads" || pathname.startsWith("/leads/");
-  // On a phone an open person's card takes the whole screen.
-  const isPersonRoute = /^\/people\/[^/]+$/.test(pathname);
+  const isPeopleRoute = /^\/people(\/|$)/.test(pathname);
+  // On a phone an open card or chat takes the whole screen.
+  const isPersonRoute =
+    isPeopleRoute && (pathname !== "/people" || !!activeThreadKey);
+  const isMessagesWithCard =
+    HAS_CARD_IN_MESSAGES && pathname === "/conversations";
+  const cardContactId =
+    (isMessagesWithCard &&
+      !!activeThreadKey &&
+      (location.search as { contact?: string }).contact) ||
+    null;
+  const isDesktop = useMediaQuery("(min-width: 768px)");
+  const isWide = useMediaQuery("(min-width: 1280px)");
+  const hidesListForCard = !!cardContactId && isDesktop && !isWide;
   // Full-width routes get identical layout treatment; kept as one flag so the
   // four places below cannot drift apart.
   const isFullWidthRoute =
     isEmailBuilderRoute ||
     isAutomationEditorRoute ||
     isLeadsRoute ||
-    /^\/people(\/|$)/.test(pathname) ||
+    isPeopleRoute ||
     pathname === "/ask";
 
   /**
@@ -134,8 +147,6 @@ function AppLayout() {
   const onboarding = useOnboarding();
   const redirectForOnboarding =
     onboarding.isResolved && !onboarding.isAllowedPath(pathname);
-
-  const [isHoveringFiles, setIsHoveringFiles] = useState(false);
 
   const {
     width: panelWidth,
@@ -205,9 +216,18 @@ function AppLayout() {
         // track is collapsed rather than removed so the grid keeps animating
         // between shapes instead of snapping.
         { gridTemplateColumns: `${getMenuWidth()}px 1fr 0px` }
-      : panelWidth !== null
-        ? { gridTemplateColumns: `${getMenuWidth()}px ${panelWidth}px 1fr` }
-        : null),
+      : cardContactId && isDesktop
+        ? {
+            // Hidden by width, so the list keeps its place.
+            gridTemplateColumns: `${getMenuWidth()}px ${
+              hidesListForCard
+                ? 0
+                : Math.min(panelWidth ?? Infinity, PANEL_WIDTH_WITH_CARD)
+            }px 1fr`,
+          }
+        : panelWidth !== null
+          ? { gridTemplateColumns: `${getMenuWidth()}px ${panelWidth}px 1fr` }
+          : null),
   };
 
   return (
@@ -237,6 +257,7 @@ function AppLayout() {
             "flex-col overflow-hidden border-border bg-background text-foreground col-span-2 md:col-span-1 relative " +
             // No divider when this column is the last one on screen.
             (isFullWidthRoute ? "" : "md:border-r ") +
+            (hidesListForCard ? "invisible " : "") +
             (showCenterPanel ? "hidden md:flex" : "flex")
           }
         >
@@ -261,7 +282,7 @@ function AppLayout() {
           )}
           {/* Resize Handle - a full-width route (email builder, automation
             editor) owns its whole column, so there is no boundary to drag. */}
-          {!isFullWidthRoute && (
+          {!isFullWidthRoute && !cardContactId && (
             <div
               className="resize-handle z-[60]"
               onMouseDown={handleMouseDown}
@@ -291,8 +312,6 @@ function AppLayout() {
                         ? " flex bg-chat"
                         : " hidden md:flex bg-muted")
           }
-          onDragEnter={() => !isGhostViewer && setIsHoveringFiles(true)}
-          onDrop={() => setIsHoveringFiles(false)}
         >
           {isTemplateEditorRoute ? (
             <div className="flex items-center justify-center h-full overflow-auto">
@@ -309,15 +328,11 @@ function AppLayout() {
           ) : patientAskId ? (
             <PatientAskPanel contactId={patientAskId} />
           ) : activeThreadKey ? (
-            <>
-              {isHoveringFiles && (
-                <FilePicker setHovering={setIsHoveringFiles} />
-              )}
-              <FilePreviewer />
-              <ChatHeader />
-              <Chat />
-              <ChatFooter />
-            </>
+            isMessagesWithCard ? (
+              <MessagesChat contactId={cardContactId} />
+            ) : (
+              <ChatPane />
+            )
           ) : (
             <div className="flex gap-[32px] items-center justify-center h-full">
               {!activeOrgId && (

@@ -2317,5 +2317,9 @@
   "{n} people moved to": "{n} אנשים עברו לשלב",
   "{n} people were deleted": "נמחקו {n} אנשים",
   "{n} were moved to the archive": "{n} הועברו לארכיון",
-  "{n} were not saved. Try them again.": "{n} לא נשמרו. נסו אותם שוב."
+  "{n} were not saved. Try them again.": "{n} לא נשמרו. נסו אותם שוב.",
+  "No messages yet": "עוד אין הודעות",
+  "Back to the list": "חזרה לרשימה",
+  "Send a first message": "שליחת הודעה ראשונה",
+  "Drop the file here": "גררו את הקובץ לכאן"
 }

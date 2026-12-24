@@ -155,10 +155,9 @@ function BulkSendWizard() {
   } = useSearch({ from: "/_auth/conversations/bulk-send" });
   // People ticked on the people page, who start selected.
   const router = useRouter();
-  const [chosenIds, setChosenIds] = useState(
-    useLocation().state.contactIds ?? null,
-  );
-  const [cameFromPeople] = useState(!!chosenIds);
+  const { state: origin } = useLocation();
+  const [chosenIds, setChosenIds] = useState(origin.contactIds ?? null);
+  const [cameFromPeople] = useState(!!chosenIds || !!origin.goesBack);
   const resendKey = useMemo(
     () => (resendBatch ? decodeBatchKey(resendBatch) : null),
     [resendBatch],

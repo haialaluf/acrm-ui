@@ -30,6 +30,7 @@ export default function PersonDetails({
   onField,
   onSubmit,
   conversations,
+  onOpenThread,
   onDeleted,
 }: {
   person: Person;
@@ -42,6 +43,7 @@ export default function PersonDetails({
   onField: (id: string, value: string) => void;
   onSubmit: (event: React.FormEvent) => void;
   conversations: ConversationRow[] | undefined;
+  onOpenThread: (threadKey: string) => void;
   onDeleted: () => void;
 }) {
   const { translate: t } = useTranslation();
@@ -70,7 +72,10 @@ export default function PersonDetails({
         </section>
       )}
 
-      <ContactEmailThreads conversations={conversations} />
+      <ContactEmailThreads
+        conversations={conversations}
+        onOpen={onOpenThread}
+      />
 
       <ContactForm
         id={formId}

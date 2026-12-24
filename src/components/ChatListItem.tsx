@@ -220,7 +220,13 @@ export default function ChatListItem({ itemId }: { itemId: string }) {
             e.stopPropagation();
             e.preventDefault();
             // setActiveConv(itemId);
-            navigate({ to: "/conversations", hash: itemId });
+            navigate({
+              to: "/conversations",
+              // An open card follows to whoever this chat is with.
+              search: (prev) =>
+                prev.contact && contact ? { contact: contact.id } : {},
+              hash: itemId,
+            });
           }}
         >
           <div className="profile-picture pl-[10px] pr-[15px] flex items-center">

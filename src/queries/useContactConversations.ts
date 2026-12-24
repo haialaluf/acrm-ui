@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
+import { queryOptions, useQuery } from "@tanstack/react-query";
 import { type Database, supabase } from "@/supabase/client";
 import useBoundStore from "@/stores/useBoundStore";
 import { queryKeys } from "./queryKeys";
@@ -15,14 +15,12 @@ export type ConversationRow =
  * Passing the address list in keeps this honest about a contact with several
  * numbers: each one can have its own thread.
  */
-export function useContactConversations(
+export const contactConversationsQuery = (
+  orgId: string | null,
   contactId: string,
   addresses: string[],
-) {
-  const userId = useBoundStore((state) => state.ui.user?.id);
-  const orgId = useBoundStore((state) => state.ui.activeOrgId);
-
-  return useQuery({
+) =>
+  queryOptions({
     queryKey: queryKeys.contacts.conversations(orgId, contactId, addresses),
     queryFn: async () => {
       const { data } = await supabase
@@ -35,6 +33,17 @@ export function useContactConversations(
 
       return (data ?? []) as ConversationRow[];
     },
+  });
+
+export function useContactConversations(
+  contactId: string,
+  addresses: string[],
+) {
+  const userId = useBoundStore((state) => state.ui.user?.id);
+  const orgId = useBoundStore((state) => state.ui.activeOrgId);
+
+  return useQuery({
+    ...contactConversationsQuery(orgId, contactId, addresses),
     enabled: !!userId && !!orgId && addresses.length > 0,
   });
 }

@@ -7,8 +7,11 @@ import { threadKey } from "@/utils/ConversationUtils";
 /** Every email subject is a conversation of its own, so they are listed. */
 export default function ContactEmailThreads({
   conversations,
+  onOpen,
 }: {
   conversations: ConversationRow[] | undefined;
+  /** Replaces going to Messages. */
+  onOpen?: (threadKey: string) => void;
 }) {
   const { translate: t } = useTranslation();
   const navigate = useNavigate();
@@ -25,12 +28,11 @@ export default function ContactEmailThreads({
           key={conversation.id}
           type="button"
           className="flex items-center gap-[8px] rounded-lg px-[10px] py-[6px] text-start text-[14px] hover:bg-accent"
-          onClick={() =>
-            void navigate({
-              to: "/conversations",
-              hash: threadKey(conversation),
-            })
-          }
+          onClick={() => {
+            const hash = threadKey(conversation);
+            if (onOpen) onOpen(hash);
+            else void navigate({ to: "/conversations", hash });
+          }}
         >
           <Mail className="w-[14px] h-[14px] shrink-0 text-muted-foreground" />
           <span dir="auto" className="truncate grow">

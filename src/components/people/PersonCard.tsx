@@ -29,17 +29,20 @@ import { useCanCall } from "@/queries/useCalls";
 import { useContactConversations } from "@/queries/useContactConversations";
 import { useContact } from "@/queries/useContacts";
 import { useUpdateLeadFields, type PipelineLead } from "@/queries/useLeads";
-import { useOrganizationsAddresses } from "@/queries/useOrganizationsAddresses";
 import type { LeadFlow, LeadNext } from "@/supabase/client";
 import { contactPicture } from "@/utils/ContactAddressUtils";
-import { contactThreadKey, threadKey } from "@/utils/ConversationUtils";
 import { fill } from "@/utils/fill";
-import { formatPhoneNumber, ltrIsolate } from "@/utils/FormatUtils";
+import {
+  formatPhoneNumber,
+  ltrIsolate,
+  nameInitials,
+} from "@/utils/FormatUtils";
 import { isOpenPhase, stageOf } from "@/utils/leads";
 import { columnField, fieldValue, type Person } from "@/utils/people";
 import PersonDetails from "./PersonDetails";
 import PersonHistory from "./PersonHistory";
 import PersonNext from "./PersonNext";
+import { usePersonThread } from "./personThread";
 import StagePicker from "./StagePicker";
 
 export type CardTab = "history" | "files" | "details";
@@ -54,8 +57,11 @@ const TAB_LABELS: Record<CardTab, string> = {
 const OPEN_LAYERS =
   "dialog[open], .ant-dropdown:not(.ant-dropdown-hidden), .ant-popover:not(.ant-popover-hidden), .ant-select-dropdown:not(.ant-select-dropdown-hidden), .ant-picker-dropdown:not(.ant-picker-dropdown-hidden)";
 
-const personIn = (location: { params: unknown }) =>
-  (location.params as { personId?: string }).personId;
+/** The address says whose card is open: in the path, or beside a chat in
+ *  Messages as `?contact=`. */
+const personIn = ({ params, search }: { params: unknown; search: unknown }) =>
+  (params as { personId?: string }).personId ??
+  (search as { contact?: string }).contact;
 
 export type CardPlace = {
   /** Counted from one. Null once the person has left the list. */
@@ -94,7 +100,7 @@ export function CardFrame({
   return (
     <aside
       aria-label={t("Contact card")}
-      className="shrink-0 flex flex-col bg-background border-border max-lg:absolute max-lg:inset-0 max-lg:z-30 lg:w-[min(450px,46%)] lg:border-s"
+      className="shrink-0 flex flex-col bg-background text-foreground border-border max-lg:absolute max-lg:inset-0 max-lg:z-30 lg:w-[min(450px,46%)] lg:border-s"
     >
       <div className="flex items-center gap-[2px] h-[52px] px-[10px] shrink-0">
         <IconBtn onClick={onClose} title={t("Close")} aria-label={t("Close")}>
@@ -156,6 +162,8 @@ export default function PersonCard({
   error,
   tab,
   onTab,
+  isTalking,
+  onOpenThread,
   onMerged,
   onDeleted,
 }: {
@@ -182,6 +190,9 @@ export default function PersonCard({
   error: string | null;
   tab: CardTab;
   onTab: (tab: CardTab) => void;
+  /** Their chat is open beside the card. */
+  isTalking: boolean;
+  onOpenThread: (threadKey: string) => void;
   onMerged: (survivorId: string) => void;
   onDeleted: () => void;
 }) {
@@ -190,7 +201,6 @@ export default function PersonCard({
   const formId = useId();
   const { hasFileStorage, terms } = useWorkspace();
   const canCall = useCanCall();
-  const { data: orgAddresses } = useOrganizationsAddresses();
   const { contact, stage, inCare } = person;
   const name = contact.name || t("No name");
 
@@ -226,27 +236,10 @@ export default function PersonCard({
   const phone = contact.addresses.find(
     (a) => a.service === "whatsapp",
   )?.address;
-  const businessNumber = orgAddresses?.find(
-    (a) => a.service === "whatsapp" && a.status === "connected",
-  )?.address;
-  const latest = conversations.data?.[0];
-  const thread = latest
-    ? threadKey(latest)
-    : conversations.data && phone && businessNumber && !isTherapy
-      ? contactThreadKey(businessNumber, phone)
-      : null;
-
-  function openThread(hash: string) {
-    if (isTherapy) {
-      void navigate({
-        to: "/contacts/$contactId",
-        params: { contactId: person.id },
-        hash,
-      });
-    } else {
-      void navigate({ to: "/conversations", hash });
-    }
-  }
+  const thread = usePersonThread(isTherapy).pickThread(
+    person,
+    conversations.data,
+  );
 
   async function saveDetails(event: React.FormEvent) {
     event.preventDefault();
@@ -300,7 +293,7 @@ export default function PersonCard({
         <div className="flex items-center gap-[12px]">
           <Avatar
             src={contactPicture(contact)}
-            fallback={contact.name?.substring(0, 2).toUpperCase() || "?"}
+            fallback={nameInitials(contact.name || "?")}
             size={52}
             hue={contact.name ? avatarHue(contact.id) : null}
             className="bg-muted text-muted-foreground text-[18px] shrink-0"
@@ -323,8 +316,8 @@ export default function PersonCard({
         </div>
 
         <div className="flex items-center gap-[8px] flex-wrap empty:hidden">
-          {thread && (
-            <Btn kind="primary" onClick={() => openThread(thread)}>
+          {thread && !isTalking && (
+            <Btn kind="primary" onClick={() => onOpenThread(thread)}>
               <MessageSquare className="w-[16px] h-[16px]" />
               {t("Message")}
             </Btn>
@@ -503,6 +496,7 @@ export default function PersonCard({
                 }
                 onSubmit={(event) => void saveDetails(event)}
                 conversations={conversations.data}
+                onOpenThread={onOpenThread}
                 onDeleted={onDeleted}
               />
             ) : (

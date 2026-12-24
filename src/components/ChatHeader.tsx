@@ -8,29 +8,50 @@ import useBoundStore from "@/stores/useBoundStore";
 import { useTranslation } from "@/hooks/useTranslation";
 import { ArrowLeft, ChevronRight, Link2 } from "lucide-react";
 import { useNavigate } from "@tanstack/react-router";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import LinkAddressToContactModal from "./LinkAddressToContactModal";
 import { useContactByAddress } from "@/queries/useContacts";
 import { useContactAddress } from "@/queries/useContactsAddresses";
-import type { InstagramContactAddressExtra } from "@/supabase/client";
+import type {
+  ContactWithAddressesRow,
+  InstagramContactAddressExtra,
+} from "@/supabase/client";
 import { useActiveConversation } from "@/hooks/useThread";
 import {
   contactAddressName,
   addressPicture,
+  contactDisplayAddress,
   contactPicture,
 } from "@/utils/ContactAddressUtils";
 import ConversationAgentSelect from "./ConversationAgentSelect";
 import ServiceBadge from "./ServiceBadge";
 import RemovedBadge from "./contacts/RemovedBadge";
 
-export default function Header() {
+export default function ChatHeader({
+  person,
+  onOpenPerson,
+  onBack,
+  children,
+}: {
+  /** Whom the chat is with, for a chat that has no messages to tell. */
+  person?: ContactWithAddressesRow;
+  /** Replaces going to the contact page. */
+  onOpenPerson?: (contactId: string) => void;
+  /** Goes back to the list whose place the chat took, at any screen size. */
+  onBack?: () => void;
+  /** Shown after the name. */
+  children?: ReactNode;
+}) {
   const navigate = useNavigate();
 
   const activeThreadKey = useBoundStore((state) => state.ui.activeThreadKey);
 
   const conversation = useActiveConversation();
 
-  const { data: contact } = useContactByAddress(conversation?.contact_address);
+  const { data: addressContact } = useContactByAddress(
+    conversation?.contact_address,
+  );
+  const contact = addressContact ?? person;
   const { data: contactAddress } = useContactAddress(
     conversation?.contact_address,
   );
@@ -60,7 +81,7 @@ export default function Header() {
       ? service === "whatsapp"
         ? formatPhoneNumber(address)
         : address
-      : "?");
+      : ((person && contactDisplayAddress(person)) ?? "?"));
 
   const convInitials = nameInitials(convName || "?");
 
@@ -87,6 +108,7 @@ export default function Header() {
   // dropped there to bring the panel back on screen.
   const openContactDetails = () => {
     if (!contact?.id) return;
+    if (onOpenPerson) return onOpenPerson(contact.id);
 
     const isDesktop = window.matchMedia("(min-width: 768px)").matches;
 
@@ -103,14 +125,25 @@ export default function Header() {
 
   return (
     <div className="header border-b border-border bg-background z-30 shadow-md">
-      {/* Back button */}
-      <button
-        className="me-4 md:hidden"
-        title={t("Back")}
-        onClick={() => navigate({ hash: undefined })}
-      >
-        <ArrowLeft className="w-[24px] h-[24px] text-foreground" />
-      </button>
+      {onBack ? (
+        <button
+          type="button"
+          className="shrink-0 me-[10px] ms-[-8px] h-[36px] px-[8px] rounded-full inline-flex items-center gap-[6px] text-[14px] text-primary whitespace-nowrap hover:bg-muted"
+          title={t("Back to the list")}
+          onClick={onBack}
+        >
+          <ArrowLeft className="w-[20px] h-[20px]" />
+          <span className="hidden xl:inline">{t("Back to the list")}</span>
+        </button>
+      ) : (
+        <button
+          className="me-4 md:hidden"
+          title={t("Back")}
+          onClick={() => navigate({ hash: undefined })}
+        >
+          <ArrowLeft className="w-[24px] h-[24px] text-foreground" />
+        </button>
+      )}
 
       {/* Contact info - avatar and name open the contact panel. Split into two
           buttons rather than one so the line underneath can be a control of its
@@ -229,13 +262,15 @@ export default function Header() {
         </button>
       )}
 
+      {children}
+
       {/* Who answers this thread. Not offered on `local` test chats: there the
           conversation exists to talk to one specific agent, and reassigning it
           would leave the chat pointing at someone else.
           Never squeezed below its controls: a long email subject would
           otherwise push the switch off the edge of the screen. */}
       {conversation && service !== "local" && (
-        <div className="flex items-center justify-end grow shrink-0 sm:shrink sm:min-w-[190px] gap-[10px]">
+        <div className="flex items-center justify-end grow shrink-0 sm:shrink sm:min-w-[190px] empty:hidden gap-[10px]">
           <ConversationAgentSelect conversation={conversation} />
         </div>
       )}

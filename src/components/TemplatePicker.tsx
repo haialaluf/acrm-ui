@@ -6,7 +6,7 @@ import { useTemplates } from "@/queries/useTemplates";
 import { useContactByAddress } from "@/queries/useContacts";
 import { useTranslation } from "@/hooks/useTranslation";
 import type { TemplateData } from "@/supabase/client";
-import { useNavigate } from "@tanstack/react-router";
+import { useLocation, useNavigate } from "@tanstack/react-router";
 import { useActiveConversation } from "@/hooks/useThread";
 
 export default function TemplatePicker() {
@@ -23,6 +23,7 @@ export default function TemplatePicker() {
   const ref = useRef<HTMLDivElement>(null);
   const { translate: t } = useTranslation();
   const navigate = useNavigate();
+  const { pathname } = useLocation();
 
   const filtered = search
     ? approved?.filter((tpl) =>
@@ -59,6 +60,7 @@ export default function TemplatePicker() {
       to: "/conversations/bulk-send",
       search: { contactId: contact.id, templateId: template.id },
       hash: (h) => h!,
+      state: { goesBack: pathname.startsWith("/people") },
     });
   }
 

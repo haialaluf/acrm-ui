@@ -18,6 +18,9 @@ import useBoundStore from "@/stores/useBoundStore";
 import { useNavigate } from "@tanstack/react-router";
 
 export const Route = createFileRoute("/_auth/conversations/")({
+  /** `contact`: whose card is open beside the chat. */
+  validateSearch: (search: Record<string, unknown>): { contact?: string } =>
+    typeof search.contact === "string" ? { contact: search.contact } : {},
   component: Conversations,
 });
 

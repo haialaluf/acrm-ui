@@ -1,7 +1,6 @@
-import { useCallback, useContext, useState, type ReactNode } from "react";
+import { useCallback, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { Dropdown } from "antd";
-import dayjs from "dayjs";
 import {
   Check,
   ChevronDown,
@@ -20,27 +19,22 @@ import ContactList, {
   type ContactListRow,
 } from "@/components/contacts/ContactList";
 import { Btn } from "@/components/leads/LeadBits";
-import type {
-  OutcomeIntent,
-  OutcomeSubmit,
-} from "@/components/leads/OutcomeForm";
-import { useLeadActions } from "@/components/leads/useLeadActions";
+import type { OutcomeSubmit } from "@/components/leads/OutcomeForm";
 import ViewSwitch from "@/components/leads/ViewSwitch";
 import SearchBar from "@/components/SearchBar";
 import SectionHeader from "@/components/SectionHeader";
-import { TickContext } from "@/contexts/useTick";
 import { useIsMobile } from "@/hooks/useIsMobile";
+import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { useSearchText } from "@/hooks/useSearchText";
 import { useTranslation } from "@/hooks/useTranslation";
 import { useWorkspace } from "@/hooks/useWorkspace";
 import { useCurrentAgent } from "@/queries/useAgents";
 import { useCanCall } from "@/queries/useCalls";
 import { useContactActivityMatch } from "@/queries/useContactActivity";
-import { useCreateLead, type PipelineLead } from "@/queries/useLeads";
 import { usePeople } from "@/queries/usePeople";
+import useBoundStore from "@/stores/useBoundStore";
 import { contactDisplayAddress } from "@/utils/ContactAddressUtils";
 import { fill } from "@/utils/fill";
-import { dueState, newPipeline, outcomePlan } from "@/utils/leads";
 import {
   ARCHIVED_TAB,
   boardColumns,
@@ -61,16 +55,17 @@ import {
 } from "@/utils/peopleSearch";
 import { isAdminRole } from "@/utils/roles";
 import BulkBar from "./BulkBar";
+import Empty from "./Empty";
 import PeopleBoard from "./PeopleBoard";
 import PeopleFilters from "./PeopleFilters";
-import PersonCard, {
-  CardFrame,
-  type CardPlace,
-  type CardTab,
-} from "./PersonCard";
+import type { CardPlace } from "./PersonCard";
+import PersonChat from "./PersonChat";
 import PersonNext from "./PersonNext";
+import PersonPanel from "./PersonPanel";
+import { useChatPerson, usePersonThread } from "./personThread";
 import StageTabs from "./StageTabs";
 import { usePeopleColumns } from "./usePeopleColumns";
+import { usePersonWork, type OpenOptions } from "./usePersonWork";
 
 const COMPANY_TITLES: Partial<Record<PersonSection, string>> = {
   overdue: "Overdue",
@@ -106,31 +101,6 @@ const hasNextStep = (p: Person) => p.inCare || (!!p.lead && !!p.stage);
 
 const HEADING_HEIGHT = 44;
 const DONE_HEIGHT = 104;
-
-function Empty({
-  icon,
-  title,
-  body,
-  children,
-}: {
-  icon?: ReactNode;
-  title: string;
-  body?: string;
-  children?: ReactNode;
-}) {
-  return (
-    <div className="flex flex-col items-center gap-[8px] text-center px-[30px] py-[64px]">
-      {icon && (
-        <div className="w-[52px] h-[52px] rounded-full flex items-center justify-center bg-accent text-primary">
-          {icon}
-        </div>
-      )}
-      <div className="text-[17px] font-semibold">{title}</div>
-      {body && <div className="text-[14px] text-muted-foreground">{body}</div>}
-      {children && <div className="flex gap-[8px] mt-[8px]">{children}</div>}
-    </div>
-  );
-}
 
 function SectionTitle({
   title,
@@ -202,30 +172,12 @@ function SectionTitle({
   );
 }
 
-/** A lead to show in the form before it exists. Saving opens the real one, so
- *  closing the form leaves the person as they were. */
-const draftLead = ({ contact }: Person): PipelineLead => {
-  const now = dayjs();
-  return {
-    leadgen_id: "",
-    contact_id: contact.id,
-    created_time: now.toISOString(),
-    platform: null,
-    form_id: null,
-    form_name: null,
-    campaign_id: null,
-    adset_id: null,
-    ad_id: null,
-    contact,
-    pipeline: newPipeline(now),
-  } as PipelineLead;
-};
-
 export default function PeoplePage({
   search,
   onSearch,
   personId,
   onOpen,
+  onTalk,
 }: {
   search: PeopleSearch;
   onSearch: (search: PeopleSearch) => void;
@@ -233,46 +185,29 @@ export default function PeoplePage({
   personId: string | null;
   /** Opens a card, or closes it. `force` leaves without asking about what was
    *  typed in the one open now. */
-  onOpen: (personId: string | null, options?: { force?: boolean }) => void;
+  onOpen: (personId: string | null, options?: OpenOptions) => void;
+  /** Shows a chat in place of the list, or the list again. */
+  onTalk: (threadKey: string | null, options: { keepsCard: boolean }) => void;
 }) {
   const { translate: t } = useTranslation();
   const navigate = useNavigate();
   const isMobile = useIsMobile();
-  const now = useContext(TickContext);
   const { terms } = useWorkspace();
   const { data: me } = useCurrentAgent();
   const canSetup = isAdminRole(me?.extra?.role);
   const { people, flow, isTherapy, isPending, isError, refetch } = usePeople();
   const hasKeypad = useCanCall() && !isTherapy;
-  const createLead = useCreateLead();
-  // Undoing after "save and next" goes back to whom it was about.
-  const [savedFrom, setSavedFrom] = useState<string | null>(null);
-  const actions = useLeadActions(flow, () => {
-    if (savedFrom) onOpen(savedFrom);
-    setSavedFrom(null);
-  });
+  const isNarrow = useMediaQuery("(max-width: 1023px)");
+  const isTalking = useBoundStore((state) => !!state.ui.activeThreadKey);
+  const chatPerson = useChatPerson(people);
+  const { findThread } = usePersonThread(isTherapy);
+  const work = usePersonWork({ flow, personId, onOpen: goTo });
   const [showWaiting, setShowWaiting] = useState(false);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   /** A phone has no room for checkboxes until someone asks to select. */
   const [isSelecting, setIsSelecting] = useState(false);
   /** Board columns opened or closed by hand, by column. */
   const [columnsOpen, setColumnsOpen] = useState<Record<string, boolean>>({});
-  /** What is being reported, by person: the card asked to open can have one
-   *  while the one open now still waits to be saved or left. */
-  const [reports, setReports] = useState<Record<string, OutcomeIntent>>({});
-  const [cardTab, setCardTab] = useState<CardTab>("history");
-  const [startError, setStartError] = useState<string | null>(null);
-  /** The open person was worked on, so their place in the list may change. */
-  const [isWorkedOn, setIsWorkedOn] = useState(false);
-  const [shownId, setShownId] = useState(personId);
-  if (shownId !== personId) {
-    setShownId(personId);
-    setIsWorkedOn(false);
-    setStartError(null);
-    const current = personId && reports[personId];
-    setReports(current ? { [personId]: current } : {});
-  }
-
   const [query, setQuery] = useSearchText(
     search.search ?? "",
     useCallback(
@@ -396,69 +331,18 @@ export default function PeoplePage({
     </div>
   );
 
-  function setReport(id: string, intent: OutcomeIntent | null) {
-    setReports(({ [id]: _, ...others }) =>
-      intent ? { ...others, [id]: intent } : others,
-    );
+  function openPerson(id: string | null, options?: OpenOptions) {
+    work.reset(id);
+    void goTo(id, options);
   }
 
-  function openPerson(id: string | null, options?: { force?: boolean }) {
-    if (id && id !== personId) setReport(id, null);
-    actions.clearError();
-    onOpen(id, options);
-  }
+  async function goTo(id: string | null, options?: OpenOptions) {
+    const next = people.find((p) => p.id === id);
+    if (!isTalking || !next || next === chatPerson) return onOpen(id, options);
 
-  async function save(
-    { id, lead }: Person,
-    submit: OutcomeSubmit,
-    suffix?: string,
-  ) {
-    if (id === personId) setIsWorkedOn(true);
-    const isOpened = !lead;
-    let leadId = lead?.leadgen_id;
-    if (!leadId) {
-      try {
-        leadId = await createLead.mutateAsync(id);
-      } catch (e) {
-        actions.fail(e instanceof Error ? e.message : String(e));
-        return false;
-      }
-    }
-    setSavedFrom(null);
-    const isSaved = await actions.submit(
-      { leadgen_id: leadId, contact_id: id, isOpened },
-      submit,
-      suffix,
-    );
-    if (isSaved) setReport(id, null);
-    return isSaved;
-  }
-
-  /** Saves at once when nothing is missing; otherwise the card asks for it. */
-  async function pickStage(person: Person, toStage: string) {
-    actions.clearError();
-    const lead = person.lead ?? draftLead(person);
-    const { fields, next } = lead.pipeline;
-    const plan = outcomePlan(flow!, lead.pipeline, { toStage });
-    const values = Object.fromEntries(
-      plan.required.map((id) => [id, String(fields[id] ?? "").trim()]),
-    );
-    const isComplete =
-      Object.values(values).every(Boolean) &&
-      (!plan.needsNext || dueState(next, now) === "future");
-
-    const isSaved =
-      isComplete &&
-      (await save(person, {
-        toStage,
-        fields: values,
-        next: plan.needsNext ? next : null,
-        note: "",
-        sendTemplate: false,
-      }));
-    if (isSaved) return;
-    setReport(person.id, { toStage });
-    if (person.id !== personId) onOpen(person.id);
+    // The chat goes along to the next person.
+    const thread = await findThread(next).catch(() => null);
+    onOpen(id, { ...options, thread });
   }
 
   const columns = usePeopleColumns({
@@ -466,7 +350,7 @@ export default function PeoplePage({
     flow,
     isTherapy,
     isMobile,
-    onPickStage: (person, stageId) => void pickStage(person, stageId),
+    onPickStage: (person, stageId) => void work.pickStage(person, stageId),
   });
 
   const rows: ContactListRow[] = [];
@@ -569,7 +453,9 @@ export default function PeoplePage({
     isSpot &&
     spot.index >= 0 &&
     (index < 0 ||
-      (isWorkedOn && around.prev !== spot.prev && around.next !== spot.next));
+      (work.isWorkedOn &&
+        around.prev !== spot.prev &&
+        around.next !== spot.next));
   if (
     !hasMoved &&
     (!isSpot ||
@@ -643,21 +529,12 @@ export default function PeoplePage({
     follow: false | "go" | "ask",
   ) {
     const after = follow ? personAfter(current) : null;
-    const isSaved = await save(current, submit, after?.message);
+    const isSaved = await work.save(current, submit, after?.message);
     if (isSaved && after) {
-      setSavedFrom(current.id);
-      onOpen(after.nextId, { force: follow === "go" });
+      work.setSavedFrom(current.id);
+      openPerson(after.nextId, { force: follow === "go" });
     }
     return isSaved;
-  }
-
-  async function start(current: Person) {
-    setStartError(null);
-    try {
-      await createLead.mutateAsync(current.id);
-    } catch (e) {
-      setStartError(e instanceof Error ? e.message : String(e));
-    }
   }
 
   const openImport = () => void navigate({ to: "/contacts/import" });
@@ -717,7 +594,13 @@ export default function PeoplePage({
 
   return (
     <div className="h-full flex relative">
-      <div className="@container grow min-w-0 flex flex-col">
+      {/* Kept in place while a chat covers it, so it does not lose its spot. */}
+      <div
+        inert={isTalking}
+        className={`@container min-w-0 flex flex-col ${
+          isTalking ? "opacity-0 absolute inset-y-0 start-0 w-full" : "grow"
+        }`}
+      >
         <SectionHeader
           title={terms.people}
           hideBackButton
@@ -839,7 +722,7 @@ export default function PeoplePage({
                     openPerson(null, { force: true });
                   }
                 }}
-                notify={actions.notify}
+                notify={work.notify}
               />
             ) : (
               <PeopleFilters
@@ -881,11 +764,11 @@ export default function PeoplePage({
                 }
                 flow={flow!}
                 activeId={personId}
-                onOpen={openPerson}
+                onOpen={(id) => openPerson(id)}
                 onMove={(id, stageId) => {
                   const moved = people.find((p) => p.id === id);
                   if (moved && moved.tab !== stageId) {
-                    void pickStage(moved, stageId);
+                    void work.pickStage(moved, stageId);
                   }
                 }}
               />
@@ -902,7 +785,9 @@ export default function PeoplePage({
                 }
                 onToggle={toggle}
                 onToggleAll={canSelect ? toggleAll : undefined}
-                onOpen={isMobile && isTicking ? undefined : openPerson}
+                onOpen={
+                  isMobile && isTicking ? undefined : (id) => openPerson(id)
+                }
                 empty={empty}
               />
             )}
@@ -910,51 +795,37 @@ export default function PeoplePage({
         )}
       </div>
 
-      {personId && !isPending && !isError && (
-        <CardFrame
-          place={place}
-          onGo={openPerson}
-          onClose={() => openPerson(null)}
-        >
-          {person ? (
-            <PersonCard
-              key={person.id}
-              person={person}
-              lead={person.lead ?? draftLead(person)}
-              flow={flow}
-              isTherapy={isTherapy}
-              intent={reports[person.id] ?? null}
-              onIntent={(intent) => {
-                actions.clearError();
-                setReport(person.id, intent);
-              }}
-              onPickStage={(stageId) => void pickStage(person, stageId)}
-              onStart={() => void start(person)}
-              startError={startError}
-              canFollow={!!place?.next || (byAttention && person.needsToday)}
-              onSave={(submit, follow) => saveReport(person, submit, follow)}
-              onSnooze={(next) => {
-                setIsWorkedOn(true);
-                if (person.lead) actions.snooze(person.lead, next);
-              }}
-              isSaving={createLead.isPending || actions.saving}
-              error={actions.error}
-              tab={cardTab}
-              onTab={setCardTab}
-              onMerged={(survivorId) => openPerson(survivorId, { force: true })}
-              onDeleted={() => openPerson(null, { force: true })}
-            />
-          ) : (
-            <Empty
-              title={t("This person is not here anymore")}
-              body={t(
-                "They may have been deleted, or belong to another business.",
-              )}
-            />
-          )}
-        </CardFrame>
+      {isTalking && (
+        <PersonChat
+          person={chatPerson}
+          flow={flow}
+          isTherapy={isTherapy}
+          isCardOpen={!!personId && personId === chatPerson?.id}
+          onOpenPerson={(id) => openPerson(id === personId ? null : id)}
+          onPickStage={(chosen, stageId) =>
+            void work.pickStage(chosen, stageId)
+          }
+          onBack={() => onTalk(null, { keepsCard: !isNarrow })}
+        />
       )}
-      {actions.toast}
+
+      {personId && !isPending && !isError && (
+        <PersonPanel
+          person={person}
+          flow={flow}
+          isTherapy={isTherapy}
+          work={work}
+          place={place}
+          canFollow={
+            !!place?.next || (byAttention && !!person && person.needsToday)
+          }
+          onSave={saveReport}
+          onOpen={(id, options) => openPerson(id, options)}
+          isTalking={isTalking && !isNarrow}
+          onOpenThread={(thread) => onTalk(thread, { keepsCard: !isNarrow })}
+        />
+      )}
+      {work.toast}
     </div>
   );
 }

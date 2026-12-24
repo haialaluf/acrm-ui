@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Check } from "lucide-react";
 import { useTranslation } from "@/hooks/useTranslation";
 import {
@@ -12,6 +12,7 @@ import type { LeadFlow, LeadNext } from "@/supabase/client";
 import { NEXT_TYPE_LABELS, stageOf } from "@/utils/leads";
 import { useFormatWhen } from "./LeadBits";
 import type { OutcomeSubmit } from "./OutcomeForm";
+import useBoundStore from "@/stores/useBoundStore";
 
 type Undo = () => Promise<unknown>;
 
@@ -32,6 +33,15 @@ export function useLeadActions(
     null,
   );
   const [error, setError] = useState<string | null>(null);
+
+  // Keeps the message off the box people type in.
+  const isChatOpen = useBoundStore((state) => !!state.ui.activeThreadKey);
+
+  // The message outlives the render it was shown in.
+  const latestOnUndone = useRef(onUndone);
+  useEffect(() => {
+    latestOnUndone.current = onUndone;
+  }, [onUndone]);
 
   useEffect(() => {
     if (!toast) return;
@@ -91,7 +101,7 @@ export function useLeadActions(
         noteId: result.note_id,
         isOpened: lead.isOpened,
       });
-      onUndone?.(lead.leadgen_id);
+      latestOnUndone.current?.(lead.leadgen_id);
     });
     return true;
   }
@@ -109,7 +119,7 @@ export function useLeadActions(
                 contactId: lead.contact_id,
                 change,
               });
-              onUndone?.(lead.leadgen_id);
+              latestOnUndone.current?.(lead.leadgen_id);
             },
           ),
         onError: (e) => notify(e.message),
@@ -142,7 +152,7 @@ export function useLeadActions(
     toast: toast && (
       <div
         role="status"
-        className="absolute bottom-[22px] start-1/2 -translate-x-1/2 rtl:translate-x-1/2 z-50 flex items-center gap-[12px] rounded-2xl ps-[16px] pe-[8px] py-[7px] min-h-[44px] w-max max-w-[calc(100%-24px)] bg-foreground text-background text-[14px] shadow-xl"
+        className={`absolute ${isChatOpen ? "bottom-[76px]" : "bottom-[22px]"} start-1/2 -translate-x-1/2 rtl:translate-x-1/2 z-50 flex items-center gap-[12px] rounded-2xl ps-[16px] pe-[8px] py-[7px] min-h-[44px] w-max max-w-[calc(100%-24px)] bg-foreground text-background text-[14px] shadow-xl`}
       >
         <Check className="w-[16px] h-[16px] text-success shrink-0" />
         <span>{toast.message}</span>

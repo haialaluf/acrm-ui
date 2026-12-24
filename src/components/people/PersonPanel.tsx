@@ -1,0 +1,74 @@
+import type { OutcomeSubmit } from "@/components/leads/OutcomeForm";
+import Spinner from "@/components/Spinner";
+import { useTranslation } from "@/hooks/useTranslation";
+import type { LeadFlow } from "@/supabase/client";
+import type { Person } from "@/utils/people";
+import Empty from "./Empty";
+import PersonCard, { CardFrame, type CardPlace } from "./PersonCard";
+import type { OpenOptions, PersonWork } from "./usePersonWork";
+
+/** The card at the side of the screen, beside a list or a chat. */
+export default function PersonPanel({
+  person,
+  isPending = false,
+  flow,
+  isTherapy,
+  work,
+  place = null,
+  canFollow = false,
+  onSave = (saved, submit) => work.save(saved, submit),
+  onOpen,
+  isTalking,
+  onOpenThread,
+}: {
+  person: Person | undefined;
+  isPending?: boolean;
+  flow: LeadFlow | null;
+  isTherapy: boolean;
+  work: PersonWork;
+  place?: CardPlace | null;
+  canFollow?: boolean;
+  onSave?: (
+    person: Person,
+    submit: OutcomeSubmit,
+    follow: false | "go" | "ask",
+  ) => Promise<boolean>;
+  onOpen: (personId: string | null, options?: OpenOptions) => void;
+  isTalking: boolean;
+  onOpenThread: (threadKey: string) => void;
+}) {
+  const { translate: t } = useTranslation();
+
+  return (
+    <CardFrame
+      place={place}
+      onGo={(id) => onOpen(id)}
+      onClose={() => onOpen(null)}
+    >
+      {person ? (
+        <PersonCard
+          key={person.id}
+          person={person}
+          flow={flow}
+          isTherapy={isTherapy}
+          {...work.cardProps(person)}
+          canFollow={canFollow}
+          onSave={(submit, follow) => onSave(person, submit, follow)}
+          isTalking={isTalking}
+          onOpenThread={onOpenThread}
+          onMerged={(survivorId) => onOpen(survivorId, { force: true })}
+          onDeleted={() => onOpen(null, { force: true, thread: null })}
+        />
+      ) : isPending ? (
+        <div className="flex justify-center py-[64px]">
+          <Spinner size={24} />
+        </div>
+      ) : (
+        <Empty
+          title={t("This person is not here anymore")}
+          body={t("They may have been deleted, or belong to another business.")}
+        />
+      )}
+    </CardFrame>
+  );
+}

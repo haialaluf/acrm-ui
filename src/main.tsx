@@ -26,6 +26,8 @@ declare module "@tanstack/react-router" {
     /** Contacts already chosen for a broadcast. Kept out of the address, which
      *  could not hold hundreds of them. */
     contactIds?: string[];
+    /** Closing the broadcast goes back a page instead of to Messages. */
+    goesBack?: boolean;
   }
 }
 
