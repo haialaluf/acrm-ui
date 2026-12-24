@@ -9,12 +9,13 @@ import ContactList, {
   type ContactListRow,
 } from "@/components/contacts/ContactList";
 import ContactListToolbar from "@/components/contacts/ContactListToolbar";
-import ContactFilter, {
+import ContactFilter from "@/components/ContactFilter";
+import {
   activeFilterCount,
   applyContactFilter,
   emptyContactFilter,
   type ContactFilterValue,
-} from "@/components/ContactFilter";
+} from "@/utils/contactFilter";
 import dayjs from "dayjs";
 import { useTranslation } from "@/hooks/useTranslation";
 import { useWorkspace } from "@/hooks/useWorkspace";
@@ -28,18 +29,7 @@ import { useCanCall } from "@/queries/useCalls";
 import { useNextAppointmentByContact } from "@/queries/useAppointments";
 import { useContactActivityMatch } from "@/queries/useContactActivity";
 import { contactDisplayAddress } from "@/utils/ContactAddressUtils";
-
-/**
- * The A-Z index letter a contact files under. Anything that does not start
- * with a letter - unnamed contacts, names starting with a digit or a symbol -
- * collects under "#", which the sort keeps at the end so an unnamed contact
- * never opens the list.
- */
-function sectionLetter(name: string | null | undefined): string {
-  const first = name?.trim().charAt(0);
-  if (!first || !/\p{L}/u.test(first)) return "#";
-  return first.toLocaleUpperCase();
-}
+import { sectionLetter } from "@/utils/people";
 
 export const Route = createFileRoute("/_auth/contacts/")({
   component: ListContacts,

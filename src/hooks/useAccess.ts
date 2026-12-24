@@ -93,6 +93,8 @@ export const SURFACES = {
    *  that arrive is the point of collecting them. */
   "/calendars": ANY_INTEGRATION,
   "/contacts": ANY_INTEGRATION,
+  /** Contacts and leads on one page, unlinked until it replaces both. */
+  "/people": ANY_INTEGRATION,
   /** Leads arrive from a form, the API or a contact added by hand, so any
    *  integration is enough. */
   "/leads": ANY_INTEGRATION,
@@ -180,6 +182,7 @@ export type Surface = keyof typeof SURFACES;
 /** A clinic keeps its patient records and calendar with no channel at all. */
 const THERAPY_ALWAYS: ReadonlySet<Surface> = new Set([
   "/contacts",
+  "/people",
   "/calendars",
 ]);
 
@@ -193,6 +196,7 @@ export const GATED_SECTIONS = [
   "/templates",
   "/calendars",
   "/contacts",
+  "/people",
   "/leads",
   "/automations",
 ] as const satisfies readonly Surface[];

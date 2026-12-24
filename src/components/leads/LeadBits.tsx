@@ -109,11 +109,11 @@ export function AttemptDots({ n, max }: { n: number; max: number }) {
 
 /** "Today 14:00", "Tomorrow 10:00", "Wed 10:00", "24.10 10:00". */
 export function useFormatWhen() {
-  const { translate: t } = useTranslation();
+  const { translate: t, currentLanguage } = useTranslation();
   const now = useContext(TickContext);
 
   return (at: string) => {
-    const d = dayjs(at);
+    const d = dayjs(at).locale(currentLanguage);
     const days = d.startOf("day").diff(now.startOf("day"), "day");
     const time = d.format("HH:mm");
     if (days === -1) return `${t("Yesterday")} ${time}`;

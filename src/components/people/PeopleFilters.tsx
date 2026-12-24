@@ -1,0 +1,219 @@
+import { ConfigProvider, Dropdown, Popover } from "antd";
+import { ArrowDownUp, Check, ChevronDown, Clock } from "lucide-react";
+import { filterTheme, MoreFilterFields } from "@/components/ContactFilter";
+import { Chip } from "@/components/leads/LeadBits";
+import { useScrollEdgeFade } from "@/hooks/useScrollEdgeFade";
+import { useTranslation } from "@/hooks/useTranslation";
+import { useSourceLabel } from "@/queries/useContactSources";
+import type { LeadFlow } from "@/supabase/client";
+import { activeFilterCount } from "@/utils/contactFilter";
+import { stageOf } from "@/utils/leads";
+import {
+  fieldValue,
+  filterFields,
+  lostFields,
+  type PeopleDimension,
+  type PeopleFilter,
+  type PeopleSort,
+  type Person,
+} from "@/utils/people";
+import FilterSelect, { type FilterOption } from "./FilterSelect";
+
+const SORT_LABELS: Record<PeopleSort, string> = {
+  attention: "Needs attention first",
+  newest: "Newest first",
+  name: "A to Z",
+};
+
+function countBy(people: Person[], valuesOf: (p: Person) => string[]) {
+  const counts: Record<string, number> = {};
+  for (const p of people) {
+    for (const value of valuesOf(p)) counts[value] = (counts[value] ?? 0) + 1;
+  }
+  return counts;
+}
+
+export default function PeopleFilters({
+  filter,
+  onChange,
+  onClear,
+  isFiltered,
+  people,
+  matching,
+  flow,
+  todayCount,
+  sort,
+  onSort,
+}: {
+  filter: PeopleFilter;
+  onChange: (patch: Partial<PeopleFilter>) => void;
+  onClear: () => void;
+  isFiltered: boolean;
+  people: Person[];
+  /** People passing every filter except the ones named. */
+  matching: (...skip: PeopleDimension[]) => Person[];
+  flow: LeadFlow | null;
+  /** Null where nothing can be due: a company without stages. */
+  todayCount: number | null;
+  sort: PeopleSort;
+  /** Absent where there is only one sensible order. */
+  onSort?: (sort: PeopleSort) => void;
+}) {
+  const { translate: t } = useTranslation();
+  const sourceLabel = useSourceLabel();
+  const fade = useScrollEdgeFade<HTMLDivElement>();
+
+  const optionsOf = (
+    dimension: PeopleDimension,
+    valuesOf: (p: Person) => string[],
+    label: (value: string) => string = (value) => value,
+  ): FilterOption[] => {
+    const counts = countBy(matching(dimension), valuesOf);
+    return Object.keys(countBy(people, valuesOf))
+      .map((value) => ({
+        value,
+        label: label(value),
+        count: counts[value] ?? 0,
+      }))
+      .sort((a, b) => a.label.localeCompare(b.label));
+  };
+
+  const lost = lostFields(flow);
+  const isLostStage = stageOf(flow, filter.stage)?.phase === "lost";
+  const fields = filterFields(flow).filter(
+    (f) => !lost.has(f.id) || isLostStage || filter.fields[f.id]?.length,
+  );
+
+  const moreCount =
+    activeFilterCount({ ...filter, tags: [], sources: [] }) +
+    (filter.waitingReply ? 1 : 0);
+
+  return (
+    <ConfigProvider theme={filterTheme}>
+      <div
+        {...fade}
+        className="shrink-0 flex items-center gap-[8px] mx-[20px] py-[10px] overflow-x-auto scrollbar-hide md:flex-wrap md:overflow-visible"
+      >
+        {todayCount != null && (
+          <Chip
+            active={filter.today}
+            onClick={() => onChange({ today: !filter.today })}
+            count={todayCount}
+          >
+            <Clock className="w-[14px] h-[14px]" />
+            {t("Needs attention today")}
+          </Chip>
+        )}
+
+        {fields.map((field) => {
+          const counts = countBy(matching(`field:${field.id}`), (p) => [
+            fieldValue(p, field.id),
+          ]);
+          return (
+            <FilterSelect
+              key={field.id}
+              label={field.label}
+              options={field.options!.map((option) => ({
+                value: option,
+                label: option,
+                count: counts[option] ?? 0,
+              }))}
+              value={filter.fields[field.id] ?? []}
+              onChange={(chosen) =>
+                onChange({ fields: { ...filter.fields, [field.id]: chosen } })
+              }
+            />
+          );
+        })}
+
+        <FilterSelect
+          label={t("Source")}
+          options={optionsOf("sources", (p) => [p.contact.source], sourceLabel)}
+          value={filter.sources}
+          onChange={(sources) => onChange({ sources })}
+        />
+        <FilterSelect
+          label={t("Tags")}
+          options={optionsOf("tags", (p) => p.contact.tags ?? [])}
+          value={filter.tags}
+          onChange={(tags) => onChange({ tags })}
+        />
+
+        <Popover
+          trigger="click"
+          placement="bottom"
+          color="var(--popover)"
+          content={
+            <ConfigProvider theme={filterTheme}>
+              <div className="w-[min(420px,calc(100vw-56px))] flex flex-col gap-[14px]">
+                <div className="flex">
+                  <Chip
+                    active={filter.waitingReply}
+                    onClick={() =>
+                      onChange({ waitingReply: !filter.waitingReply })
+                    }
+                    count={
+                      matching("more").filter((p) => p.waitingReply).length
+                    }
+                  >
+                    {t("Waiting for a reply")}
+                  </Chip>
+                </div>
+                <div className="grid grid-cols-2 gap-[8px]">
+                  <MoreFilterFields
+                    value={filter}
+                    onChange={onChange}
+                    tagCounts={countBy(
+                      matching("more"),
+                      (p) => p.contact.tags ?? [],
+                    )}
+                  />
+                </div>
+              </div>
+            </ConfigProvider>
+          }
+        >
+          <span>
+            <Chip active={moreCount > 0} count={moreCount || undefined}>
+              {t("More filters")}
+              <ChevronDown className="w-[13px] h-[13px] text-muted-foreground" />
+            </Chip>
+          </span>
+        </Popover>
+
+        {isFiltered && (
+          <button
+            type="button"
+            onClick={onClear}
+            className="shrink-0 h-[32px] px-[6px] text-[14px] text-primary hover:underline"
+          >
+            {t("Clear all")}
+          </button>
+        )}
+
+        {onSort && (
+          <Dropdown
+            trigger={["click"]}
+            menu={{
+              items: (Object.keys(SORT_LABELS) as PeopleSort[]).map((key) => ({
+                key,
+                label: t(SORT_LABELS[key]),
+                extra: key === sort && <Check className="w-[15px] h-[15px]" />,
+              })),
+              onClick: ({ key }) => onSort(key as PeopleSort),
+            }}
+          >
+            <button
+              type="button"
+              title={t("Sort")}
+              className="ms-auto shrink-0 whitespace-nowrap inline-flex items-center gap-[6px] h-[32px] px-[10px] rounded-full text-[14px] text-muted-foreground hover:bg-muted"
+            >
+              <ArrowDownUp className="w-[14px] h-[14px]" />
+              {t(SORT_LABELS[sort])}
+            </button>
+          </Dropdown>
+        )}
+      </div>
+    </ConfigProvider>
+  );
+}

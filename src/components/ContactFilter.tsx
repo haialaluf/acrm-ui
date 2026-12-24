@@ -4,124 +4,18 @@ import dayjs, { type Dayjs } from "dayjs";
 import { ChevronDown, Search, SlidersHorizontal, X } from "lucide-react";
 import { useTranslation } from "@/hooks/useTranslation";
 import { useContactTags } from "@/queries/useContactTags";
-import { useContactSources } from "@/queries/useContactSources";
+import { useContactSources, useSourceLabel } from "@/queries/useContactSources";
 import type { ContactWithAddressesRow } from "@/supabase/client";
 import { datePickerTokens } from "@/components/antdTokens";
-import { contactEmail } from "@/utils/ContactAddressUtils";
-
-/**
- * Filter shape shared by the contact list and the bulk-send wizard recipients
- * step.
- *
- * - `tags` / `excludeTags`: a contact must have *any* of `tags` (OR include)
- *   and *none* of `excludeTags`.
- * - `sources`: OR semantics.
- * - `dateFrom`/`dateTo`: contact `created_at`, inclusive.
- * - `recvSince`/`sentSince`: ms epoch. Match contacts that *have* received /
- *   sent a message since that instant (last message in that direction is at or
- *   after it).
- * - `notRecvSince`/`notSentSince`: ms epoch. The inverse - contacts that have
- *   *not* received / sent a message since then (last one predates it, or they
- *   never had one). Useful for finding stale / re-engagement contacts. All four
- *   are resolved server-side by `useContactActivityMatch`, which hands
- *   `applyContactFilter` a ready predicate.
- */
-export interface ContactFilterValue {
-  search: string;
-  tags: string[];
-  excludeTags: string[];
-  sources: string[];
-  dateFrom: number | null;
-  dateTo: number | null;
-  recvSince: number | null;
-  notRecvSince: number | null;
-  sentSince: number | null;
-  notSentSince: number | null;
-}
-
-export function emptyContactFilter(): ContactFilterValue {
-  return {
-    search: "",
-    tags: [],
-    excludeTags: [],
-    sources: [],
-    dateFrom: null,
-    dateTo: null,
-    recvSince: null,
-    notRecvSince: null,
-    sentSince: null,
-    notSentSince: null,
-  };
-}
-
-export function activeFilterCount(f: ContactFilterValue): number {
-  return (
-    (f.tags.length ? 1 : 0) +
-    (f.excludeTags.length ? 1 : 0) +
-    (f.sources.length ? 1 : 0) +
-    (f.dateFrom != null || f.dateTo != null ? 1 : 0) +
-    (f.recvSince != null ? 1 : 0) +
-    (f.notRecvSince != null ? 1 : 0) +
-    (f.sentSince != null ? 1 : 0) +
-    (f.notSentSince != null ? 1 : 0)
-  );
-}
-
-export function applyContactFilter<T extends ContactWithAddressesRow>(
-  contacts: T[],
-  f: ContactFilterValue,
-  /** Recency predicate from `useContactActivityMatch` - resolves the four
-   *  `*Since` fields server-side. Omitted / null when no recency filter is set
-   *  or its queries are still loading, in which case that dimension is skipped. */
-  activityMatch?: ((contact: ContactWithAddressesRow) => boolean) | null,
-): T[] {
-  const q = f.search.trim().toLowerCase().replace(/\s/g, "");
-  const digits = /^[\d+()-]+$/.test(q)
-    ? q.replace(/\D/g, "").replace(/^0/, "")
-    : "";
-  const tagSet = new Set(f.tags);
-  const excludeTagSet = new Set(f.excludeTags);
-  const sourceSet = new Set(f.sources);
-  return contacts.filter((c) => {
-    if (q) {
-      const hay = `${c.name ?? ""} ${contactEmail(c) ?? ""} ${(
-        c.addresses ?? []
-      )
-        .map((a) => a.address)
-        .join(" ")}`
-        .toLowerCase()
-        .replace(/\s/g, "");
-      if (!hay.includes(q) && !(digits.length > 2 && hay.includes(digits)))
-        return false;
-    }
-    if (tagSet.size && !(c.tags ?? []).some((t) => tagSet.has(t))) return false;
-    if (excludeTagSet.size && (c.tags ?? []).some((t) => excludeTagSet.has(t)))
-      return false;
-    if (sourceSet.size && !sourceSet.has(c.source)) return false;
-    if (f.dateFrom != null && new Date(c.created_at).getTime() < f.dateFrom)
-      return false;
-    if (f.dateTo != null && new Date(c.created_at).getTime() > f.dateTo)
-      return false;
-    if (activityMatch && !activityMatch(c)) return false;
-    return true;
-  });
-}
-
-function sourceLabel(id: string, t: (s: string) => string): string {
-  const map: Record<string, string> = {
-    manual: t("Manual"),
-    whatsapp: t("WhatsApp"),
-    import: t("Import"),
-    incoming_message: t("Incoming message"),
-    form: t("Form"),
-    api: t("API"),
-  };
-  return map[id] ?? id;
-}
+import {
+  activeFilterCount,
+  emptyContactFilter,
+  type ContactFilterValue,
+} from "@/utils/contactFilter";
 
 // Map antd field/dropdown tokens onto the app's CSS variables so the inputs
 // match the rest of the UI in both light and dark themes.
-const filterTheme = {
+export const filterTheme = {
   components: {
     Select: {
       colorBorder: "var(--border)",
@@ -296,6 +190,90 @@ function SinceFilter({ label, value, onChange }: SinceFilterProps) {
   );
 }
 
+/** The less used filters: everything beyond tags and source. Laid out by the
+ *  caller's grid. */
+export function MoreFilterFields({
+  value,
+  onChange,
+  tagCounts,
+  children,
+}: {
+  value: ContactFilterValue;
+  onChange: (f: ContactFilterValue) => void;
+  tagCounts: Record<string, number>;
+  /** An extra field, placed second. */
+  children?: ReactNode;
+}) {
+  const { translate: t } = useTranslation();
+  const { data: tags } = useContactTags();
+  const patch = (p: Partial<ContactFilterValue>) =>
+    onChange({ ...value, ...p });
+
+  return (
+    <>
+      <FilterField label={t("No tags")}>
+        <Select
+          mode="multiple"
+          allowClear
+          showSearch
+          optionFilterProp="label"
+          placeholder={t("Select")}
+          value={value.excludeTags}
+          onChange={(excludeTags) => patch({ excludeTags })}
+          maxTagCount="responsive"
+          style={{ width: "100%" }}
+          options={tags.map((tag) => ({
+            label: `${tag} (${tagCounts[tag] ?? 0})`,
+            value: tag,
+            disabled: value.tags.includes(tag),
+          }))}
+        />
+      </FilterField>
+
+      {children}
+
+      <FilterField label={t("Creation date")}>
+        <DatePicker.RangePicker
+          allowEmpty={[true, true]}
+          placeholder={[t("From"), t("To")]}
+          value={toRange(value.dateFrom, value.dateTo)}
+          presets={rangePresets(t)}
+          disabledDate={(d) => d && d.isAfter(dayjs().endOf("day"))}
+          onChange={(range) => {
+            const { from, to } = rangeToEpochs(range);
+            patch({ dateFrom: from, dateTo: to });
+          }}
+          style={{ width: "100%" }}
+        />
+      </FilterField>
+
+      {/* Received / not received since */}
+      <SinceFilter
+        label={t("Received since")}
+        value={value.recvSince}
+        onChange={(recvSince) => patch({ recvSince })}
+      />
+      <SinceFilter
+        label={t("Not received since")}
+        value={value.notRecvSince}
+        onChange={(notRecvSince) => patch({ notRecvSince })}
+      />
+
+      {/* Sent / not sent since */}
+      <SinceFilter
+        label={t("Sent since")}
+        value={value.sentSince}
+        onChange={(sentSince) => patch({ sentSince })}
+      />
+      <SinceFilter
+        label={t("Not sent since")}
+        value={value.notSentSince}
+        onChange={(notSentSince) => patch({ notSentSince })}
+      />
+    </>
+  );
+}
+
 interface ContactFilterProps {
   value: ContactFilterValue;
   onChange: (f: ContactFilterValue) => void;
@@ -312,6 +290,7 @@ export default function ContactFilter({
   const { translate: t } = useTranslation();
   const { data: tags } = useContactTags();
   const { data: sources } = useContactSources();
+  const sourceLabel = useSourceLabel();
   const [open, setOpen] = useState(false);
 
   const count = activeFilterCount(value);
@@ -341,8 +320,6 @@ export default function ContactFilter({
     label: `${tg} (${tagCounts[tg] ?? 0})`,
     value: tg,
   }));
-
-  const addedRange = toRange(value.dateFrom, value.dateTo);
 
   return (
     <ConfigProvider theme={filterTheme}>
@@ -400,7 +377,6 @@ export default function ContactFilter({
                   ) : null,
                 children: (
                   <div className="grid grid-cols-2 gap-[8px]">
-                    {/* Include / exclude tags */}
                     <FilterField label={t("With tags")}>
                       <Select
                         mode="multiple"
@@ -418,80 +394,27 @@ export default function ContactFilter({
                         }))}
                       />
                     </FilterField>
-                    <FilterField label={t("No tags")}>
-                      <Select
-                        mode="multiple"
-                        allowClear
-                        showSearch
-                        optionFilterProp="label"
-                        placeholder={t("Select")}
-                        value={value.excludeTags}
-                        onChange={(excludeTags) => patch({ excludeTags })}
-                        maxTagCount="responsive"
-                        style={{ width: "100%" }}
-                        options={tagOptions.map((o) => ({
-                          ...o,
-                          disabled: value.tags.includes(o.value),
-                        }))}
-                      />
-                    </FilterField>
-
-                    {/* Source + date added */}
-                    <FilterField label={t("Source")}>
-                      <Select
-                        mode="multiple"
-                        allowClear
-                        placeholder={t("Select")}
-                        value={value.sources}
-                        onChange={(sources) => patch({ sources })}
-                        maxTagCount="responsive"
-                        style={{ width: "100%" }}
-                        options={sources.map((s) => ({
-                          label: `${sourceLabel(s, t)} (${sourceCounts[s] ?? 0})`,
-                          value: s,
-                        }))}
-                      />
-                    </FilterField>
-                    <FilterField label={t("Creation date")}>
-                      <DatePicker.RangePicker
-                        allowEmpty={[true, true]}
-                        placeholder={[t("From"), t("To")]}
-                        value={addedRange}
-                        presets={rangePresets(t)}
-                        disabledDate={(d) =>
-                          d && d.isAfter(dayjs().endOf("day"))
-                        }
-                        onChange={(range) => {
-                          const { from, to } = rangeToEpochs(range);
-                          patch({ dateFrom: from, dateTo: to });
-                        }}
-                        style={{ width: "100%" }}
-                      />
-                    </FilterField>
-
-                    {/* Received / not received since */}
-                    <SinceFilter
-                      label={t("Received since")}
-                      value={value.recvSince}
-                      onChange={(recvSince) => patch({ recvSince })}
-                    />
-                    <SinceFilter
-                      label={t("Not received since")}
-                      value={value.notRecvSince}
-                      onChange={(notRecvSince) => patch({ notRecvSince })}
-                    />
-
-                    {/* Sent / not sent since */}
-                    <SinceFilter
-                      label={t("Sent since")}
-                      value={value.sentSince}
-                      onChange={(sentSince) => patch({ sentSince })}
-                    />
-                    <SinceFilter
-                      label={t("Not sent since")}
-                      value={value.notSentSince}
-                      onChange={(notSentSince) => patch({ notSentSince })}
-                    />
+                    <MoreFilterFields
+                      value={value}
+                      onChange={onChange}
+                      tagCounts={tagCounts}
+                    >
+                      <FilterField label={t("Source")}>
+                        <Select
+                          mode="multiple"
+                          allowClear
+                          placeholder={t("Select")}
+                          value={value.sources}
+                          onChange={(sources) => patch({ sources })}
+                          maxTagCount="responsive"
+                          style={{ width: "100%" }}
+                          options={sources.map((s) => ({
+                            label: `${sourceLabel(s)} (${sourceCounts[s] ?? 0})`,
+                            value: s,
+                          }))}
+                        />
+                      </FilterField>
+                    </MoreFilterFields>
                   </div>
                 ),
               },

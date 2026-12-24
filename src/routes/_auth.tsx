@@ -105,6 +105,7 @@ function AppLayout() {
     isEmailBuilderRoute ||
     isAutomationEditorRoute ||
     isLeadsRoute ||
+    pathname === "/people" ||
     pathname === "/ask";
 
   /**

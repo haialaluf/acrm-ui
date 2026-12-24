@@ -45,6 +45,23 @@ const SOURCE_LABELS: Record<ContactSource, string> = {
   api_lead: "Lead API / website form",
 };
 
+/** Values older versions wrote, which `ContactSource` no longer lists. */
+const LEGACY_SOURCE_LABELS: Record<string, string> = {
+  import: "Import",
+  incoming_message: "Incoming message",
+  form: "Form",
+  api: "API",
+};
+
+export function useSourceLabel() {
+  const { translate: t } = useTranslation();
+  return (source: string) => {
+    const label =
+      SOURCE_LABELS[source as ContactSource] ?? LEGACY_SOURCE_LABELS[source];
+    return label ? t(label) : source;
+  };
+}
+
 export type ContactSourceOption = { id: string; name: string };
 
 /**

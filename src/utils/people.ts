@@ -7,6 +7,11 @@ import type {
   LeadFlow,
   LeadStage,
 } from "@/supabase/client";
+import {
+  applyContactFilter,
+  emptyContactFilter,
+  type ContactFilterValue,
+} from "./contactFilter";
 import { currentLead, queueGroupOf, stageOf, waitingSince } from "./leads";
 import { sessionStats } from "./sessions";
 
@@ -241,11 +246,27 @@ export function buildPeople(data: PeopleData, now: Dayjs): Person[] {
 
 export type PeopleSort = "attention" | "newest" | "name";
 
-const nameOf = (p: Person) =>
-  [p.contact.name, p.contact.surname].filter(Boolean).join(" ");
+/**
+ * The A-Z index letter a contact files under. Anything that does not start
+ * with a letter - unnamed contacts, names starting with a digit or a symbol -
+ * collects under "#", which the sort keeps at the end so an unnamed contact
+ * never opens the list.
+ */
+export function sectionLetter(name: string | null | undefined): string {
+  const first = name?.trim().charAt(0);
+  if (!first || !/\p{L}/u.test(first)) return "#";
+  return first.toLocaleUpperCase();
+}
 
-const byName = (a: Person, b: Person) =>
-  nameOf(a).localeCompare(nameOf(b)) || a.id.localeCompare(b.id);
+function byName(a: Person, b: Person) {
+  const [nameA, nameB] = [a.contact.name ?? "", b.contact.name ?? ""];
+  return (
+    Number(sectionLetter(nameA) === "#") -
+      Number(sectionLetter(nameB) === "#") ||
+    nameA.localeCompare(nameB, undefined, { sensitivity: "base" }) ||
+    a.id.localeCompare(b.id)
+  );
+}
 
 const byNewest = (a: Person, b: Person) =>
   Date.parse(b.arrivedAt) - Date.parse(a.arrivedAt) || byName(a, b);
@@ -320,4 +341,106 @@ export function peopleTabs(
     tab(NO_STAGE_TAB),
     ...(isTherapy ? [tab(ARCHIVED_TAB)] : []),
   ];
+}
+
+export type PeopleFilter = ContactFilterValue & {
+  /** A `PeopleTab` id. Null is everyone who is not archived. */
+  stage: string | null;
+  today: boolean;
+  waitingReply: boolean;
+  /** Chosen options by lead field id. */
+  fields: Record<string, string[]>;
+};
+
+export const emptyPeopleFilter = (): PeopleFilter => ({
+  ...emptyContactFilter(),
+  stage: null,
+  today: false,
+  waitingReply: false,
+  fields: {},
+});
+
+export type PeopleDimension =
+  | "search"
+  | "stage"
+  | "today"
+  | "tags"
+  | "sources"
+  | "more"
+  | `field:${string}`;
+
+export const fieldValue = (p: Person, fieldId: string) =>
+  String(p.lead?.pipeline.fields[fieldId] ?? "");
+
+/**
+ * Applies the filter one dimension at a time. The returned function leaves out
+ * the dimensions it is given, which is how a tab or an option counts the people
+ * it would show if it were the one chosen.
+ */
+export function peopleMatcher(
+  people: Person[],
+  filter: PeopleFilter,
+  flow: LeadFlow | null,
+  activityMatch: ((contact: ContactWithAddressesRow) => boolean) | null = null,
+) {
+  const contacts = people.map((p) => p.contact);
+  const contactHits = (
+    part: Partial<ContactFilterValue>,
+    match?: typeof activityMatch,
+  ) => {
+    const hits = new Set(
+      applyContactFilter(contacts, { ...emptyContactFilter(), ...part }, match),
+    );
+    return (p: Person) => hits.has(p.contact);
+  };
+
+  const { search, tags, sources, stage } = filter;
+  const inMore = contactHits(
+    {
+      excludeTags: filter.excludeTags,
+      dateFrom: filter.dateFrom,
+      dateTo: filter.dateTo,
+    },
+    activityMatch,
+  );
+
+  const checks: [PeopleDimension, (p: Person) => boolean][] = [
+    ["search", contactHits({ search })],
+    ["stage", stage ? (p) => p.tab === stage : (p) => p.tab !== ARCHIVED_TAB],
+    ["tags", contactHits({ tags })],
+    ["sources", contactHits({ sources })],
+    ["more", (p) => inMore(p) && (!filter.waitingReply || p.waitingReply)],
+  ];
+  if (filter.today) {
+    checks.push(["today", (p) => p.needsToday]);
+  }
+  for (const { id } of flow?.fields ?? []) {
+    const chosen = filter.fields[id];
+    if (chosen?.length) {
+      checks.push([`field:${id}`, (p) => chosen.includes(fieldValue(p, id))]);
+    }
+  }
+
+  return (...skip: PeopleDimension[]) => {
+    const active = checks.filter(([dimension]) => !skip.includes(dimension));
+    return people.filter((p) => active.every(([, check]) => check(p)));
+  };
+}
+
+/** Fields a person can be filtered by: the ones with a fixed set of options. */
+export const filterFields = (flow: LeadFlow | null) =>
+  (flow?.fields ?? []).filter((f) => f.type === "select" && f.options?.length);
+
+/** Fields asked for when a lead is lost, such as the reason. They are empty for
+ *  everyone else. */
+export const lostFields = (flow: LeadFlow | null) =>
+  new Set(
+    flow?.stages.filter((s) => s.phase === "lost").flatMap((s) => s.requires),
+  );
+
+/** The one field shown as a column. */
+export function columnField(flow: LeadFlow | null) {
+  const lost = lostFields(flow);
+  const fields = (flow?.fields ?? []).filter((f) => !lost.has(f.id));
+  return fields.find((f) => filterFields(flow).includes(f)) ?? fields[0];
 }

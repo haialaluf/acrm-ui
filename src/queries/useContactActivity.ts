@@ -3,7 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/supabase/client";
 import type { ContactWithAddressesRow } from "@/supabase/client";
 import useBoundStore from "@/stores/useBoundStore";
-import type { ContactFilterValue } from "@/components/ContactFilter";
+import type { ContactFilterValue } from "@/utils/contactFilter";
 import { queryKeys } from "./queryKeys";
 
 /** Last-message timestamps (ms epoch) for one contact, or null when the contact

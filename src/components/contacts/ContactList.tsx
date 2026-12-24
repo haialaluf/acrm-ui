@@ -13,13 +13,22 @@ export type ContactRow = {
   kind: "contact";
   key: string;
   contact: ContactWithAddressesRow;
-  subtitle: string;
+  subtitle: ReactNode;
   disabledReason?: string;
 };
 
 export type ContactListRow =
   | { kind: "letter"; key: string; letter: string }
+  | { kind: "heading"; key: string; height: number; content: ReactNode }
   | ContactRow;
+
+/** A column after the name. `className` sizes both its header and its cells. */
+export type ContactColumn = {
+  id: string;
+  label: string;
+  className: string;
+  render: (key: string) => ReactNode;
+};
 
 const LETTER_HEIGHT = 28;
 const ROW_GAP = 4;
@@ -41,6 +50,8 @@ export default function ContactList({
   empty,
   className,
   scrollResetKey,
+  columns,
+  nameLabel,
 }: {
   rows: ContactListRow[];
   dense?: boolean;
@@ -54,6 +65,9 @@ export default function ContactList({
    *  from: a shrunken list otherwise keeps the old offset, leaving the user at
    *  the tail of their search results with the rest above them. */
   scrollResetKey?: unknown;
+  columns?: ContactColumn[];
+  /** Present to draw the row of column titles; this one is the name's. */
+  nameLabel?: string;
 }) {
   const scroller = useRef<HTMLDivElement>(null);
   const rowHeight = dense ? DENSE_ROW_HEIGHT : ROW_HEIGHT;
@@ -61,8 +75,11 @@ export default function ContactList({
   const virtualizer = useVirtualizer({
     count: rows.length,
     getScrollElement: () => scroller.current,
-    estimateSize: (i) =>
-      rows[i].kind === "letter" ? LETTER_HEIGHT : rowHeight,
+    estimateSize: (i) => {
+      const row = rows[i];
+      if (row.kind === "letter") return LETTER_HEIGHT;
+      return row.kind === "heading" ? row.height : rowHeight;
+    },
     getItemKey: (i) => rows[i].key,
     overscan: 8,
   });
@@ -82,6 +99,18 @@ export default function ContactList({
       ref={scroller}
       className={`grow min-h-0 overflow-y-auto [scrollbar-gutter:stable] w-full px-[10px] ${className ?? ""}`}
     >
+      {nameLabel && rows.length > 0 && (
+        <div
+          className={`sticky top-0 z-10 flex items-center h-[32px] px-[10px] bg-background border-b border-border text-[13px] text-muted-foreground ${dense ? "gap-[10px]" : "gap-[15px]"}`}
+        >
+          <span className="grow-[2] basis-0 min-w-0">{nameLabel}</span>
+          {columns?.map((c) => (
+            <span key={c.id} className={`truncate ${c.className}`}>
+              {c.label}
+            </span>
+          ))}
+        </div>
+      )}
       {rows.length === 0 ? (
         empty
       ) : (
@@ -106,6 +135,8 @@ export default function ContactList({
                   <div className="h-full flex items-center px-[10px] text-[12px] font-semibold tracking-[0.08em] text-muted-foreground">
                     {row.letter}
                   </div>
+                ) : row.kind === "heading" ? (
+                  row.content
                 ) : (
                   <div style={{ height: virtualRow.size - ROW_GAP }}>
                     <ContactListItem
@@ -120,7 +151,13 @@ export default function ContactList({
                           : undefined
                       }
                       onOpen={onOpen ? () => onOpen(row.key) : undefined}
-                    />
+                    >
+                      {columns?.map((c) => (
+                        <div key={c.id} className={c.className}>
+                          {c.render(row.key)}
+                        </div>
+                      ))}
+                    </ContactListItem>
                   </div>
                 )}
               </div>

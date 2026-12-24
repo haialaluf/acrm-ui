@@ -10,11 +10,12 @@ import ContactListToolbar from "@/components/contacts/ContactListToolbar";
 import { useTranslation } from "@/hooks/useTranslation";
 import { useContacts } from "@/queries/useContacts";
 import { useContactActivityMatch } from "@/queries/useContactActivity";
-import ContactFilter, {
+import ContactFilter from "@/components/ContactFilter";
+import {
   applyContactFilter,
   emptyContactFilter,
   type ContactFilterValue,
-} from "@/components/ContactFilter";
+} from "@/utils/contactFilter";
 
 import QuotaMeter from "./QuotaMeter";
 import {

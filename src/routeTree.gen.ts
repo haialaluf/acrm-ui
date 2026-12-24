@@ -17,6 +17,7 @@ import { Route as OauthFacebookRouteImport } from './routes/oauth/facebook'
 import { Route as OauthConsentRouteImport } from './routes/oauth/consent'
 import { Route as OauthCallbackRouteImport } from './routes/oauth/callback'
 import { Route as AuthStatsRouteImport } from './routes/_auth/stats'
+import { Route as AuthPeopleRouteImport } from './routes/_auth/people'
 import { Route as AuthAskRouteImport } from './routes/_auth/ask'
 import { Route as AuthTemplatesIndexRouteImport } from './routes/_auth/templates/index'
 import { Route as AuthStatsIndexRouteImport } from './routes/_auth/stats/index'
@@ -134,6 +135,11 @@ const OauthCallbackRoute = OauthCallbackRouteImport.update({
 const AuthStatsRoute = AuthStatsRouteImport.update({
   id: '/stats',
   path: '/stats',
+  getParentRoute: () => AuthRoute,
+} as any)
+const AuthPeopleRoute = AuthPeopleRouteImport.update({
+  id: '/people',
+  path: '/people',
   getParentRoute: () => AuthRoute,
 } as any)
 const AuthAskRoute = AuthAskRouteImport.update({
@@ -578,6 +584,7 @@ const AuthIntegrationsWhatsappOrgAddressIdTemplatesTemplateIdRoute =
 export interface FileRoutesByFullPath {
   '/login': typeof LoginRoute
   '/ask': typeof AuthAskRoute
+  '/people': typeof AuthPeopleRoute
   '/stats': typeof AuthStatsRouteWithChildren
   '/oauth/callback': typeof OauthCallbackRoute
   '/oauth/consent': typeof OauthConsentRoute
@@ -666,6 +673,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/login': typeof LoginRoute
   '/ask': typeof AuthAskRoute
+  '/people': typeof AuthPeopleRoute
   '/oauth/callback': typeof OauthCallbackRoute
   '/oauth/consent': typeof OauthConsentRoute
   '/oauth/facebook': typeof OauthFacebookRoute
@@ -755,6 +763,7 @@ export interface FileRoutesById {
   '/_auth': typeof AuthRouteWithChildren
   '/login': typeof LoginRoute
   '/_auth/ask': typeof AuthAskRoute
+  '/_auth/people': typeof AuthPeopleRoute
   '/_auth/stats': typeof AuthStatsRouteWithChildren
   '/oauth/callback': typeof OauthCallbackRoute
   '/oauth/consent': typeof OauthConsentRoute
@@ -845,6 +854,7 @@ export interface FileRouteTypes {
   fullPaths:
     | '/login'
     | '/ask'
+    | '/people'
     | '/stats'
     | '/oauth/callback'
     | '/oauth/consent'
@@ -933,6 +943,7 @@ export interface FileRouteTypes {
   to:
     | '/login'
     | '/ask'
+    | '/people'
     | '/oauth/callback'
     | '/oauth/consent'
     | '/oauth/facebook'
@@ -1021,6 +1032,7 @@ export interface FileRouteTypes {
     | '/_auth'
     | '/login'
     | '/_auth/ask'
+    | '/_auth/people'
     | '/_auth/stats'
     | '/oauth/callback'
     | '/oauth/consent'
@@ -1177,6 +1189,13 @@ declare module '@tanstack/react-router' {
       path: '/stats'
       fullPath: '/stats'
       preLoaderRoute: typeof AuthStatsRouteImport
+      parentRoute: typeof AuthRoute
+    }
+    '/_auth/people': {
+      id: '/_auth/people'
+      path: '/people'
+      fullPath: '/people'
+      preLoaderRoute: typeof AuthPeopleRouteImport
       parentRoute: typeof AuthRoute
     }
     '/_auth/ask': {
@@ -1759,6 +1778,7 @@ const AuthStatsRouteWithChildren = AuthStatsRoute._addFileChildren(
 
 interface AuthRouteChildren {
   AuthAskRoute: typeof AuthAskRoute
+  AuthPeopleRoute: typeof AuthPeopleRoute
   AuthStatsRoute: typeof AuthStatsRouteWithChildren
   AuthIndexRoute: typeof AuthIndexRoute
   AuthAgentsAgentIdRoute: typeof AuthAgentsAgentIdRoute
@@ -1832,6 +1852,7 @@ interface AuthRouteChildren {
 
 const AuthRouteChildren: AuthRouteChildren = {
   AuthAskRoute: AuthAskRoute,
+  AuthPeopleRoute: AuthPeopleRoute,
   AuthStatsRoute: AuthStatsRouteWithChildren,
   AuthIndexRoute: AuthIndexRoute,
   AuthAgentsAgentIdRoute: AuthAgentsAgentIdRoute,

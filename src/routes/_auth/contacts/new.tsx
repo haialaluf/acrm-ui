@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import SectionHeader from "@/components/SectionHeader";
 import { useTranslation } from "@/hooks/useTranslation";
 import { useWorkspace } from "@/hooks/useWorkspace";
@@ -427,6 +427,18 @@ function ConflictWarning({
       {t("Already belongs to")}{" "}
       <span dir="ltr">{conflict.contact_name || t("another contact")}</span> -{" "}
       {t("saving will offer to merge the two contacts")}
+      {conflict.contact_id && (
+        <>
+          {" · "}
+          <Link
+            to="/contacts/$contactId"
+            params={{ contactId: conflict.contact_id }}
+            className="underline"
+          >
+            {t("Open their card")}
+          </Link>
+        </>
+      )}
     </div>
   );
 }
