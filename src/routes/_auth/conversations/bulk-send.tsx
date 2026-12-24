@@ -21,7 +21,11 @@ import { useIntegrations } from "@/hooks/useIntegrations";
 import { useOutboundChannels } from "@/hooks/useAccess";
 import IntegrationGate from "@/components/IntegrationGate";
 import { pushMessageToStore } from "@/utils/MessageUtils";
-import { startConversation } from "@/utils/ConversationUtils";
+import {
+  activeConversation,
+  loadActiveConversations,
+  startConversation,
+} from "@/utils/ConversationUtils";
 import useBoundStore from "@/stores/useBoundStore";
 import {
   type ConversationInsert,
@@ -653,13 +657,28 @@ function BulkSendWizard() {
       }
     }
 
-    const storeConvs = useBoundStore.getState().chat.conversations;
-
     // Both channels write a conversation per recipient, because
     // messages.conversation_id is NOT NULL. For email that means the contact's
     // timeline shows what they were sent, on the same footing as their chats.
     const orgAddress =
       channel === "email" ? emailAddress!.address : whatsappAddress!.address;
+
+    if (channel === "whatsapp") {
+      try {
+        await loadActiveConversations({
+          organizationId: activeOrgId,
+          organizationAddress: orgAddress,
+          service: channel,
+          contactAddresses: items.map(({ recipient }) => recipient.address),
+        });
+      } catch (e) {
+        console.error("loading existing conversations failed", e);
+        setSendError(describeError(e));
+        setProgress({ sent: 0, failed: recipients.length });
+        setStage("done");
+        return;
+      }
+    }
 
     for (const { recipient, scheduledIso } of items) {
       // The address is the recipient - not "the contact's phone", which would
@@ -672,11 +691,7 @@ function BulkSendWizard() {
       let conv: ConversationRow | undefined =
         channel === "email"
           ? undefined
-          : Array.from(storeConvs.values()).find(
-              (c) =>
-                c.organization_address === orgAddress &&
-                c.contact_address === address,
-            );
+          : activeConversation(orgAddress, address);
 
       if (!conv) {
         const record = startConversation({
@@ -729,6 +744,7 @@ function BulkSendWizard() {
               template: template!,
               vars,
               headerMedia,
+              headerMediaName,
               agentId,
               scheduledAt: scheduledIso,
               bookingToken: bookingTokens.get(contact.id),

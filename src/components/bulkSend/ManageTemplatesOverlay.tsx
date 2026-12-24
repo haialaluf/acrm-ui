@@ -68,10 +68,10 @@ export default function ManageTemplatesOverlay({
               ? {
                   title: t("Edit template"),
                   onBack,
-                  onDelete: () =>
+                  onDelete: (onError) =>
                     deleteTemplate.mutate(
                       { template: view.template, organizationAddress },
-                      { onSuccess: () => setView({ mode: "list" }) },
+                      { onSuccess: () => setView({ mode: "list" }), onError },
                     ),
                   deleteLoading: deleteTemplate.isPending,
                 }

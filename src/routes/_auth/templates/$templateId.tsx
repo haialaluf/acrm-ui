@@ -51,12 +51,13 @@ function EditTemplateBody() {
     <TemplateEditor
       header={{
         title: t("Edit template"),
-        onDelete: () => {
+        onDelete: (onError) => {
           deleteTemplate.mutate(
             { template, organizationAddress: address },
             {
               onSuccess: () =>
                 navigate({ to: "..", hash: (prevHash) => prevHash! }),
+              onError,
             },
           );
         },

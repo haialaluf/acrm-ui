@@ -307,7 +307,7 @@ const FilePreviewer = () => {
             />
             {!previewDraft.caption && (
               <div
-                className="absolute top-[10px] left-[16px] text-[17px] leading-[24px] text-muted-foreground pointer-events-none"
+                className="absolute top-[10px] start-[16px] text-[17px] leading-[24px] text-muted-foreground pointer-events-none"
                 onClick={() => editableDiv.current?.focus()}
               >
                 {t("Write a message")}

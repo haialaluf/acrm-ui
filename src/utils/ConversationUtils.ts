@@ -1,4 +1,5 @@
 import useBoundStore from "@/stores/useBoundStore";
+import { inChunks } from "@/utils/groups";
 import { uuidv7 } from "@/utils/uuid";
 import {
   type AIAgentExtra,
@@ -174,6 +175,70 @@ export function startConversation(conv: ConversationInsert) {
   pushConversationToStore(record);
 
   return record;
+}
+
+const LOOKUP_CHUNK_SIZE = 200;
+const LOOKUP_ROW_LIMIT = 1000;
+
+/**
+ * Loads into the store the active conversation of every counterpart that has
+ * one. The store alone only knows the chats the sidebar has paged to, and
+ * starting a second conversation for anyone else hides what their current one
+ * carries: a paused agent, or a chat assigned to a person.
+ */
+export async function loadActiveConversations({
+  organizationId,
+  organizationAddress,
+  service,
+  contactAddresses,
+}: {
+  organizationId: string;
+  organizationAddress: string;
+  service: ConversationRow["service"];
+  contactAddresses: string[];
+}) {
+  const loadChunk = async (addresses: string[]): Promise<ConversationRow[]> => {
+    const { data } = await supabase
+      .from("conversations")
+      .select()
+      .eq("organization_id", organizationId)
+      .eq("organization_address", organizationAddress)
+      .eq("service", service)
+      .eq("status", "active")
+      .in("contact_address", addresses)
+      .order("created_at", { ascending: false })
+      .limit(LOOKUP_ROW_LIMIT)
+      .throwOnError();
+
+    if (data.length < LOOKUP_ROW_LIMIT) return data;
+
+    // Newest first, so whoever is on a full page has their newest row there.
+    const found = new Set(data.map((conv) => conv.contact_address));
+    const missing = addresses.filter((address) => !found.has(address));
+
+    return missing.length ? [...data, ...(await loadChunk(missing))] : data;
+  };
+
+  const pages = await Promise.all(
+    [...inChunks(contactAddresses, LOOKUP_CHUNK_SIZE)].map(loadChunk),
+  );
+
+  useBoundStore.getState().chat.pushConversations(pages.flat());
+}
+
+/** The conversation the server would attach a new message from this
+ *  counterpart to, from the store. */
+export function activeConversation(
+  organizationAddress: string,
+  contactAddress: string,
+) {
+  const { threads, conversations } = useBoundStore.getState().chat;
+  const thread = threads.get(
+    contactThreadKey(organizationAddress, contactAddress),
+  );
+  const conv = thread && conversations.get(thread.primaryConvId);
+
+  return conv?.status === "active" ? conv : undefined;
 }
 
 /** Conversation ids of the thread a row belongs to, from the store. */

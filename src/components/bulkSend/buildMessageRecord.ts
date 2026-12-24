@@ -29,6 +29,7 @@ export function buildMessageRecord({
   template,
   vars,
   headerMedia,
+  headerMediaName,
   agentId,
   scheduledAt,
   bookingToken,
@@ -39,6 +40,7 @@ export function buildMessageRecord({
   vars: Record<string, VarValue>;
   /** Public URL for a media header (image/video/document), when required. */
   headerMedia?: string;
+  headerMediaName?: string;
   agentId?: string;
   scheduledAt?: string;
   /** This contact's own booking-link token, for a template whose URL button
@@ -84,7 +86,13 @@ export function buildMessageRecord({
         ? { type: "image" as const, image: { link: mediaLink } }
         : mediaFormat === "VIDEO"
           ? { type: "video" as const, video: { link: mediaLink } }
-          : { type: "document" as const, document: { link: mediaLink } };
+          : {
+              type: "document" as const,
+              document: {
+                link: mediaLink,
+                ...(headerMediaName && { filename: headerMediaName }),
+              },
+            };
     components.push({ type: "header", parameters: [param] });
   } else if (headParams.length) {
     components.push({

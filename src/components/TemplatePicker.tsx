@@ -16,7 +16,9 @@ export default function TemplatePicker() {
 
   const orgAddress = conv?.organization_address;
   const { data: templates, isLoading } = useTemplates(orgAddress);
-  const { data: contact } = useContactByAddress(conv?.contact_address);
+  const { data: contact, isPending: isContactPending } = useContactByAddress(
+    conv?.contact_address,
+  );
   const approved = templates?.filter((t) => t.status === "APPROVED");
 
   const [search, setSearch] = useState("");
@@ -86,6 +88,10 @@ export default function TemplatePicker() {
             <div className="px-[10px] py-[8px] text-muted-foreground text-[13px]">
               {t("Loading...")}
             </div>
+          ) : !contact && !isContactPending ? (
+            <div className="px-[10px] py-[8px] text-muted-foreground text-[13px]">
+              {t("To send a template, first link this chat to a contact.")}
+            </div>
           ) : !filtered?.length ? (
             <div className="px-[10px] py-[8px] text-muted-foreground text-[13px]">
               {t("Only approved templates are shown")}
@@ -97,7 +103,7 @@ export default function TemplatePicker() {
               return (
                 <button
                   key={tpl.id}
-                  className="w-full text-left px-[10px] py-[8px] rounded-xl hover:bg-accent cursor-pointer"
+                  className="w-full text-start px-[10px] py-[8px] rounded-xl hover:bg-accent cursor-pointer"
                   onClick={() => select(tpl)}
                 >
                   <div className="font-medium text-[14px] truncate">
@@ -112,7 +118,7 @@ export default function TemplatePicker() {
           )}
           {orgAddress && (
             <div
-              className="w-full text-left px-[10px] py-[8px] rounded-xl hover:bg-accent cursor-pointer"
+              className="w-full text-start px-[10px] py-[8px] rounded-xl hover:bg-accent cursor-pointer"
               onClick={() => {
                 toggle("templatePicker", false);
                 navigate({

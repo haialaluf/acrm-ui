@@ -430,7 +430,7 @@ export default function ReviewStep({
                       </span>
                     </div>
                     <div className="text-[12px] text-muted-foreground">
-                      {t("To")} {dailyLimit} {t("per day")} -{" "}
+                      {t("Up to")} {dailyLimit} {t("per day")} -{" "}
                       {batches[0]?.list.length ?? 0} {t("today")},{" "}
                       {t("the rest on the following days")}
                     </div>

@@ -7,6 +7,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { modalTokens } from "@/components/antdTokens";
 import SectionHeader from "./SectionHeader";
 import Button from "./Button";
+import ConfirmModal from "./ConfirmModal";
 import HeaderButton from "./HeaderButton";
 import WithPreview from "./WithPreview";
 import SelectField from "./SelectField";
@@ -47,8 +48,8 @@ export default function TemplateEditor({
 }: {
   header: Pick<
     ComponentProps<typeof SectionHeader>,
-    "title" | "onBack" | "onDelete" | "deleteLoading"
-  >;
+    "title" | "onBack" | "deleteLoading"
+  > & { onDelete?: (onError: (error: Error) => void) => void };
   existingTemplate?: TemplateData;
   organizationAddress: string;
   /** Called after a successful save. When omitted, navigates up to the
@@ -69,6 +70,7 @@ export default function TemplateEditor({
   const updateMutation = useUpdateTemplate();
   const isPending = createMutation.isPending || updateMutation.isPending;
   const [submitError, setSubmitError] = useState<string | null>(null);
+  const [isConfirmingDelete, setIsConfirmingDelete] = useState(false);
   const [utilityWarning, setUtilityWarning] = useState<TemplateFormData | null>(
     null,
   );
@@ -248,6 +250,14 @@ export default function TemplateEditor({
     };
   }
 
+  function confirmDelete() {
+    setSubmitError(null);
+    header.onDelete?.((error) => {
+      setIsConfirmingDelete(false);
+      setSubmitError(error.message || t("Couldn't delete the template"));
+    });
+  }
+
   function onSubmit(data: TemplateFormData) {
     if (!existingTemplate && data.category === "UTILITY") {
       setUtilityWarning(data);
@@ -318,6 +328,7 @@ export default function TemplateEditor({
     <>
       <SectionHeader
         {...header}
+        onDelete={header.onDelete && (() => setIsConfirmingDelete(true))}
         action={
           <HeaderButton
             type="submit"
@@ -334,6 +345,16 @@ export default function TemplateEditor({
           />
         }
       />
+      {submitError && (
+        <div className="shrink-0 px-[20px] py-[14px]">
+          <Alert
+            type="error"
+            showIcon
+            closable={{ afterClose: () => setSubmitError(null) }}
+            title={submitError}
+          />
+        </div>
+      )}
       <WithPreview
         previewFirst
         preview={
@@ -347,15 +368,6 @@ export default function TemplateEditor({
           </>
         }
       >
-        {submitError && (
-          <Alert
-            type="error"
-            showIcon
-            closable={{ afterClose: () => setSubmitError(null) }}
-            title={submitError}
-            className="mb-[16px]"
-          />
-        )}
         <form id="template-form" onSubmit={handleSubmit(onSubmit)}>
           <SelectField<TemplateFormData>
             name="category"
@@ -529,6 +541,24 @@ export default function TemplateEditor({
           </div>
         </Modal>
       </ConfigProvider>
+      <ConfirmModal
+        open={isConfirmingDelete}
+        title={t("Delete this template?")}
+        confirmLabel={t("Delete")}
+        loading={header.deleteLoading}
+        onConfirm={confirmDelete}
+        onCancel={() => setIsConfirmingDelete(false)}
+        body={
+          <>
+            <p className="text-[15px] text-foreground">
+              {existingTemplate?.name}
+            </p>
+            <p className="text-[13px] text-muted-foreground mt-2">
+              {t("This action cannot be undone.")}
+            </p>
+          </>
+        }
+      />
     </>
   );
 }

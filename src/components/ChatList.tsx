@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef } from "react";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import useBoundStore from "@/stores/useBoundStore";
 import ChatListItem from "./ChatListItem";
-import { timestampDescending } from "@/stores/chatSlice";
+import { timestampDescending, type ThreadState } from "@/stores/chatSlice";
 import { filters, Filters } from "@/stores/uiSlice";
 import { useConversationsPage } from "@/queries/useConversationsPage";
 import { useTranslation } from "@/hooks/useTranslation";
@@ -72,34 +72,41 @@ const ChatList = () => {
     const loaded = threadKeys.map(describe);
 
     // A message can arrive over realtime for a thread no page has returned -
-    // a first-time contact, or one that sat below the loaded window. It is
-    // newer than everything on screen, so it belongs at the top; anything
-    // older stays hidden until the next refetch places it properly.
+    // a first-time contact, or one that sat below the loaded window. It belongs
+    // here once it is newer than the oldest loaded thread. Pinned threads ride
+    // on the first page whatever their age, so they say nothing about how far
+    // down the list is loaded.
     //
     // Only while the list is unnarrowed, though: search and tags are RPC-side
     // predicates with no local equivalent, so admitting a thread the server did
-    // not return would show a non-matching chat. With the store still holding
-    // the unfiltered list, that leaked every thread newer than the newest hit -
-    // i.e. search looked like it filtered nothing at all.
+    // not return would show a non-matching chat.
     const narrowed = !!searchPattern || tagsFilter.length > 0;
+    const loadedKeys = new Set(threadKeys);
+    const lastMessageTime = (thread?: ThreadState) =>
+      +new Date(thread?.lastMessageAt ?? 0);
 
-    const newestLoadedAt = narrowed
-      ? 0
-      : loaded.reduce(
-          (max, row) =>
-            Math.max(max, +new Date(row.thread?.lastMessageAt ?? 0)),
-          0,
-        );
+    const loadedBackTo = hasNextPage
+      ? loaded.reduce(
+          (oldest, row) =>
+            row.conv?.extra?.pinned
+              ? oldest
+              : Math.min(oldest, lastMessageTime(row.thread)),
+          Infinity,
+        )
+      : 0;
 
-    const arrived = newestLoadedAt
-      ? [...threads.values()]
-          .filter(
-            (thread) =>
-              !threadKeys.includes(thread.key) &&
-              +new Date(thread.lastMessageAt ?? 0) > newestLoadedAt,
-          )
-          .map((thread) => describe(thread.key))
-      : [];
+    const isListMissing = isLoading || (isError && !threadKeys.length);
+
+    const arrived =
+      narrowed || isListMissing
+        ? []
+        : [...threads.values()]
+            .filter(
+              (thread) =>
+                !loadedKeys.has(thread.key) &&
+                lastMessageTime(thread) > loadedBackTo,
+            )
+            .map((thread) => describe(thread.key));
 
     const rows = [...loaded, ...arrived].filter(
       (row) =>
@@ -124,6 +131,9 @@ const ChatList = () => {
     activeOrgId,
     searchPattern,
     tagsFilter,
+    hasNextPage,
+    isLoading,
+    isError,
   ]);
 
   // One extra row at the tail: the loading sentinel that pulls the next page.
