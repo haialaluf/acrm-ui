@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { X } from "lucide-react";
-import { ConfigProvider, TimePicker } from "antd";
+import { ConfigProvider } from "antd";
+import { TimePicker } from "@/components/DatePicker";
 import type { Dayjs } from "dayjs";
 import type {
   AutomationEventName,
@@ -10,7 +11,6 @@ import type {
 } from "@/supabase/client";
 import { WEEK_DAYS } from "@/supabase/types/automation_types";
 import { useTranslation } from "@/hooks/useTranslation";
-import { useHoverCapable } from "@/hooks/useHoverCapable";
 import { useContactTags } from "@/queries/useContactTags";
 import { useContactSourceOptions } from "@/queries/useContactSources";
 import { useCalendars } from "@/queries/useCalendars";
@@ -36,7 +36,6 @@ const timePickerTheme = { components: { DatePicker: timePickerTokens } };
 // last column, which completes the pick.
 function AddTimeInput({ onAdd }: { onAdd: (time: string) => void }) {
   const [open, setOpen] = useState(false);
-  const hoverCapable = useHoverCapable();
 
   useEffect(() => {
     if (!open) return;
@@ -65,9 +64,6 @@ function AddTimeInput({ onAdd }: { onAdd: (time: string) => void }) {
           minuteStep={5}
           needConfirm={false}
           allowClear={false}
-          // On touch the columns are the picker; a focused text field would
-          // only pop the keyboard over them.
-          inputReadOnly={!hoverCapable}
           className="w-[100px]"
           classNames={{ popup: { root: "trigger-time-popup" } }}
           onChange={(d: Dayjs | null) => d && onAdd(d.format("HH:mm"))}

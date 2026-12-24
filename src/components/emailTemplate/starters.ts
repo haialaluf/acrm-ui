@@ -209,6 +209,24 @@ export const STARTERS: Starter[] = [
 /** The stored project *is* the document - there is no wrapper to build, unlike
  *  the previous builder's `{ pages: [...] }`. Kept as a named function anyway so
  *  the two call sites read the same as before. */
-export function projectFor(content: JSONContent): EmailProjectData {
-  return content;
+export function projectFor(
+  content: JSONContent,
+  t: (key: string) => string,
+): EmailProjectData {
+  return translated(content, t);
+}
+
+function translated(
+  node: JSONContent,
+  t: (key: string) => string,
+): JSONContent {
+  const { text: words, attrs, content } = node;
+  return {
+    ...node,
+    ...(words && { text: t(words) }),
+    ...(node.type === "button" && {
+      attrs: { ...attrs, text: t(attrs?.text as string) },
+    }),
+    ...(content && { content: content.map((child) => translated(child, t)) }),
+  };
 }

@@ -1,6 +1,6 @@
 import { useContext, useState } from "react";
 import dayjs from "dayjs";
-import { DatePicker } from "antd";
+import { DatePicker } from "@/components/DatePicker";
 import { AlertCircle, ArrowRight, Calendar, Check, X } from "lucide-react";
 import Switch from "@/components/Switch";
 import { TickContext } from "@/contexts/useTick";

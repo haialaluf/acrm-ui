@@ -21,7 +21,7 @@ export default function ChatFilter() {
         <button
           key={filter}
           className={
-            "text-[14px] text-nowrap capitalize px-[12px] py-[6px] rounded-full" +
+            "text-[14px] text-nowrap first-letter:uppercase px-[12px] py-[6px] rounded-full" +
             (filter === appliedFilter
               ? " text-foreground bg-primary/10 hover:bg-primary/20 border border-primary"
               : " text-foreground bg-background hover:bg-accent border border-border")

@@ -1,4 +1,5 @@
 import IconTile from "@/components/IconTile";
+import { instagramHandle } from "@/utils/FormatUtils";
 import SectionBody from "@/components/SectionBody";
 import SectionHeader from "@/components/SectionHeader";
 import SectionItem from "@/components/SectionItem";
@@ -67,7 +68,7 @@ function InstagramIndex() {
             const extra =
               integration.extra as InstagramOrganizationAddressExtra | null;
             const title = extra?.username
-              ? `@${extra.username}`
+              ? instagramHandle(extra.username)
               : extra?.name || integration.address;
             return (
               <SectionItem

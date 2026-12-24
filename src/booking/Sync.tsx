@@ -245,7 +245,7 @@ function Field({
           type="button"
           onClick={copy}
           title={copied ? t("Copied") : t("Copy")}
-          className="shrink-0 text-muted-foreground hover:text-foreground"
+          className="shrink-0 p-[10px] -m-[10px] text-muted-foreground hover:text-foreground"
         >
           {copied ? (
             <Check className="h-[15px] w-[15px]" />

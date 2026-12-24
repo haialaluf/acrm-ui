@@ -22,7 +22,11 @@ import { AtSign, Hand } from "lucide-react";
 import { useCurrentAgent, useCurrentAgents } from "@/queries/useAgents";
 import { useContactByAddress } from "@/queries/useContacts";
 import { useContactAddress } from "@/queries/useContactsAddresses";
-import { formatPhoneNumber, nameInitials } from "@/utils/FormatUtils";
+import {
+  formatPhoneNumber,
+  instagramHandle,
+  nameInitials,
+} from "@/utils/FormatUtils";
 import { useNavigate } from "@tanstack/react-router";
 import { useThreadConversation } from "@/hooks/useThread";
 import {
@@ -169,7 +173,7 @@ export default function ChatListItem({ itemId }: { itemId: string }) {
     conversation?.name ||
     contact?.name ||
     contactAddressName(contactAddress) ||
-    (igExtra?.username ? `@${igExtra.username}` : undefined);
+    (igExtra?.username ? instagramHandle(igExtra.username) : undefined);
 
   // When there is no name, show the (formatted) contact address instead of "?".
   // WhatsApp addresses are phone numbers; Instagram addresses need no formatting.
@@ -271,13 +275,13 @@ export default function ChatListItem({ itemId }: { itemId: string }) {
                 )}
                 {mediaIcon}
                 {draft && (
-                  <div className="text-[14px] text-primary me-1">
+                  <div className="text-[14px] text-primary me-1 whitespace-nowrap">
                     {t("Draft:")}
                   </div>
                 )}
                 {preview?.content.type === "data" &&
                   preview?.content.kind === "template" && (
-                    <div className="text-[14px] text-primary me-1">
+                    <div className="text-[14px] text-primary me-1 whitespace-nowrap">
                       {t("Template:")}
                     </div>
                   )}

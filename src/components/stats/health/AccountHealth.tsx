@@ -42,7 +42,7 @@ const TEMPLATE_SEND_DAYS = 30;
  * is this number at risk, and what should be done about it.
  */
 export default function AccountHealth() {
-  const { translate: t } = useTranslation();
+  const { translate: t, currentLanguage } = useTranslation();
   const [range, setRange] = useState<number>(30);
   const [selected, setSelected] = useState<string | null>(null);
 
@@ -123,12 +123,15 @@ export default function AccountHealth() {
                 <span>·</span>
                 <span>
                   {t("Last checked")}{" "}
-                  {new Date(state.lastCheckedAt).toLocaleString(undefined, {
-                    day: "numeric",
-                    month: "short",
-                    hour: "2-digit",
-                    minute: "2-digit",
-                  })}
+                  {new Date(state.lastCheckedAt).toLocaleString(
+                    currentLanguage,
+                    {
+                      day: "numeric",
+                      month: "short",
+                      hour: "2-digit",
+                      minute: "2-digit",
+                    },
+                  )}
                 </span>
               </>
             )}

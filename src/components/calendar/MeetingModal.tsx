@@ -1,12 +1,6 @@
 import { useEffect, useState } from "react";
-import {
-  Button,
-  ConfigProvider,
-  DatePicker,
-  Input,
-  Modal,
-  TimePicker,
-} from "antd";
+import { Button, ConfigProvider, Input, Modal } from "antd";
+import { DatePicker, TimePicker } from "@/components/DatePicker";
 import dayjs, { type Dayjs } from "dayjs";
 import { useTranslation } from "@/hooks/useTranslation";
 import {
@@ -18,23 +12,14 @@ import {
 
 const theme = {
   token: {
-    colorPrimary: "var(--primary)",
     borderRadius: 10,
-    // antd can't derive a light tint from the var(--primary) string, so the
-    // selected time/date cell falls back to a near-black bg. Set it explicitly.
-    controlItemBgActive: "oklch(from var(--primary) l c h / 0.10)",
   },
   components: {
     Modal: modalTokens,
     Input: inputTokens,
     DatePicker: datePickerTokens,
     TimePicker: timePickerTokens,
-    Button: {
-      colorText: "var(--foreground)",
-      colorPrimary: "var(--primary)",
-      colorPrimaryHover: "var(--primary)",
-      colorPrimaryActive: "var(--primary)",
-    },
+    Button: { colorText: "var(--foreground)" },
   },
 };
 

@@ -249,7 +249,8 @@ export default function ResourcesSection<T extends FieldValues>({
                 href={resource.source.url}
                 target="_blank"
                 rel="noreferrer"
-                className="text-[13px] text-muted-foreground underline truncate"
+                dir="ltr"
+                className="text-[13px] text-muted-foreground underline truncate w-fit max-w-full"
               >
                 {resource.source.url}
               </a>

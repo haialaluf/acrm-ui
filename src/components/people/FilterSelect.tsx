@@ -2,6 +2,16 @@ import { Select } from "antd";
 
 export type FilterOption = { value: string; label: string; count: number };
 
+const overflow = { shiftX: true, adjustY: true };
+
+/** Under the filter, moved sideways where the screen would cut it. */
+const PLACEMENTS = {
+  bottomLeft: { points: ["tl", "bl"], offset: [0, 4], overflow },
+  bottomRight: { points: ["tr", "br"], offset: [0, 4], overflow },
+  topLeft: { points: ["bl", "tl"], offset: [0, -4], overflow },
+  topRight: { points: ["br", "tr"], offset: [0, -4], overflow },
+};
+
 /** One filter in the row above the list: its name, or what was chosen in it. */
 export default function FilterSelect({
   label,
@@ -29,6 +39,7 @@ export default function FilterSelect({
       optionFilterProp="label"
       showSearch={options.length > 8}
       popupMatchSelectWidth={false}
+      builtinPlacements={PLACEMENTS}
       maxTagCount={0}
       maxTagPlaceholder={() =>
         `${label}: ${nameOf(value[0])}${value.length > 1 ? ` +${value.length - 1}` : ""}`

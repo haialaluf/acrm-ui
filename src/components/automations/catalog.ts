@@ -131,7 +131,10 @@ export const TRIGGER_ICONS: Record<AutomationTrigger["kind"], LucideIcon> = {
 export { Bot, CheckCheck };
 
 /** A fresh step of the given type, with the defaults the drawer expects. */
-export function blankStep(type: StepType): AutomationStep {
+export function blankStep(
+  type: StepType,
+  t: (key: string) => string,
+): AutomationStep {
   const id = crypto.randomUUID().slice(0, 8);
 
   switch (type) {
@@ -151,13 +154,13 @@ export function blankStep(type: StepType): AutomationStep {
         branches: [
           {
             id: crypto.randomUUID().slice(0, 8),
-            name: "Variant A",
+            name: t("Variant A"),
             pct: 50,
             steps: [],
           },
           {
             id: crypto.randomUUID().slice(0, 8),
-            name: "Variant B",
+            name: t("Variant B"),
             pct: 50,
             steps: [],
           },
@@ -171,7 +174,7 @@ export function blankStep(type: StepType): AutomationStep {
         branches: [
           {
             id: crypto.randomUUID().slice(0, 8),
-            name: "Matches",
+            name: t("Matches"),
             rule: { all: [] },
             steps: [],
           },
@@ -179,7 +182,7 @@ export function blankStep(type: StepType): AutomationStep {
           // this the "everyone else" path.
           {
             id: crypto.randomUUID().slice(0, 8),
-            name: "Everyone else",
+            name: t("Everyone else"),
             steps: [],
           },
         ],

@@ -36,7 +36,7 @@ const FILTERS: { key: SuppressionKind | "all"; label: string }[] = [
  * and a bad thing to do casually.
  */
 export default function SuppressionList({ isOwner }: { isOwner: boolean }) {
-  const { translate: t } = useTranslation();
+  const { translate: t, currentLanguage } = useTranslation();
   const [filter, setFilter] = useState<SuppressionKind | "all">("all");
   const [confirming, setConfirming] = useState<string | null>(null);
 
@@ -106,7 +106,7 @@ export default function SuppressionList({ isOwner }: { isOwner: boolean }) {
                   <Chip tone={reason.tone}>{t(reason.label)}</Chip>
                   {reason.at && (
                     <span className="text-[11px] text-muted-foreground">
-                      {new Date(reason.at).toLocaleDateString(undefined, {
+                      {new Date(reason.at).toLocaleDateString(currentLanguage, {
                         day: "numeric",
                         month: "short",
                         year: "numeric",

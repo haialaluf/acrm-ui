@@ -22,7 +22,7 @@ export default function StatusBadge({
 }) {
   return (
     <span
-      className={`inline-block max-w-full truncate align-middle text-xs px-2 py-0.5 rounded-full capitalize ${TONE_CLASSES[tone]}`}
+      className={`inline-block max-w-full truncate align-middle text-xs px-2 py-0.5 rounded-full first-letter:uppercase ${TONE_CLASSES[tone]}`}
     >
       {label}
     </span>

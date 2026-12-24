@@ -1,5 +1,5 @@
 import { useMemo, useState, type ReactNode } from "react";
-import { Collapse, ConfigProvider, DatePicker, Input, Select } from "antd";
+import { Collapse, ConfigProvider, Input, Select } from "antd";
 import dayjs, { type Dayjs } from "dayjs";
 import { ChevronDown, Search, SlidersHorizontal, X } from "lucide-react";
 import { useTranslation } from "@/hooks/useTranslation";
@@ -7,6 +7,7 @@ import { useContactTags } from "@/queries/useContactTags";
 import { useContactSources, useSourceLabel } from "@/queries/useContactSources";
 import type { ContactWithAddressesRow } from "@/supabase/client";
 import { datePickerTokens } from "@/components/antdTokens";
+import { DatePicker, RangePicker } from "@/components/DatePicker";
 import {
   activeFilterCount,
   emptyContactFilter,
@@ -125,13 +126,15 @@ function toRange(
  *  so they line up consistently. */
 function FilterField({
   label,
+  fullOnPhone,
   children,
 }: {
   label: string;
+  fullOnPhone?: boolean;
   children: ReactNode;
 }) {
   return (
-    <div className="block">
+    <div className={`min-w-0 ${fullOnPhone ? "max-md:col-span-2" : ""}`}>
       <span className="text-[12px] text-muted-foreground block mb-[4px]">
         {label}
       </span>
@@ -177,6 +180,7 @@ function SinceFilter({ label, value, onChange }: SinceFilterProps) {
   return (
     <FilterField label={label}>
       <DatePicker
+        format="DD/MM/YY"
         allowClear
         showToday={false}
         placeholder={t("Date")}
@@ -211,7 +215,7 @@ export function MoreFilterFields({
 
   return (
     <>
-      <FilterField label={t("No tags")}>
+      <FilterField label={t("No tags")} fullOnPhone={!children}>
         <Select
           mode="multiple"
           allowClear
@@ -232,8 +236,9 @@ export function MoreFilterFields({
 
       {children}
 
-      <FilterField label={t("Creation date")}>
-        <DatePicker.RangePicker
+      <FilterField label={t("Creation date")} fullOnPhone>
+        <RangePicker
+          format="DD/MM/YY"
           allowEmpty={[true, true]}
           placeholder={[t("From"), t("To")]}
           value={toRange(value.dateFrom, value.dateTo)}
@@ -338,7 +343,7 @@ export default function ContactFilter({
           <Collapse
             activeKey={open ? ["filters"] : []}
             onChange={(keys) => setOpen(keys.includes("filters"))}
-            expandIconPosition="end"
+            expandIconPlacement="end"
             expandIcon={({ isActive }) => (
               <ChevronDown
                 className="w-[15px] h-[15px] text-muted-foreground transition-transform"
@@ -399,7 +404,7 @@ export default function ContactFilter({
                       onChange={onChange}
                       tagCounts={tagCounts}
                     >
-                      <FilterField label={t("Source")}>
+                      <FilterField label={t("Source")} fullOnPhone>
                         <Select
                           mode="multiple"
                           allowClear

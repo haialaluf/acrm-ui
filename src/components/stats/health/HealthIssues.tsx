@@ -90,6 +90,9 @@ export default function HealthIssues({
                   <span className="block text-[13.5px] font-medium text-foreground">
                     {issue.title}
                   </span>
+                  <span className="md:hidden block mt-[6px]">
+                    <Chip tone={tone}>{severityLabel[issue.severity]}</Chip>
+                  </span>
                   {!isOpen && (
                     <span className="block text-[12px] mt-[2px] truncate text-muted-foreground">
                       {issue.detail}
@@ -97,7 +100,9 @@ export default function HealthIssues({
                   )}
                 </span>
                 <span className="flex items-center gap-[8px] shrink-0">
-                  <Chip tone={tone}>{severityLabel[issue.severity]}</Chip>
+                  <span className="max-md:hidden">
+                    <Chip tone={tone}>{severityLabel[issue.severity]}</Chip>
+                  </span>
                   <ChevronDown
                     className={`w-[16px] h-[16px] text-muted-foreground transition-transform ${isOpen ? "rotate-180" : ""}`}
                   />

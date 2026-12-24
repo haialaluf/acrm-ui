@@ -17,7 +17,7 @@ import {
 
 const time = (iso: string | null) =>
   iso
-    ? new Date(iso).toLocaleTimeString(undefined, {
+    ? new Date(iso).toLocaleTimeString(document.documentElement.lang, {
         hour: "2-digit",
         minute: "2-digit",
       })
@@ -25,7 +25,7 @@ const time = (iso: string | null) =>
 
 const date = (iso: string | null) =>
   iso
-    ? new Date(iso).toLocaleDateString(undefined, {
+    ? new Date(iso).toLocaleDateString(document.documentElement.lang, {
         day: "numeric",
         month: "short",
       })

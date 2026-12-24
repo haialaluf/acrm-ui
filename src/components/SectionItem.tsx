@@ -62,7 +62,9 @@ export default function SectionItem({
       >
         {/* Upper Row: Title */}
         <div className="flex justify-between items-baseline">
-          <div className="truncate text-foreground text-[16px]">{title}</div>
+          <div dir="auto" className="truncate text-foreground text-[16px]">
+            {title}
+          </div>
         </div>
 
         {/* Lower Row: Description.

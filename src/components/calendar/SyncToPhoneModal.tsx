@@ -21,7 +21,7 @@ import ConfirmModal from "@/components/ConfirmModal";
 import Spinner from "@/components/Spinner";
 
 const theme = {
-  token: { colorPrimary: "var(--primary)", borderRadius: 10 },
+  token: { borderRadius: 10 },
   components: {
     Modal: modalTokens,
     Button: { colorText: "var(--foreground)" },

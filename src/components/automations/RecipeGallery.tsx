@@ -55,7 +55,7 @@ function channelsUsed(steps: AutomationStep[]): Set<OutboundChannel> {
   return used;
 }
 
-export function recipes(): Recipe[] {
+export function recipes(t: (key: string) => string): Recipe[] {
   return [
     {
       id: "split",
@@ -74,7 +74,7 @@ export function recipes(): Recipe[] {
           branches: [
             {
               id: id(),
-              name: "Variant A",
+              name: t("Variant A"),
               pct: 50,
               steps: [
                 { id: id(), type: "template", templateId: "", variables: [] },
@@ -82,13 +82,13 @@ export function recipes(): Recipe[] {
             },
             {
               id: id(),
-              name: "Variant B",
+              name: t("Variant B"),
               pct: 40,
               steps: [
                 { id: id(), type: "template", templateId: "", variables: [] },
               ],
             },
-            { id: id(), name: "Holdout", pct: 10, steps: [] },
+            { id: id(), name: t("Holdout"), pct: 10, steps: [] },
           ],
         },
         { id: id(), type: "assign", mode: "roundrobin", agentIds: [] },
@@ -117,7 +117,7 @@ export function recipes(): Recipe[] {
           branches: [
             {
               id: id(),
-              name: "Reachable on WhatsApp",
+              name: t("Reachable on WhatsApp"),
               rule: {
                 all: [
                   {
@@ -133,7 +133,7 @@ export function recipes(): Recipe[] {
             },
             {
               id: id(),
-              name: "Everyone else",
+              name: t("Everyone else"),
               steps: [{ id: id(), type: "email", emailTemplateId: "" }],
             },
           ],
@@ -170,8 +170,9 @@ export function recipes(): Recipe[] {
           type: "assign",
           mode: "specific",
           agentIds: [],
-          prompt:
+          prompt: t(
             "Look at this conversation. If it stopped in the middle and some data is still required from the user, send him a follow-up question and kindly remind him to send you the remaining info.",
+          ),
         },
       ],
     },
@@ -305,7 +306,7 @@ export default function RecipeGallery({
   // the one allOf rule in the app, composed here rather than complicating the
   // table, which is anyOf throughout. The sweep and blank recipes send on none,
   // so the gallery is never empty.
-  const all = recipes().filter((recipe) =>
+  const all = recipes(t).filter((recipe) =>
     [...channelsUsed(recipe.steps)].every((channel) =>
       allows(`channel.${channel}`),
     ),

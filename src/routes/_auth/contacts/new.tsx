@@ -301,6 +301,7 @@ function ContactNew() {
                     <input
                       type="text"
                       className="text"
+                      dir="ltr"
                       value={
                         prefill.username
                           ? `@${prefill.username}`

@@ -104,6 +104,8 @@ function FieldChips({
             {field.label || t("Untitled field")}
             <button
               type="button"
+              className="tap-area"
+              title={t("Remove")}
               onClick={() => onChange(selected.filter((x) => x !== id))}
             >
               <X className="w-[11px] h-[11px]" />
@@ -272,7 +274,7 @@ export function StepStages({
                       aria-label={`${t("Move up")}: ${s.name}`}
                       disabled={i === 0}
                       onClick={() => move(s.id, -1)}
-                      className="px-[5px] py-[2px] rounded-[5px] text-muted-foreground hover:bg-accent disabled:opacity-30"
+                      className="px-[5px] py-[2px] pointer-coarse:px-[10px] pointer-coarse:py-[8px] rounded-[5px] text-muted-foreground hover:bg-accent disabled:opacity-30"
                     >
                       <ChevronUp className="w-[13px] h-[13px]" />
                     </button>
@@ -281,7 +283,7 @@ export function StepStages({
                       title={t("Move down")}
                       aria-label={`${t("Move down")}: ${s.name}`}
                       onClick={() => move(s.id, 1)}
-                      className="px-[5px] py-[2px] rounded-[5px] text-muted-foreground hover:bg-accent disabled:opacity-30"
+                      className="px-[5px] py-[2px] pointer-coarse:px-[10px] pointer-coarse:py-[8px] rounded-[5px] text-muted-foreground hover:bg-accent disabled:opacity-30"
                     >
                       <ChevronDown className="w-[13px] h-[13px]" />
                     </button>
@@ -297,7 +299,7 @@ export function StepStages({
                       })
                     }
                     style={stageToneStyle(s)}
-                    className="stage-tone w-[20px] h-[20px] rounded-full shrink-0 mt-[7px] bg-[var(--stage-dot)] border-2 border-background ring-1 ring-[var(--stage-line)]"
+                    className="tap-area stage-tone w-[20px] h-[20px] rounded-full shrink-0 mt-[7px] bg-[var(--stage-dot)] border-2 border-background ring-1 ring-[var(--stage-line)]"
                   />
                   <input
                     value={s.name}
@@ -477,7 +479,7 @@ export function StepOutcomes({
                     type="button"
                     title={t("Move up")}
                     aria-label={t("Move up")}
-                    className="px-[5px] py-[2px] rounded-[5px] hover:bg-accent"
+                    className="px-[5px] py-[2px] pointer-coarse:px-[10px] pointer-coarse:py-[8px] rounded-[5px] hover:bg-accent"
                     onClick={(e) => {
                       e.stopPropagation();
                       move(o.id, -1);
@@ -489,7 +491,7 @@ export function StepOutcomes({
                     type="button"
                     title={t("Move down")}
                     aria-label={t("Move down")}
-                    className="px-[5px] py-[2px] rounded-[5px] hover:bg-accent"
+                    className="px-[5px] py-[2px] pointer-coarse:px-[10px] pointer-coarse:py-[8px] rounded-[5px] hover:bg-accent"
                     onClick={(e) => {
                       e.stopPropagation();
                       move(o.id, 1);

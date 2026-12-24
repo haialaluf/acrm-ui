@@ -269,7 +269,7 @@ function Setup({
             <Label>{t("Report template")}</Label>
             <button
               type="button"
-              className="inline-flex items-center gap-[5px] text-[13px] text-primary"
+              className="tap-area inline-flex items-center gap-[5px] text-[13px] text-primary"
               onClick={() =>
                 void navigate({ to: "/settings/report-templates" })
               }
@@ -366,7 +366,7 @@ function Setup({
           <button
             type="button"
             disabled={!template || manual.isWriting || phase === "starting"}
-            className="text-[14px] text-primary hover:underline disabled:opacity-50"
+            className="tap-area text-[14px] text-primary hover:underline disabled:opacity-50"
             onClick={() =>
               void manual
                 .write(currentAppointment?.id ?? null, template)

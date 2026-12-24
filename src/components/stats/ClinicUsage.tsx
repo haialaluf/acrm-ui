@@ -66,7 +66,7 @@ function InfoButton({ content }: { content: ReactNode }) {
       <button
         type="button"
         aria-label={t("What is this?")}
-        className="w-[20px] h-[20px] shrink-0 rounded-full border border-border text-muted-foreground text-[11px] leading-none hover:text-primary hover:border-primary"
+        className="tap-area w-[20px] h-[20px] shrink-0 rounded-full border border-border text-muted-foreground text-[11px] leading-none hover:text-primary hover:border-primary"
       >
         i
       </button>
@@ -115,7 +115,7 @@ function Card({
 }
 
 export default function ClinicUsage() {
-  const { translate: t } = useTranslation();
+  const { translate: t, currentLanguage } = useTranslation();
   const [month, setMonth] = useState(monthStart(0));
   const [pricesOpen, setPricesOpen] = useState(false);
   const { data: rows } = useClinicUsage(month);
@@ -192,7 +192,7 @@ export default function ClinicUsage() {
       ),
     },
     {
-      label: "Patient AI",
+      label: t("Patient AI"),
       cost: patientAiCost,
       info: (
         <Breakdown
@@ -230,7 +230,7 @@ export default function ClinicUsage() {
       ),
     },
     {
-      label: "Session AI",
+      label: t("Session AI"),
       cost: sessionAi.cost,
       info: (
         <Breakdown
@@ -247,7 +247,7 @@ export default function ClinicUsage() {
       ),
     },
     {
-      label: "Clinic AI",
+      label: t("Clinic AI"),
       cost: clinicAi.cost,
       info: (
         <Breakdown
@@ -344,7 +344,7 @@ export default function ClinicUsage() {
     const [y, m] = value.split("-").map(Number);
     return {
       value,
-      label: new Date(y, m - 1, 1).toLocaleDateString(undefined, {
+      label: new Date(y, m - 1, 1).toLocaleDateString(currentLanguage, {
         month: "long",
         year: "numeric",
       }),
@@ -387,7 +387,7 @@ export default function ClinicUsage() {
           <Card
             label={t("AI questions")}
             value={String(questions.runs)}
-            sub={`Patient AI ${patientQuestions.runs} · Session AI ${sessionAi.runs} · Clinic AI ${clinicAi.runs}`}
+            sub={`${t("Patient AI")} ${patientQuestions.runs} · ${t("Session AI")} ${sessionAi.runs} · ${t("Clinic AI")} ${clinicAi.runs}`}
           />
         </div>
 

@@ -127,7 +127,7 @@ export default function PersonDetails({
       ) : (
         <button
           type="button"
-          className="w-fit text-[14px] text-destructive hover:underline"
+          className="tap-area w-fit text-[14px] text-destructive hover:underline"
           onClick={() => setIsDeleting(true)}
         >
           {t("Delete contact")}

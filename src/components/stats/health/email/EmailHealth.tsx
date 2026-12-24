@@ -37,7 +37,7 @@ const RANGES = [7, 30, 90] as const;
  * captured - by email-webhook, from SNS - and then read by nothing.
  */
 export default function EmailHealth() {
-  const { translate: t } = useTranslation();
+  const { translate: t, currentLanguage } = useTranslation();
   const [range, setRange] = useState<number>(30);
   const [selected, setSelected] = useState<string | null>(null);
 
@@ -109,12 +109,15 @@ export default function EmailHealth() {
                 <span>·</span>
                 <span>
                   {t("Last checked")}{" "}
-                  {new Date(state.lastCheckedAt).toLocaleString(undefined, {
-                    day: "numeric",
-                    month: "short",
-                    hour: "2-digit",
-                    minute: "2-digit",
-                  })}
+                  {new Date(state.lastCheckedAt).toLocaleString(
+                    currentLanguage,
+                    {
+                      day: "numeric",
+                      month: "short",
+                      hour: "2-digit",
+                      minute: "2-digit",
+                    },
+                  )}
                 </span>
               </>
             )}

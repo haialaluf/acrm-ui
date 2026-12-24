@@ -88,6 +88,7 @@ function OnboardingTokenDetail() {
                 <input
                   type="text"
                   className="text"
+                  dir="ltr"
                   readOnly
                   value={onboardUrl}
                 />

@@ -16,15 +16,16 @@ const GAP = 16;
 /** Room for the call bar, which sits at the top of the screen. */
 const CALL_BAR_HEIGHT = 92;
 
-/** Beside the list on a computer; null where only a bottom sheet fits. */
-function besideList(anchor: HTMLElement | null) {
-  const list = anchor?.closest(".header")?.getBoundingClientRect();
-  if (!list) return null;
+/** Under its button on a computer; null on a phone, where it is a sheet. */
+function underButton(anchor: HTMLElement | null) {
+  if (!anchor || window.innerWidth < 768) return null;
+  const button = anchor.getBoundingClientRect();
   const isRtl = document.documentElement.dir === "rtl";
-  const start = (isRtl ? window.innerWidth - list.left : list.right) + GAP;
-  return start + PANEL_WIDTH + GAP <= window.innerWidth
-    ? { insetInlineStart: start, width: PANEL_WIDTH }
-    : null;
+  const start = isRtl ? window.innerWidth - button.right : button.left;
+  return {
+    top: button.bottom + 8,
+    insetInlineStart: Math.min(start, window.innerWidth - PANEL_WIDTH - GAP),
+  };
 }
 
 export default function Keypad({
@@ -45,7 +46,7 @@ export default function Keypad({
   const hasCallBar = useCallStore((state) => state.phase !== "idle");
   const [tab, setTab] = useState<"keypad" | "recent">("keypad");
   const [value, setValue] = useState("");
-  const [position, setPosition] = useState(() => besideList(anchor.current));
+  const [position, setPosition] = useState(() => underButton(anchor.current));
   const input = useRef<HTMLInputElement>(null);
 
   // A local number is read as one from the business number's own country.
@@ -55,7 +56,7 @@ export default function Keypad({
   const isAllowed = COUNTRIES.includes(parsed?.country ?? "");
 
   useEffect(() => {
-    const place = () => setPosition(besideList(anchor.current));
+    const place = () => setPosition(underButton(anchor.current));
     const onKey = (event: KeyboardEvent) => {
       if (event.key === "Escape") onClose();
     };
@@ -88,6 +89,11 @@ export default function Keypad({
     onClose();
   };
 
+  const top = Math.max(
+    position?.top ?? 0,
+    hasCallBar ? CALL_BAR_HEIGHT + GAP : 0,
+  );
+
   const keyClass =
     "w-[68px] h-[68px] rounded-full inline-flex items-center justify-center bg-accent text-accent-foreground text-[25px] active:bg-primary active:text-primary-foreground";
 
@@ -101,7 +107,12 @@ export default function Keypad({
         aria-label={t("Keypad")}
         style={
           position
-            ? { ...position, top: GAP + (hasCallBar ? CALL_BAR_HEIGHT : 0) }
+            ? {
+                insetInlineStart: position.insetInlineStart,
+                top,
+                width: PANEL_WIDTH,
+                maxHeight: `calc(100dvh - ${top + GAP}px)`,
+              }
             : undefined
         }
         className={

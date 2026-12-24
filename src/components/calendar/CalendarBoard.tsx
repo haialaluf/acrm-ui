@@ -366,7 +366,6 @@ export default function CalendarBoard({
               </div>
               <ConfigProvider
                 theme={{
-                  token: { colorPrimary: "var(--primary)" },
                   components: {
                     Segmented: {
                       itemSelectedBg: "var(--card)",

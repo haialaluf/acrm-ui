@@ -228,7 +228,7 @@ export function NoteItem({
             <>
               <button
                 type="button"
-                className="text-muted-foreground hover:text-foreground"
+                className="tap-area text-muted-foreground hover:text-foreground"
                 title={t("Edit")}
                 onClick={() => setEditing(note.body)}
               >
@@ -236,7 +236,7 @@ export function NoteItem({
               </button>
               <button
                 type="button"
-                className="text-muted-foreground hover:text-destructive"
+                className="tap-area pointer-coarse:ms-[12px] text-muted-foreground hover:text-destructive"
                 title={t("Delete")}
                 onClick={onDelete}
               >

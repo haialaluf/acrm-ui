@@ -181,7 +181,7 @@ export default function ContactFilesTab({
         ))}
         <button
           type="button"
-          className="ms-auto flex items-center gap-[6px] text-[13px] text-primary disabled:opacity-50"
+          className="tap-area ms-auto flex items-center gap-[6px] text-[13px] text-primary disabled:opacity-50"
           disabled={upload.isPending}
           onClick={() => inputRef.current?.click()}
         >

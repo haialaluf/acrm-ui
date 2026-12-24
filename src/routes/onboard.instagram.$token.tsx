@@ -56,7 +56,7 @@ function OnboardInstagram() {
   };
 
   return (
-    <div className="flex flex-col gap-9 justify-center items-center bg-background text-foreground h-dvh w-screen">
+    <div className="flex flex-col gap-9 justify-center items-center bg-background text-foreground min-h-dvh w-full py-[24px]">
       <div className="text-primary tracking-tighter font-bold text-[36px]">
         DelaCRM
       </div>

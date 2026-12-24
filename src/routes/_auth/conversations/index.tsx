@@ -92,7 +92,7 @@ function Conversations() {
         </>
       )}
       {invitations && invitations.length > 0 && (
-        <div className="pt-[10px] pb-[5px] ps-[10px] pe-[20px] flex flex-col gap-[4px]">
+        <div className="pt-[10px] pb-[5px] px-[20px] flex flex-col gap-[4px]">
           {invitations.map((invitation) => (
             <div key={invitation.id} className="bg-primary/10 rounded-lg">
               <SectionItem
@@ -104,7 +104,7 @@ function Conversations() {
                       {invitation.extra!.invitation!.organization_name} (
                       {roles[invitation.extra!.role || "member"]})
                     </p>
-                    <div className="flex gap-[16px] justify-end">
+                    <div className="flex gap-[20px] justify-end">
                       {updateAgent.isPending ? (
                         <Spinner size={16} />
                       ) : (
@@ -113,7 +113,7 @@ function Conversations() {
                             onClick={() =>
                               handleInvitationAction(invitation, "accepted")
                             }
-                            className="font-bold text-primary/90 hover:text-primary cursor-pointer"
+                            className="tap-area font-bold text-primary/90 hover:text-primary cursor-pointer"
                           >
                             {t("Accept")}
                           </button>
@@ -121,7 +121,7 @@ function Conversations() {
                             onClick={() =>
                               handleInvitationAction(invitation, "rejected")
                             }
-                            className="font-bold text-muted-foreground/90 hover:text-muted-foreground cursor-pointer"
+                            className="tap-area font-bold text-muted-foreground/90 hover:text-muted-foreground cursor-pointer"
                           >
                             {t("Reject")}
                           </button>

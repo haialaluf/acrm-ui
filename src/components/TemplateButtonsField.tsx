@@ -133,7 +133,7 @@ function AddButtonMenu({
     >
       <button
         type="button"
-        className="inline-flex items-center gap-[3px] text-primary text-[14px] disabled:opacity-50"
+        className="tap-area inline-flex items-center gap-[3px] text-primary text-[14px] disabled:opacity-50"
         disabled={total >= BTN_TOTAL_MAX}
         aria-haspopup="menu"
         aria-expanded={open}

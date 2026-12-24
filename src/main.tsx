@@ -6,6 +6,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { RouterProvider, createRouter } from "@tanstack/react-router";
 import { TickProvider } from "./contexts/useTick";
 import { WhatsAppIntegrationProvider } from "./contexts/WhatsAppIntegrationContext";
+import { antdLocales } from "./i18n/antdLocales";
 import { loadTranslations } from "./i18n/translations";
 import { useMediaQuery } from "./hooks/useMediaQuery";
 import { appTheme } from "./components/antdTokens";
@@ -86,6 +87,7 @@ function App() {
   return (
     <ConfigProvider
       direction={isRtl(language) ? "rtl" : "ltr"}
+      locale={antdLocales[language]}
       theme={theme}
       button={{ shape: "round" }}
     >

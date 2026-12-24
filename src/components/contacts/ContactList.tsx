@@ -23,6 +23,8 @@ export type ContactRow = {
   key: string;
   contact: ContactWithAddressesRow;
   subtitle: ReactNode;
+  /** Ends the name's line, leaving the line under it whole. */
+  badge?: ReactNode;
   disabledReason?: string;
 };
 
@@ -115,7 +117,7 @@ export default function ContactList({
   } = useTableColumns<TableColumn>({
     tableId,
     columns: isTable
-      ? [{ id: "name", label: nameLabel, grow: 2, minWidth: 140 }, ...columns]
+      ? [{ id: "name", label: nameLabel, grow: 2, minWidth: 160 }, ...columns]
       : NO_COLUMNS,
     inset: ROW_PADDING + (selectedKeys && onToggle ? CHECKBOX_WIDTH : 0),
   });
@@ -257,6 +259,7 @@ export default function ContactList({
                     <ContactListItem
                       contact={row.contact}
                       subtitle={row.subtitle}
+                      badge={row.badge}
                       dense={dense}
                       isTable={isTable}
                       disabledReason={row.disabledReason}

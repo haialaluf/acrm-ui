@@ -1,4 +1,8 @@
-import { formatPhoneNumber, ltrIsolate } from "@/utils/FormatUtils";
+import {
+  formatPhoneNumber,
+  instagramHandle,
+  ltrIsolate,
+} from "@/utils/FormatUtils";
 import type {
   ContactAddressRow,
   ContactWithAddressesRow,
@@ -224,7 +228,9 @@ export function contactDisplayAddress(
   if (instagram) {
     const extra = instagram.extra as { username?: string } | null | undefined;
 
-    return extra?.username ? `@${extra.username}` : instagram.address;
+    return extra?.username
+      ? instagramHandle(extra.username)
+      : instagram.address;
   }
 
   // A bounced email is still the address this contact is known by, so the

@@ -43,7 +43,7 @@ import { uploadEmbeddedImages } from "./embedImages";
 import { auditVariables } from "./renderTemplate";
 import { insertVariable } from "./mailyVariables";
 import { renderMaily } from "./renderMaily";
-import { statusDot } from "./status";
+import { emailTemplateStatus, statusDot } from "./status";
 
 type Tab = "setup" | "vars" | "media";
 
@@ -324,7 +324,7 @@ export default function EmailTemplateBuilder({
                   statusDot(draft.status)
                 }
               />
-              {t(draft.status)}
+              {t(emailTemplateStatus(draft.status).label)}
               {!dirty && !saving && ` · ${t("All changes saved")}`}
             </span>
           )

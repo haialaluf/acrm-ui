@@ -19,7 +19,7 @@ import {
 } from "@/components/antdTokens";
 
 const theme = {
-  token: { colorPrimary: "var(--primary)", borderRadius: 10 },
+  token: { borderRadius: 10 },
   components: {
     Modal: modalTokens,
     Input: inputTokens,

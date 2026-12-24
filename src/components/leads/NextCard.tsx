@@ -1,5 +1,6 @@
 import { useContext, useState, type ReactNode } from "react";
-import { DatePicker, Popover } from "antd";
+import { Popover } from "antd";
+import { DatePicker } from "@/components/DatePicker";
 import dayjs from "dayjs";
 import { AlertCircle, Clock } from "lucide-react";
 import { TickContext } from "@/contexts/useTick";

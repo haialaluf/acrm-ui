@@ -138,7 +138,7 @@ export default function ConversationAgentSelect({
       >
         <button
           type="button"
-          className={`flex items-center gap-[7px] min-w-0 text-[13px] ${
+          className={`tap-area flex items-center gap-[7px] min-w-0 text-[13px] ${
             on ? "text-foreground" : "text-muted-foreground"
           }`}
           title={t("Which agent answers")}

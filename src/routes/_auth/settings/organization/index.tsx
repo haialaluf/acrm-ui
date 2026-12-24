@@ -611,25 +611,27 @@ function EditOrganization() {
           </SectionField>
         </form>
 
-        {!savedTherapy && <CallRecordingSetting disabled={!isOwner} />}
+        <div className="px-[10px] flex flex-col gap-[16px]">
+          {!savedTherapy && <CallRecordingSetting disabled={!isOwner} />}
 
-        <div className="border-t border-border" />
+          <div className="border-t border-border" />
 
-        <DeleteOrganization
-          name={org?.name ?? ""}
-          disabled={!isOwner || !org}
-          loading={deleteOrg.isPending}
-          error={deleteOrg.error}
-          onReset={deleteOrg.reset}
-          onDelete={() =>
-            deleteOrg.mutate(undefined, {
-              onSuccess: () => {
-                setActiveOrg(null);
-                navigate({ to: "/conversations" });
-              },
-            })
-          }
-        />
+          <DeleteOrganization
+            name={org?.name ?? ""}
+            disabled={!isOwner || !org}
+            loading={deleteOrg.isPending}
+            error={deleteOrg.error}
+            onReset={deleteOrg.reset}
+            onDelete={() =>
+              deleteOrg.mutate(undefined, {
+                onSuccess: () => {
+                  setActiveOrg(null);
+                  navigate({ to: "/conversations" });
+                },
+              })
+            }
+          />
+        </div>
       </SectionBody>
     </>
   );

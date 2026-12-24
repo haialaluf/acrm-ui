@@ -106,7 +106,10 @@ export default function TemplatePicker() {
                   className="w-full text-start px-[10px] py-[8px] rounded-xl hover:bg-accent cursor-pointer"
                   onClick={() => select(tpl)}
                 >
-                  <div className="font-medium text-[14px] truncate">
+                  <div
+                    dir="auto"
+                    className="font-medium text-[14px] truncate w-fit max-w-full"
+                  >
                     {tpl.name}
                   </div>
                   <div className="text-[13px] text-muted-foreground truncate">

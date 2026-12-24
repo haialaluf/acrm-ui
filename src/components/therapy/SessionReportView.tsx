@@ -230,23 +230,25 @@ export default function SessionReportView({
       <div className="header gap-[10px]">
         {onBack && <BackToList onClick={onBack} />}
         <div className="grow min-w-0">
-          <div className="text-[16px] font-semibold truncate">
-            {contact.name || t("No name")}
+          <div className="flex items-center gap-[8px]">
+            <div className="text-[16px] font-semibold truncate">
+              {contact.name || t("No name")}
+            </div>
+            <span
+              className={
+                "text-[13px] font-semibold px-[10px] rounded-full whitespace-nowrap shrink-0 " +
+                (isApproved
+                  ? "bg-success/15 text-success-strong"
+                  : "bg-muted text-muted-foreground")
+              }
+            >
+              {isApproved ? t("Approved") : t("Draft")}
+            </span>
           </div>
           <div className="text-[13px] leading-[17px] text-muted-foreground truncate">
             {subtitle}
           </div>
         </div>
-        <span
-          className={
-            "text-[13px] font-semibold px-[10px] py-[2px] rounded-full whitespace-nowrap shrink-0 " +
-            (isApproved
-              ? "bg-success/15 text-success-strong"
-              : "bg-muted text-muted-foreground")
-          }
-        >
-          {isApproved ? t("Approved") : t("Draft")}
-        </span>
         {hasTranscript && (
           <Btn
             aria-pressed={aiOpen}
@@ -405,7 +407,7 @@ export default function SessionReportView({
         </div>
       </div>
 
-      <div className="shrink-0 px-[16px] py-[12px] border-t border-border flex items-center gap-[8px]">
+      <div className="shrink-0 px-[16px] py-[12px] border-t border-border flex flex-wrap items-center gap-[8px]">
         <Btn
           title={t("Copy")}
           aria-label={t("Copy")}

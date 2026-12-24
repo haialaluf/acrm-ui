@@ -57,7 +57,7 @@ function WhatsAppNew() {
 
           <button
             type="button"
-            className="text-primary text-sm font-medium cursor-pointer self-start"
+            className="tap-area text-primary text-sm font-medium cursor-pointer self-start"
             onClick={() => setShowAdvanced((v) => !v)}
           >
             {showAdvanced ? t("Hide advanced options") : t("Advanced options")}

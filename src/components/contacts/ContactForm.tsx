@@ -567,6 +567,7 @@ function AddressRow({
           <input
             type="text"
             className="text"
+            dir="ltr"
             value={
               extra?.username ? `@${extra.username}` : (field.address ?? "")
             }

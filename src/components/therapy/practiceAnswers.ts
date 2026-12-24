@@ -2,9 +2,11 @@ import dayjs from "dayjs";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/supabase/client";
 import useBoundStore from "@/stores/useBoundStore";
+import { useTranslation } from "@/hooks/useTranslation";
 import { useWorkspace } from "@/hooks/useWorkspace";
 import { useContacts } from "@/queries/useContacts";
 import { queryKeys } from "@/queries/queryKeys";
+import { fill } from "@/utils/fill";
 import { throwFunctionError } from "@/queries/throwFunctionError";
 import type { AppointmentRow } from "@/queries/useAppointments";
 import type { Answer } from "./AiChat";
@@ -46,6 +48,7 @@ export function asText(message: ChatMessage) {
 
 export function usePracticeAnswers() {
   const orgId = useBoundStore((state) => state.ui.activeOrgId);
+  const { translate: t } = useTranslation();
   const { money } = useWorkspace();
   const { data: contacts } = useContacts();
   const { data: appointments } = useOrgAppointments();
@@ -91,18 +94,35 @@ export function usePracticeAnswers() {
         .sort();
       if (unpaid.length === 0) return [];
       const price = contact.extra?.session_price;
-      const name = contact.name || "Unnamed";
+      const name = contact.name || t("Unnamed");
       return [
         {
           contactId: contact.id,
           name,
-          text: `Hi ${name.split(" ")[0]}, a friendly reminder that there ${unpaid.length === 1 ? "is 1 session" : `are ${unpaid.length} sessions`} from ${dayjs(unpaid[0]).format("D MMM")} still open${price ? ` (${money(unpaid.length * price)})` : ""}. You can pay at our next meeting or by bank transfer. Thanks!`,
+          text: fill(
+            t,
+            unpaid.length === 1
+              ? "Hi {name}, a friendly reminder that the session from {date} is still open{amount}. You can pay at our next meeting or by bank transfer. Thanks!"
+              : "Hi {name}, a friendly reminder that {n} sessions since {date} are still open{amount}. You can pay at our next meeting or by bank transfer. Thanks!",
+            {
+              name: name.split(" ")[0],
+              n: unpaid.length,
+              date: dayjs(unpaid[0]).format("D.M"),
+              amount: price ? ` (${money(unpaid.length * price)})` : "",
+            },
+          ),
         },
       ];
     });
     if (drafts.length === 0) return null;
     return {
-      text: `${drafts.length === 1 ? "Here's a WhatsApp draft" : `Here are ${drafts.length} WhatsApp drafts`}. Nothing has been sent; open the patient to review and send.`,
+      text: fill(
+        t,
+        drafts.length === 1
+          ? "Here's a WhatsApp draft. Nothing has been sent; open the patient to review and send."
+          : "Here are {n} WhatsApp drafts. Nothing has been sent; open the patient to review and send.",
+        { n: drafts.length },
+      ),
       drafts,
     };
   }

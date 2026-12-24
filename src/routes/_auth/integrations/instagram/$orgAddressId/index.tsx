@@ -1,5 +1,6 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import SectionHeader from "@/components/SectionHeader";
+import { instagramHandle } from "@/utils/FormatUtils";
 import SectionBody from "@/components/SectionBody";
 import Button from "@/components/Button";
 import { useTranslation } from "@/hooks/useTranslation";
@@ -44,7 +45,7 @@ function InstagramAddressDetail() {
       <SectionHeader
         title={
           extra?.username
-            ? `@${extra.username}`
+            ? instagramHandle(extra.username)
             : extra?.name || t("Instagram account")
         }
       />
@@ -63,6 +64,7 @@ function InstagramAddressDetail() {
             <input
               type="text"
               className="text"
+              dir="ltr"
               value={extra?.username ? `@${extra.username}` : ""}
               readOnly
             />

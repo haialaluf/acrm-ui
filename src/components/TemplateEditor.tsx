@@ -492,7 +492,7 @@ export default function TemplateEditor({
 
       <ConfigProvider
         theme={{
-          token: { colorPrimary: "var(--primary)", borderRadius: 10 },
+          token: { borderRadius: 10 },
           components: { Modal: modalTokens },
         }}
       >

@@ -150,7 +150,7 @@ function LinkButton({
       type="button"
       onClick={onClick}
       disabled={disabled}
-      className="cursor-pointer text-[14px] text-muted-foreground underline underline-offset-[3px] transition-colors hover:text-foreground disabled:opacity-60"
+      className="cursor-pointer p-[10px] -m-[10px] text-[14px] text-muted-foreground underline underline-offset-[3px] transition-colors hover:text-foreground disabled:opacity-60"
     >
       {children}
     </button>

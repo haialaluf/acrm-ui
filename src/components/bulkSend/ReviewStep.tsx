@@ -8,7 +8,8 @@ import {
   TriangleAlert,
   X,
 } from "lucide-react";
-import { ConfigProvider, DatePicker } from "antd";
+import { ConfigProvider } from "antd";
+import { DatePicker } from "@/components/DatePicker";
 import dayjs, { type Dayjs } from "dayjs";
 import { isOutsideBroadcastWindow } from "@/utils/broadcastSchedule";
 

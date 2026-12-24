@@ -8,6 +8,7 @@ import { useContacts, useLinkAddressToContact } from "@/queries/useContacts";
 import { useTranslation } from "@/hooks/useTranslation";
 import {
   formatPhoneNumber,
+  instagramHandle,
   ltrIsolate,
   nameInitials,
 } from "@/utils/FormatUtils";
@@ -104,7 +105,7 @@ export default function LinkAddressToContactModal({
 
   /** What the user sees this thread called - never a raw igsid if avoidable. */
   const addressLabel = username
-    ? `@${username}`
+    ? instagramHandle(username)
     : service === "whatsapp"
       ? ltrIsolate(formatPhoneNumber(address))
       : address;

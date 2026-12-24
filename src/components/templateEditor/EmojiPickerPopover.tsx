@@ -2,10 +2,24 @@ import { useEffect, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { Popover } from "antd";
 import EmojiPicker, {
+  Categories,
   EmojiStyle,
   Theme,
   type EmojiClickData,
 } from "emoji-picker-react";
+import { useTranslation } from "@/hooks/useTranslation";
+
+const CATEGORIES: [Categories, string][] = [
+  [Categories.SUGGESTED, "Recently used"],
+  [Categories.SMILEYS_PEOPLE, "Smileys and people"],
+  [Categories.ANIMALS_NATURE, "Animals and nature"],
+  [Categories.FOOD_DRINK, "Food and drink"],
+  [Categories.TRAVEL_PLACES, "Travel and places"],
+  [Categories.ACTIVITIES, "Activities"],
+  [Categories.OBJECTS, "Objects"],
+  [Categories.SYMBOLS, "Symbols"],
+  [Categories.FLAGS, "Flags"],
+];
 
 /** Below this the picker becomes a sheet; the app's usual mobile breakpoint. */
 const DESKTOP = "(min-width: 768px)";
@@ -50,6 +64,7 @@ export default function EmojiPickerPopover({
   dark?: boolean;
   children: ReactNode;
 }) {
+  const { translate: t } = useTranslation();
   const [open, setOpen] = useState(false);
   const isDesktop = useIsDesktop();
 
@@ -58,6 +73,11 @@ export default function EmojiPickerPopover({
       emojiStyle={EmojiStyle.APPLE}
       theme={dark ? Theme.DARK : Theme.LIGHT}
       lazyLoadEmojis
+      searchPlaceholder={t("Search")}
+      categories={CATEGORIES.map(([category, name]) => ({
+        category,
+        name: t(name),
+      }))}
       width={width}
       height={height}
       previewConfig={{ showPreview: false }}

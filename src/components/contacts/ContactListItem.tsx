@@ -10,11 +10,13 @@ import { nameInitials } from "@/utils/FormatUtils";
 export default function ContactListItem({
   contact,
   dense,
+  badge,
   ...row
 }: {
   contact: ContactWithAddressesRow;
   /** Usually the one address this row stands for, formatted for display. */
   subtitle: ReactNode;
+  badge?: ReactNode;
   dense?: boolean;
   isTable?: boolean;
   selected?: boolean;
@@ -31,7 +33,12 @@ export default function ContactListItem({
       {...row}
       dense={dense}
       name={contact.name || t("No name")}
-      badge={contact.status === "removed" && <RemovedBadge />}
+      badge={
+        <>
+          {contact.status === "removed" && <RemovedBadge />}
+          {badge && <div className="ms-auto shrink-0 max-w-[50%]">{badge}</div>}
+        </>
+      }
       aside={
         <Avatar
           src={contactPicture(contact)}

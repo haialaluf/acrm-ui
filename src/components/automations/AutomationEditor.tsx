@@ -263,7 +263,7 @@ export default function AutomationEditor({ id }: { id: string }) {
   return (
     <div className="flex min-h-0 flex-1">
       <div className="flex min-w-0 flex-1 flex-col">
-        <div className="header gap-3 max-md:gap-2">
+        <div className="@container header gap-3 @max-[560px]:gap-2">
           <button
             type="button"
             aria-label={t("Back to automations")}
@@ -274,7 +274,7 @@ export default function AutomationEditor({ id }: { id: string }) {
           </button>
 
           <input
-            className="min-w-0 flex-[0_1_280px] truncate rounded-[7px] border border-transparent bg-transparent px-[7px] py-1 text-[20px] max-md:text-[17px] font-semibold text-card-foreground outline-none hover:border-border focus:border-primary focus:bg-background max-md:flex-1 md:min-w-[90px]"
+            className="min-w-0 flex-[0_1_280px] truncate rounded-[7px] border border-transparent bg-transparent px-[7px] py-1 text-[20px] @max-[560px]:text-[17px] font-semibold text-card-foreground outline-none hover:border-border focus:border-primary focus:bg-background @max-[560px]:flex-1"
             value={name}
             aria-label={t("Automation name")}
             onChange={(e) => {
@@ -283,19 +283,19 @@ export default function AutomationEditor({ id }: { id: string }) {
             }}
           />
 
-          <span className="inline-flex items-center gap-[5px] rounded-md bg-secondary px-[7px] py-[2px] text-xs text-secondary-foreground max-md:hidden">
+          <span className="inline-flex items-center gap-[5px] rounded-md bg-secondary px-[7px] py-[2px] text-xs text-secondary-foreground shrink-0 @max-[560px]:hidden">
             <span className={"h-[7px] w-[7px] rounded-full " + status.dot} />
             {t(status.label)}
           </span>
 
-          <div className="flex-1 max-md:hidden" />
+          <div className="flex-1 @max-[560px]:hidden" />
 
           <button
             type="button"
             aria-label={t("Stats")}
             aria-pressed={showStats}
             className={
-              "inline-flex h-[36px] shrink-0 items-center gap-[7px] rounded-full border px-[14px] text-[14px] max-md:w-[36px] max-md:justify-center max-md:px-0 " +
+              "inline-flex h-[36px] shrink-0 items-center gap-[7px] rounded-full border px-[14px] text-[14px] @max-[560px]:w-[36px] @max-[560px]:justify-center @max-[560px]:px-0 " +
               (showStats
                 ? "border-primary bg-primary text-primary-foreground"
                 : "border-border bg-card hover:bg-muted")
@@ -303,7 +303,7 @@ export default function AutomationEditor({ id }: { id: string }) {
             onClick={() => setShowStats(!showStats)}
           >
             <BarChart3 className="h-[16px] w-[16px]" />
-            <span className="max-md:hidden">{t("Stats")}</span>
+            <span className="@max-[560px]:hidden">{t("Stats")}</span>
           </button>
 
           <Switch
@@ -379,7 +379,7 @@ export default function AutomationEditor({ id }: { id: string }) {
           anchor={insertAt.anchor}
           onClose={() => setInsertAt(null)}
           onPick={(type: StepType) => {
-            const step = blankStep(type);
+            const step = blankStep(type, t);
             editSteps((list) =>
               updateAt(list, insertAt.path, (branchSteps) => [
                 ...branchSteps.slice(0, insertAt.index),

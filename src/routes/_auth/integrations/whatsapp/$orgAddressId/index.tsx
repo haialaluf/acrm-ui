@@ -171,6 +171,7 @@ function WhatsAppDetails() {
               <input
                 type="text"
                 className="text font-mono text-xs"
+                dir="ltr"
                 value={credentials.access_token}
                 readOnly
               />
@@ -190,6 +191,7 @@ function WhatsAppDetails() {
             <input
               type="text"
               className="text"
+              dir="ltr"
               value={extra?.callback_url || ""}
               placeholder={t("Not overridden")}
               readOnly
@@ -201,6 +203,7 @@ function WhatsAppDetails() {
             <input
               type="text"
               className="text"
+              dir="ltr"
               value={credentials?.verify_token || ""}
               placeholder={t("Not overridden")}
               readOnly

@@ -28,7 +28,7 @@ export const Route = createFileRoute("/_auth/templates/email/$emailTemplateId")(
 
 /** A row saved before its first export has no document yet; fall back to the
  *  blank starter so the builder always has something to mount on. */
-const BLANK = projectFor(STARTERS[0].content);
+const BLANK = STARTERS[0].content;
 
 // A separate component so the gate decides before any of this mounts:
 // the body's queries and early returns never run for an organization
@@ -160,7 +160,7 @@ function EditEmailTemplateBody() {
       title={t("Edit template")}
       draft={draft}
       onDraft={onDraft}
-      project={template.project ?? BLANK}
+      project={template.project ?? projectFor(BLANK, t)}
       saving={update.isPending}
       saveError={saveError}
       onSave={onSave}

@@ -78,7 +78,9 @@ export default function SectionHeader({
         ))}
 
       <div className="min-w-0">
-        <h1 className="header-title">{t(title)}</h1>
+        <h1 dir="auto" className="header-title w-fit max-w-full">
+          {t(title)}
+        </h1>
         {subtitle && (
           <div className="text-[13px] leading-[17px] text-muted-foreground truncate">
             {subtitle}

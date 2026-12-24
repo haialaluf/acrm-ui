@@ -301,6 +301,17 @@ html.dark {
     @apply border-transparent hover:border-transparent focus-visible:border-transparent focus-visible:shadow-none cursor-default;
   }
 
+  /* Links, emails and codes read left to right, so a long one is cut at its
+     end, but they still sit on the side the page reads from. */
+  input.text:is([type="url"], [type="email"], [type="tel"]) {
+    direction: ltr;
+  }
+
+  [dir="rtl"]
+    input.text:is([type="url"], [type="email"], [type="tel"], [dir="ltr"]) {
+    text-align: right;
+  }
+
   textarea.text {
     @apply w-full border-b border-input hover:border-muted-foreground/60 pb-[5px] outline-none text-[16px] text-foreground placeholder:text-muted-foreground/80 bg-transparent focus-visible:border-primary focus-visible:shadow-[0_1px_0_var(--primary)];
   }
@@ -598,6 +609,84 @@ input[type="range"]::-moz-range-track {
   display: none;
 }
 
+/*
+ Date pickers on a phone: one month instead of two, quick ranges as a row that
+ scrolls above it, and date + time narrow enough to sit side by side. Unlayered
+ so it wins over Ant Design's runtime styles.
+*/
+@media (max-width: 767px) {
+  .ant-picker-dropdown {
+    max-width: calc(100vw - 16px);
+  }
+
+  .ant-picker-dropdown .ant-picker-panel-layout {
+    flex-direction: column;
+  }
+
+  .ant-picker-dropdown .ant-picker-panel-container .ant-picker-presets {
+    min-width: 0;
+    max-width: none;
+    width: 0;
+    min-inline-size: 100%;
+  }
+
+  .ant-picker-dropdown .ant-picker-panel-container .ant-picker-presets ul {
+    display: flex;
+    gap: 6px;
+    height: auto;
+    padding: 10px;
+    overflow-x: auto;
+    border-inline-end: 0;
+    border-block-end: 1px solid var(--border);
+  }
+
+  .ant-picker-dropdown .ant-picker-panel-container .ant-picker-presets ul li {
+    flex-shrink: 0;
+    margin: 0;
+    padding: 5px 12px;
+    border-radius: 999px;
+    background: var(--accent);
+  }
+
+  .ant-picker-dropdown
+    .ant-picker-panel-container
+    .ant-picker-presets
+    ul
+    li
+    + li {
+    margin-block-start: 0;
+  }
+
+  .ant-picker-dropdown .ant-picker-panels > :nth-child(2) {
+    display: none;
+  }
+
+  /* antd hides these because the second month normally carries them. */
+  .ant-picker-dropdown
+    .ant-picker-panels
+    > :first-child
+    :is(.ant-picker-header-next-btn, .ant-picker-header-super-next-btn) {
+    visibility: visible !important;
+  }
+
+  .ant-picker-dropdown .ant-picker-datetime-panel .ant-picker-date-panel {
+    width: min(232px, calc(100vw - 144px));
+  }
+
+  .ant-picker-dropdown .ant-picker-datetime-panel .ant-picker-content {
+    width: 100%;
+  }
+
+  .ant-picker-dropdown .ant-picker-datetime-panel .ant-picker-body {
+    padding: 8px;
+  }
+
+  .ant-picker-dropdown .ant-picker-datetime-panel .ant-picker-header > button {
+    min-width: 0;
+    padding-inline: 4px;
+  }
+}
+
 /* Firefox */
 * {
   scrollbar-width: thin;
@@ -841,6 +930,20 @@ select.mapping:focus {
     opacity: 1;
   }
 }
+/* Gives a small icon or link a finger's worth of room without moving what is
+   around it. */
+@utility tap-area {
+  @media (pointer: coarse) {
+    position: relative;
+
+    &::after {
+      content: "";
+      position: absolute;
+      inset: -10px;
+    }
+  }
+}
+
 @utility sheet-slide-up {
   animation: sheet-slide-up 0.26s cubic-bezier(0.32, 0.72, 0, 1) both;
   @media (prefers-reduced-motion: reduce) {
@@ -1677,6 +1780,17 @@ select.mapping:focus {
 /* The `/` and `@` menus and the selection bubble are portalled to the end of
    the document, above our own panels but below modals (ContactPreview sits at
    z-30, the scrim at z-80). */
+/* antd lets these scroll only under a hovering mouse. */
+@media (pointer: coarse) {
+  .ant-picker-dropdown .ant-picker-time-panel-column {
+    overflow-y: auto;
+  }
+}
+
 .tippy-box {
   z-index: 40;
+}
+
+body:has(.email-preview) .tippy-box {
+  display: none;
 }

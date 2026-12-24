@@ -4,6 +4,7 @@ import { useTranslation } from "@/hooks/useTranslation";
 import { useCreateWebhook, type WebhookInsert } from "@/queries/useWebhooks";
 import { useCurrentAgent } from "@/queries/useAgents";
 import { useForm } from "react-hook-form";
+import { WEBHOOK_OPERATIONS, WEBHOOK_TABLES } from "@/utils/webhookOptions";
 import SectionBody from "@/components/SectionBody";
 import HeaderButton from "@/components/HeaderButton";
 import SelectField from "@/components/SelectField";
@@ -83,17 +84,10 @@ function AddWebhook() {
               name="table_name"
               control={control}
               label={t("Table")}
-              options={[
-                { value: "messages", label: t("Messages") },
-                { value: "conversations", label: t("Conversations") },
-                { value: "organizations_addresses", label: t("Accounts") },
-                { value: "contacts", label: t("Contacts") },
-                {
-                  value: "contacts_addresses",
-                  label: t("Contact addresses"),
-                },
-                { value: "logs", label: t("Logs") },
-              ]}
+              options={Object.entries(WEBHOOK_TABLES).map(([value, label]) => ({
+                value,
+                label: t(label),
+              }))}
               required
             />
 
@@ -102,10 +96,9 @@ function AddWebhook() {
               control={control}
               label={t("Operations")}
               multiple
-              options={[
-                { value: "insert", label: t("Insert") },
-                { value: "update", label: t("Update") },
-              ]}
+              options={Object.entries(WEBHOOK_OPERATIONS).map(
+                ([value, label]) => ({ value, label: t(label) }),
+              )}
             />
 
             <label>

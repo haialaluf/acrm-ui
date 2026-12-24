@@ -151,7 +151,7 @@ function NewEmailTemplateBody() {
       title={t("Create template")}
       draft={draft}
       onDraft={onDraft}
-      project={projectFor(starter.content)}
+      project={projectFor(starter.content, t)}
       saving={create.isPending || update.isPending}
       saveError={saveError}
       onSave={onSave}

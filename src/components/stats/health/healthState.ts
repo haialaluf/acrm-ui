@@ -294,7 +294,10 @@ function formatDate(iso: string): string {
   const d = new Date(iso);
   return Number.isNaN(d.getTime())
     ? iso
-    : d.toLocaleDateString(undefined, { day: "numeric", month: "short" });
+    : d.toLocaleDateString(document.documentElement.lang, {
+        day: "numeric",
+        month: "short",
+      });
 }
 
 const pct = (x: number) => `${Math.round(x * 100)}%`;

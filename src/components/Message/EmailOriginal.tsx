@@ -17,7 +17,6 @@ import Avatar from "@/components/Avatar";
 import { fileSize, iconName } from "./media";
 
 const theme = {
-  token: { colorPrimary: "var(--primary)" },
   components: {
     Modal: modalTokens,
     Segmented: {

@@ -1,6 +1,7 @@
 import {
   nameInitials,
   formatPhoneNumber,
+  instagramHandle,
   ltrIsolate,
 } from "@/utils/FormatUtils";
 import Avatar from "./Avatar";
@@ -69,7 +70,7 @@ export default function ChatHeader({
     conversation?.name ||
     contact?.name ||
     contactAddressName(contactAddress) ||
-    (igExtra?.username ? `@${igExtra.username}` : undefined);
+    (igExtra?.username ? instagramHandle(igExtra.username) : undefined);
 
   const address = conversation?.contact_address;
 
@@ -231,7 +232,7 @@ export default function ChatHeader({
               ltrIsolate(formatPhoneNumber(address))}
             {service === "instagram" &&
               igExtra?.username &&
-              `@${igExtra.username}`}
+              instagramHandle(igExtra.username)}
             {service === "facebook_messenger" && t("Messenger")}
             {service === "email" && (
               // The flex wrapper keeps the line on the app's side; the inner

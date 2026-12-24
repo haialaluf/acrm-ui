@@ -121,6 +121,7 @@ function ApiKeyDetail() {
                     <input
                       type="text"
                       className="text"
+                      dir="ltr"
                       readOnly
                       value={apiKey.key}
                     />
@@ -147,6 +148,7 @@ function ApiKeyDetail() {
                 <input
                   type="text"
                   className="text font-mono"
+                  dir="ltr"
                   readOnly
                   value={`${apiKey.key_prefix ?? "sk_"}…`}
                 />

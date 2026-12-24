@@ -27,7 +27,7 @@ export function isIncludedIn(searchCriteria: string, term: string) {
 }
 
 export function nameInitials(name: string): string {
-  const names = name.split(" ");
+  const names = name.replace(/[\u2066\u2069]/g, "").split(" ");
 
   if (names.length === 1) {
     return names[0].slice(0, 2);
@@ -89,6 +89,10 @@ export function formatPhoneNumber(phoneNumber: string): string {
  */
 export function ltrIsolate(text: string): string {
   return `\u2066${text}\u2069`;
+}
+
+export function instagramHandle(username: string): string {
+  return ltrIsolate(`@${username}`);
 }
 
 // Allows digits (0–9), plus (+), spaces, dashes (-), parentheses () and dots (.);

@@ -37,7 +37,7 @@ const isScheduled = (category: string) =>
  * re-derivation of the charts above.
  */
 export default function EventsTimeline({ events }: { events: LogRow[] }) {
-  const { translate: t } = useTranslation();
+  const { translate: t, currentLanguage } = useTranslation();
   const [level, setLevel] = useState<"all" | "error" | "warning" | "info">(
     "all",
   );
@@ -95,12 +95,15 @@ export default function EventsTimeline({ events }: { events: LogRow[] }) {
                       : ` · ${t("Live event")}`}
                   </span>
                   <span className="text-[12px] shrink-0 whitespace-nowrap text-muted-foreground tabular-nums">
-                    {new Date(event.created_at).toLocaleString(undefined, {
-                      day: "numeric",
-                      month: "short",
-                      hour: "2-digit",
-                      minute: "2-digit",
-                    })}
+                    {new Date(event.created_at).toLocaleString(
+                      currentLanguage,
+                      {
+                        day: "numeric",
+                        month: "short",
+                        hour: "2-digit",
+                        minute: "2-digit",
+                      },
+                    )}
                   </span>
                 </div>
                 <div className="text-[13px] mt-[2px] leading-relaxed">

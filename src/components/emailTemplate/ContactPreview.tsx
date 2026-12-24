@@ -40,15 +40,16 @@ export default function ContactPreview({
   const contact = contacts?.find((c) => c.id === contactId);
 
   return (
-    <div className="absolute inset-0 z-30 flex flex-col bg-muted">
+    <div className="email-preview absolute inset-0 z-30 flex flex-col bg-muted">
       <div className="h-[46px] shrink-0 flex items-center gap-[10px] px-[16px] border-b border-border bg-primary/7">
         <span className="flex items-center gap-[6px] text-[12px] text-primary shrink-0">
           <Eye size={14} />
-          {t("Previewing as")}
+          <span className="max-md:hidden">{t("Previewing as")}</span>
         </span>
 
         <select
-          className="rounded-[7px] border border-border bg-popover text-foreground text-[13px] p-[4px_8px] outline-none max-w-[240px]"
+          aria-label={t("Previewing as")}
+          className="min-w-0 max-md:grow rounded-[7px] border border-border bg-popover text-foreground text-[13px] p-[4px_8px] outline-none max-w-[240px]"
           value={contactId}
           onChange={(e) => setContactId(e.target.value)}
         >
@@ -60,18 +61,20 @@ export default function ContactPreview({
           ))}
         </select>
 
-        <span className="text-[11.5px] text-muted-foreground truncate">
+        <span className="max-md:hidden text-[11.5px] text-muted-foreground truncate">
           {previewStatsLabel(stats, t)}
         </span>
 
-        <div className="flex-1" />
+        <div className="flex-1 max-md:hidden" />
 
         <button
           type="button"
-          className="inline-flex items-center gap-[6px] rounded-full px-[10px] py-[5px] text-[12.5px] hover:bg-muted"
+          title={t("Close preview")}
+          className="shrink-0 whitespace-nowrap inline-flex items-center gap-[6px] rounded-full px-[10px] py-[5px] text-[12.5px] hover:bg-muted"
           onClick={onClose}
         >
-          <X size={14} /> {t("Close preview")}
+          <X size={14} />
+          <span className="max-md:hidden">{t("Close preview")}</span>
         </button>
       </div>
 

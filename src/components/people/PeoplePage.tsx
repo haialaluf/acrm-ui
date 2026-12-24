@@ -148,7 +148,7 @@ function SectionTitle({
           type="button"
           aria-expanded={isOpen}
           onClick={onToggle}
-          className="inline-flex items-center gap-[8px]"
+          className="tap-area inline-flex items-center gap-[8px]"
         >
           <ChevronDown
             className={`w-[16px] h-[16px] text-muted-foreground transition-transform ${isOpen ? "" : "-rotate-90 rtl:rotate-90"}`}
@@ -436,8 +436,15 @@ export default function PeoplePage({
         isMobile && hasGroups && hasNextStep(person) ? (
           <PersonNext person={person} />
         ) : (
-          (contactDisplayAddress(contact) ?? t("No address"))
+          // Reads in its own direction, so a long one is cut at its end.
+          <span
+            dir="auto"
+            className="inline-block align-top max-w-full truncate"
+          >
+            {contactDisplayAddress(contact) ?? t("No address")}
+          </span>
         ),
+      badge: isMobile && columns[0]?.render(person.id),
     });
   }
   if (elsewhere.length && shown.length) {
@@ -795,7 +802,7 @@ export default function PeoplePage({
               <ContactList
                 tableId="people"
                 rows={rows}
-                columns={columns}
+                columns={isMobile ? undefined : columns}
                 dense={!isMobile}
                 nameLabel={isMobile ? undefined : t("Name")}
                 scrollResetKey={scope}
