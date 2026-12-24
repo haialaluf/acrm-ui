@@ -57,7 +57,7 @@ export default function PersonNext({ person }: { person: Person }) {
 
   if (!lead || !stage) return null;
   return (
-    <span className="flex min-w-0 truncate">
+    <span className="flex min-w-0">
       <NextLine pipeline={lead.pipeline} createdTime={lead.created_time} />
     </span>
   );

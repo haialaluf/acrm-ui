@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { useLocation, useNavigate } from "@tanstack/react-router";
 import dayjs from "dayjs";
 import { Sparkles, X } from "lucide-react";
 import Avatar from "@/components/Avatar";
@@ -158,47 +157,5 @@ export default function PatientAskPanel({
     <div className="flex flex-col h-full min-h-0 min-w-0 grow bg-background text-foreground">
       {contact && <PatientAsk contact={contact} {...props} />}
     </div>
-  );
-}
-
-/** The same on the contact page, beside the page itself. */
-export function ContactAskPanel({ contactId }: { contactId: string }) {
-  const navigate = useNavigate();
-  const { pathname } = useLocation();
-
-  const openTab = (tab: "sessions" | "notes" | "files") =>
-    void navigate({
-      to: "/contacts/$contactId",
-      params: { contactId },
-      search: { tab, ai: true },
-    });
-
-  return (
-    <PatientAskPanel
-      contactId={contactId}
-      reportId={/\/reports\/([^/]+)$/.exec(pathname)?.[1]}
-      layout="split"
-      onClose={() =>
-        void navigate({
-          to: ".",
-          search: (prev) => ({ ...prev, ai: undefined }),
-          hash: (prevHash) => prevHash!,
-          replace: true,
-        })
-      }
-      onCitation={(citation) => {
-        if (citation.kind === "report" && citation.reportId) {
-          void navigate({
-            to: "/contacts/$contactId/reports/$reportId",
-            params: { contactId, reportId: citation.reportId },
-            search: citation.line
-              ? { ai: true, line: citation.line }
-              : { ai: true },
-          });
-        } else if (citation.kind === "note") openTab("notes");
-        else if (citation.kind === "session") openTab("sessions");
-        else if (citation.kind === "file") openTab("files");
-      }}
-    />
   );
 }

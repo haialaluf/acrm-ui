@@ -40,7 +40,7 @@ export default function SetupInvite() {
       </span>
       <Btn
         className="bg-background"
-        onClick={() => void navigate({ to: "/leads/setup" })}
+        onClick={() => void navigate({ to: "/contacts/setup" })}
       >
         {t("Set up stages")}
       </Btn>

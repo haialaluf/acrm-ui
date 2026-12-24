@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 
 /** The page above it draws the report in the list's place. */
 export const Route = createFileRoute(
-  "/_auth/people/$personId/reports/$reportId",
+  "/_auth/contacts/_people/$contactId/reports/$reportId",
 )({
   validateSearch: (search: Record<string, unknown>): { line?: number } => {
     const line = Number(search.line);

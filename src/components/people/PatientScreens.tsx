@@ -156,7 +156,6 @@ export default function PatientScreens({
         <RecordSession
           key={person.id}
           contact={person.contact}
-          base="/people"
           onBack={onBack}
           onDone={(reportId) =>
             openScreen(

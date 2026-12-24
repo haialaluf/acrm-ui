@@ -11,8 +11,6 @@ import {
 } from "@/components/therapy/templates";
 import { saveSessionReport } from "@/queries/useSessionReports";
 
-export type PatientBase = "/people" | "/contacts";
-
 export type RecordingTarget = {
   organizationId: string;
   contactId: string;
@@ -21,8 +19,6 @@ export type RecordingTarget = {
   template: ReportTemplate;
   mode: RecordingMode;
   language: string;
-  /** The pages it was started from, to go back to. */
-  base: PatientBase;
 };
 
 export type StartError = RecorderStartError["reason"] | "no-region";

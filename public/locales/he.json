@@ -1919,7 +1919,6 @@
   "Attempt +1": "ניסיון +1",
   "Attempts": "ניסיונות קשר",
   "Automatic WhatsApp message": "הודעת וואטסאפ אוטומטית",
-  "Back to leads": "חזרה ללידים",
   "Became a customer": "הפך ללקוח",
   "Board": "לוח",
   "Button label": "שם הכפתור",
@@ -1934,7 +1933,7 @@
   "Color": "צבע",
   "Consultation booked": "נקבע תור לייעוץ",
   "Contract signed": "נחתם חוזה",
-  "Could not undo - the lead changed since": "לא ניתן לבטל - הליד השתנה מאז",
+  "Could not undo - someone made a change since": "לא ניתן לבטל - מישהו עשה שינוי מאז",
   "Counts as a contact attempt with no answer": "נספר כניסיון קשר ללא מענה",
   "Courses and training": "קורסים והדרכות",
   "Created": "נוצר",
@@ -2011,7 +2010,7 @@
   "Offer amount": "סכום הצעה",
   "On to the next lead": "עברנו לליד הבא",
   "One stage per main phase - add the rest yourself.": "שלב אחד לכל שלב ראשי - את השאר תגדירו בעצמכם.",
-  "Only admins can change the lead flow.": "רק מנהלים יכולים לשנות את מסלול הלידים.",
+  "Only admins can change the stages.": "רק מנהלים יכולים לשנות את השלבים.",
   "Open in Leads": "פתיחה בלידים",
   "Options, separated by commas": "אפשרויות, מופרדות בפסיק",
   "Other": "אחר",
@@ -2476,5 +2475,6 @@
   "Some suicide risk; the care plan needs to include increased suicide-risk monitoring in case of deterioration/change in suicidal ideation": "סיכון אובדני מסוים; תוכנית הטיפול צריכה לכלול מעקב מוגבר במקרה של החמרה או שינוי במחשבות האובדניות",
   "Duration": "משך",
   "Type of session": "סוג הפגישה",
-  "One session": "פגישה אחת"
+  "One session": "פגישה אחת",
+  "{n} to do today": "{n} לטיפול היום"
 }

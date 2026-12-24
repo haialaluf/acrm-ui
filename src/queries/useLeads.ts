@@ -343,6 +343,13 @@ export function useRestoreLead() {
         });
       }
     },
+    // Refused when someone changed the person since: show what they changed.
+    onError: () => {
+      settleAll(new Map());
+      void queryClient.invalidateQueries({
+        queryKey: queryKeys.leads.pipeline(orgId),
+      });
+    },
   });
 }
 

@@ -16,17 +16,18 @@ import {
   CalendarDays,
   ChevronRight,
   Megaphone,
-  Target,
 } from "lucide-react";
 import { useLocation, useNavigate } from "@tanstack/react-router";
 import { LinkButton } from "./LinkButton";
 import { resetAuthorizedCache } from "@/utils/IdbUtils";
 import { useCurrentAgent } from "@/queries/useAgents";
 import { Dropdown } from "antd";
+import { usePeople } from "@/queries/usePeople";
 import { useOrganizations } from "@/queries/useOrganizations";
 import HideIfNotPermitted from "@/components/HideIfNotPermitted";
 import ClinicAiIcon from "@/components/therapy/ClinicAiIcon";
 import { useWorkspace } from "@/hooks/useWorkspace";
+import { fill } from "@/utils/fill";
 import { useOnboarding } from "@/hooks/useOnboarding";
 
 // Sections reached from the Settings page rather than their own menu button,
@@ -37,6 +38,32 @@ const SETTINGS_SECTIONS = [
   "/automations",
   "/integrations",
 ];
+
+/** Its number is what "To do today" shows on the page. */
+function PeopleButton() {
+  const { translate: t } = useTranslation();
+  const { terms } = useWorkspace();
+  const { pathname } = useLocation();
+  const { people } = usePeople({ needsActivity: false });
+  const count = people.filter((p) => p.needsToday).length;
+
+  return (
+    <LinkButton
+      to="/contacts"
+      title={
+        count
+          ? `${terms.people} · ${fill(t, "{n} to do today", { n: count })}`
+          : terms.people
+      }
+      isActive={pathname.startsWith("/contacts")}
+      className="mt-[10px]"
+      count={count}
+      closesChat
+    >
+      <NotebookTabs className="w-[24px] h-[24px] stroke-[2]" />
+    </LinkButton>
+  );
+}
 
 export default function Menu() {
   const user = useBoundStore((state) => state.ui.user);
@@ -54,7 +81,7 @@ export default function Menu() {
     currentLanguage,
     setCurrentLanguage,
   } = useTranslation();
-  const { terms, isTherapy } = useWorkspace();
+  const { isTherapy } = useWorkspace();
 
   // Simpler approach - call useLocation without select first
   const location = useLocation();
@@ -88,14 +115,7 @@ export default function Menu() {
         {showsEverything && (
           <>
             <HideIfNotPermitted surface="/contacts">
-              <LinkButton
-                to="/contacts"
-                title={terms.people}
-                isActive={pathname.startsWith("/contacts")}
-                className="mt-[10px]"
-              >
-                <NotebookTabs className="w-[24px] h-[24px] stroke-[2]" />
-              </LinkButton>
+              <PeopleButton />
             </HideIfNotPermitted>
 
             {isTherapy && (
@@ -108,17 +128,6 @@ export default function Menu() {
                 <ClinicAiIcon className="w-[24px] h-[24px] stroke-[2]" />
               </LinkButton>
             )}
-
-            <HideIfNotPermitted surface="/leads">
-              <LinkButton
-                to="/leads"
-                title={t("Leads")}
-                isActive={pathname.startsWith("/leads")}
-                className="mt-[10px]"
-              >
-                <Target className="w-[24px] h-[24px] stroke-[2]" />
-              </LinkButton>
-            </HideIfNotPermitted>
 
             <HideIfNotPermitted surface="/broadcasts">
               <LinkButton

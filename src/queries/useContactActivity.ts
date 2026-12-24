@@ -80,7 +80,7 @@ export function useContactActivity(addresses: string[] | undefined): {
  * list. Aggregates the org's whole message history, so it is held for a minute
  * and the list never waits for it.
  */
-export function useActivityByAddress() {
+export function useActivityByAddress(enabled = true) {
   const userId = useBoundStore((state) => state.ui.user?.id);
   const orgId = useBoundStore((state) => state.ui.activeOrgId);
 
@@ -106,7 +106,7 @@ export function useActivityByAddress() {
         if (rows.length < PAGE_SIZE) return activity;
       }
     },
-    enabled: !!userId && !!orgId,
+    enabled: enabled && !!userId && !!orgId,
     staleTime: 60_000,
   });
 }

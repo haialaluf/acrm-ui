@@ -25,7 +25,6 @@ import CalendarCenter from "@/components/calendar/CalendarCenter";
 import BroadcastCenter from "@/components/broadcasts/BroadcastCenter";
 import LiveMessagePreview from "@/components/messagePreview/LiveMessagePreview";
 import PlanLimitBanner from "@/components/PlanLimitBanner";
-import { ContactAskPanel } from "@/components/therapy/PatientAskPanel";
 import CallPanel from "@/components/calls/CallPanel";
 import RecordingBar from "@/components/therapy/RecordingBar";
 import OnboardingHint from "@/components/OnboardingHint";
@@ -38,10 +37,6 @@ export const Route = createFileRoute("/_auth")({
 const MIN_PANEL_WIDTH = 300;
 /** Leaves the chat room to breathe while a card is open beside it. */
 const PANEL_WIDTH_WITH_CARD = 340;
-
-/** Clicking a name in Messages opens the person's card beside the chat. Only
- *  while developing, until it replaces the contact page for everyone. */
-const HAS_CARD_IN_MESSAGES = import.meta.env.DEV;
 
 function getMenuWidth() {
   return window.innerWidth >= 1024 ? 64 : 48;
@@ -98,17 +93,19 @@ function AppLayout() {
   // same lack of anything to put in a center panel. The list at
   // `/automations` stays an ordinary left-panel page.
   const isAutomationEditorRoute = /^\/automations\/[^/]+$/.test(pathname);
-  // The Leads page lays out its own list, panel and board, and the setup
-  // wizard is a full page of its own.
-  const isLeadsRoute = pathname === "/leads" || pathname.startsWith("/leads/");
-  const isPeopleRoute = /^\/people(\/|$)/.test(pathname);
+  // The contacts page lays out its own list, card and board, and the stage
+  // setup is a full page of its own. Adding and importing stay in the panel.
+  const isSetupRoute = pathname === "/contacts/setup";
+  const isPeopleRoute = /^\/contacts(\/(?!(new|import|setup)$)|$)/.test(
+    pathname,
+  );
   // On a phone an open card or chat takes the whole screen.
   const isPersonRoute =
-    isPeopleRoute && (pathname !== "/people" || !!activeThreadKey);
-  const isMessagesWithCard =
-    HAS_CARD_IN_MESSAGES && pathname === "/conversations";
+    isPeopleRoute && (pathname !== "/contacts" || !!activeThreadKey);
+  /** Clicking a name in Messages opens the person's card beside the chat. */
+  const isMessagesRoute = pathname === "/conversations";
   const cardContactId =
-    (isMessagesWithCard &&
+    (isMessagesRoute &&
       !!activeThreadKey &&
       (location.search as { contact?: string }).contact) ||
     null;
@@ -120,7 +117,7 @@ function AppLayout() {
   const isFullWidthRoute =
     isEmailBuilderRoute ||
     isAutomationEditorRoute ||
-    isLeadsRoute ||
+    isSetupRoute ||
     isPeopleRoute ||
     pathname === "/ask";
 
@@ -187,19 +184,8 @@ function AppLayout() {
     setActiveThread(location.hash || null);
   }, [location.hash]);
 
-  const patientAskMatch = /^\/contacts\/([^/]+)(?:\/reports\/[^/]+)?$/.exec(
-    pathname,
-  );
-  const patientAskId =
-    patientAskMatch &&
-    !activeThreadKey &&
-    (location.search as { ai?: unknown }).ai
-      ? patientAskMatch[1]
-      : null;
-
   const showCenterPanel =
     (activeThreadKey ||
-      patientAskId ||
       isStatsDetail ||
       isCalendarBoardRoute ||
       isBroadcastDetailRoute) &&
@@ -308,7 +294,7 @@ function AppLayout() {
                     : " hidden md:flex bg-muted"
                   : isCalendarBoardRoute
                     ? " flex bg-background"
-                    : isBroadcastDetailRoute || patientAskId
+                    : isBroadcastDetailRoute
                       ? " flex bg-background"
                       : activeThreadKey
                         ? " flex bg-chat"
@@ -327,10 +313,8 @@ function AppLayout() {
             <CalendarCenter />
           ) : isBroadcastDetailRoute ? (
             <BroadcastCenter />
-          ) : patientAskId ? (
-            <ContactAskPanel contactId={patientAskId} />
           ) : activeThreadKey ? (
-            isMessagesWithCard ? (
+            isMessagesRoute ? (
               <MessagesChat contactId={cardContactId} />
             ) : (
               <ChatPane />

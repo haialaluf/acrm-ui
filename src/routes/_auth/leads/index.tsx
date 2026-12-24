@@ -1,38 +1,36 @@
-import { createFileRoute } from "@tanstack/react-router";
-import LeadsPage from "@/components/leads/LeadsPage";
-import type { LeadsView } from "@/components/leads/LeadList";
+import { createFileRoute, Navigate } from "@tanstack/react-router";
+import { LoaderCircle } from "lucide-react";
+import { useLeads } from "@/queries/useLeads";
 
-const VIEWS: LeadsView[] = ["queue", "all", "board"];
+type LeadsSearch = { view?: "board"; lead?: string };
 
-type LeadsSearch = { view?: LeadsView; lead?: string };
-
+/** Leads are worked on the contacts page. Old links end up at the same person
+ *  or view there. */
 export const Route = createFileRoute("/_auth/leads/")({
   validateSearch: (search: Record<string, unknown>): LeadsSearch => ({
-    view: VIEWS.includes(search.view as LeadsView)
-      ? (search.view as LeadsView)
-      : undefined,
-    lead: typeof search.lead === "string" ? search.lead : undefined,
+    ...(search.view === "board" ? { view: "board" } : {}),
+    ...(typeof search.lead === "string" ? { lead: search.lead } : {}),
   }),
-  component: Leads,
+  component: LeadsRedirect,
 });
 
-function Leads() {
-  const { view, lead } = Route.useSearch();
-  const navigate = Route.useNavigate();
+function LeadsRedirect() {
+  const { view, lead: leadId } = Route.useSearch();
+  const { data: leads, isPending } = useLeads();
 
-  return (
-    <LeadsPage
-      view={view ?? "queue"}
-      leadId={lead ?? null}
-      onNavigate={(next) =>
-        navigate({
-          search: (prev) => ({
-            view: next.view ?? prev.view,
-            lead: next.lead === null ? undefined : (next.lead ?? prev.lead),
-          }),
-          replace: next.view === undefined,
-        })
-      }
-    />
+  if (leadId && isPending) {
+    return (
+      <div className="h-full flex items-center justify-center">
+        <LoaderCircle className="w-8 h-8 animate-spin text-primary" />
+      </div>
+    );
+  }
+
+  const contactId =
+    leadId && leads?.find((l) => l.leadgen_id === leadId)?.contact_id;
+  return contactId ? (
+    <Navigate to="/contacts/$contactId" params={{ contactId }} replace />
+  ) : (
+    <Navigate to="/contacts" search={view ? { view } : {}} replace />
   );
 }

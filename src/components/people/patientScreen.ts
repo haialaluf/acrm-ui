@@ -1,5 +1,4 @@
 import { useNavigate } from "@tanstack/react-router";
-import type { PatientBase } from "@/stores/useRecordingStore";
 
 /** What takes the list's place while working on one patient. */
 export type PatientScreen =
@@ -14,41 +13,24 @@ export type PatientScreen =
     }
   | { kind: "ai" };
 
-function targetOf(base: PatientBase, id: string, screen: PatientScreen | null) {
-  const reportId = screen?.kind === "report" ? screen.reportId : null;
-  if (base === "/contacts") {
-    if (screen?.kind === "record") {
-      return {
-        to: "/contacts/$contactId/record",
-        params: { contactId: id },
-      } as const;
-    }
-    return reportId
-      ? ({
-          to: "/contacts/$contactId/reports/$reportId",
-          params: { contactId: id, reportId },
-        } as const)
-      : ({
-          to: "/contacts/$contactId",
-          params: { contactId: id },
-        } as const);
-  }
+function targetOf(contactId: string, screen: PatientScreen | null) {
   if (screen?.kind === "record") {
     return {
-      to: "/people/$personId/record",
-      params: { personId: id },
+      to: "/contacts/$contactId/record",
+      params: { contactId },
     } as const;
   }
-  return reportId
-    ? ({
-        to: "/people/$personId/reports/$reportId",
-        params: { personId: id, reportId },
-      } as const)
-    : ({ to: "/people/$personId", params: { personId: id } } as const);
+  if (screen?.kind === "report") {
+    return {
+      to: "/contacts/$contactId/reports/$reportId",
+      params: { contactId, reportId: screen.reportId },
+    } as const;
+  }
+  return { to: "/contacts/$contactId", params: { contactId } } as const;
 }
 
 /** Opens one of a patient's screens from anywhere, or with null their card. */
-export function useOpenPatientScreen(base: PatientBase = "/people") {
+export function useOpenPatientScreen() {
   const navigate = useNavigate();
   return (
     personId: string,
@@ -56,11 +38,10 @@ export function useOpenPatientScreen(base: PatientBase = "/people") {
     options?: { replace?: boolean },
   ) =>
     void navigate({
-      ...targetOf(base, personId, screen),
+      ...targetOf(personId, screen),
       search: (prev: Record<string, unknown>) => ({
         ...prev,
         contact: undefined,
-        tab: undefined,
         ai:
           screen?.kind === "ai" || (screen?.kind === "report" && screen.ai)
             ? true

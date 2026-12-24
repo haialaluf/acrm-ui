@@ -70,7 +70,7 @@ function Wizard({ saved }: { saved: LeadFlow | null }) {
     if (problems.length) return;
     save.mutate(
       { flow, stageRemap: remap },
-      { onSuccess: () => navigate({ to: "/leads" }) },
+      { onSuccess: () => navigate({ to: "/contacts" }) },
     );
   }
 
@@ -80,13 +80,15 @@ function Wizard({ saved }: { saved: LeadFlow | null }) {
     <div className="h-full flex flex-col bg-sidebar">
       <div className="flex items-center gap-[14px] px-[20px] min-h-[64px] shrink-0 flex-wrap border-b border-border bg-background">
         <Link
-          to="/leads"
-          title={t("Back to leads")}
+          to="/contacts"
+          title={t("Back to the list")}
           className="p-[8px] rounded-full hover:bg-muted"
         >
           <ArrowLeft className="w-[20px] h-[20px]" />
         </Link>
-        <div className="text-[17px] font-semibold">{t("Lead flow setup")}</div>
+        <div className="text-[17px] font-semibold">
+          {saved ? t("Edit stages") : t("Set up stages")}
+        </div>
         <div className="grow" />
         <div className="flex items-center gap-[6px] py-[10px]">
           {steps.map((s, j) => (
@@ -217,7 +219,7 @@ export default function LeadFlowSetup() {
   if (!isAdminRole(me.extra?.role)) {
     return (
       <div className="h-full flex items-center justify-center text-[14px] text-muted-foreground">
-        {t("Only admins can change the lead flow.")}
+        {t("Only admins can change the stages.")}
       </div>
     );
   }

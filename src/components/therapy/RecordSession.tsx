@@ -20,7 +20,6 @@ import Spinner from "@/components/Spinner";
 import { useTranslation } from "@/hooks/useTranslation";
 import type { ContactWithAddressesRow } from "@/supabase/client";
 import useRecordingStore, {
-  type PatientBase,
   type StartError,
   type WritingReport,
 } from "@/stores/useRecordingStore";
@@ -93,19 +92,17 @@ function Centered({ title, children }: { title: string; children: ReactNode }) {
 /** Recording a session with one patient, from choosing how to the report. */
 export default function RecordSession({
   contact,
-  base,
   onDone,
   onBack,
 }: {
   contact: ContactWithAddressesRow;
-  base: PatientBase;
   onDone: (reportId: string) => void;
   onBack: () => void;
 }) {
   const { translate: t } = useTranslation();
   const { phase, target, recorder, writing, watch, dismiss } =
     useRecordingStore();
-  const openActive = useOpenPatientScreen(target?.base);
+  const openActive = useOpenPatientScreen();
   const isMine = target?.contactId === contact.id;
 
   // The recording made here is followed until its report opens.
@@ -153,16 +150,14 @@ export default function RecordSession({
 
   if (phase === "saving") return <Saving />;
   if (phase === "recording") return <Live />;
-  return <Setup contact={contact} base={base} onDone={onDone} />;
+  return <Setup contact={contact} onDone={onDone} />;
 }
 
 function Setup({
   contact,
-  base,
   onDone,
 }: {
   contact: ContactWithAddressesRow;
-  base: PatientBase;
   onDone: (reportId: string) => void;
 }) {
   const { translate: t } = useTranslation();
@@ -196,7 +191,6 @@ function Setup({
       name,
       appointmentId: currentAppointment?.id ?? null,
       template,
-      base,
     });
   }
 

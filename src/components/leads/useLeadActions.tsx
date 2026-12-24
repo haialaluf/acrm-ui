@@ -140,7 +140,7 @@ export function useLeadActions(
       const message = e instanceof Error ? e.message : String(e);
       notify(
         message.includes("lead_changed")
-          ? t("Could not undo - the lead changed since")
+          ? t("Could not undo - someone made a change since")
           : message,
       );
     }

@@ -8,6 +8,8 @@
 // You should NOT make any changes in this file as it will be overwritten.
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
+import { createFileRoute } from '@tanstack/react-router'
+
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as AuthRouteImport } from './routes/_auth'
@@ -17,7 +19,6 @@ import { Route as OauthFacebookRouteImport } from './routes/oauth/facebook'
 import { Route as OauthConsentRouteImport } from './routes/oauth/consent'
 import { Route as OauthCallbackRouteImport } from './routes/oauth/callback'
 import { Route as AuthStatsRouteImport } from './routes/_auth/stats'
-import { Route as AuthPeopleRouteImport } from './routes/_auth/people'
 import { Route as AuthAskRouteImport } from './routes/_auth/ask'
 import { Route as AuthTemplatesIndexRouteImport } from './routes/_auth/templates/index'
 import { Route as AuthStatsIndexRouteImport } from './routes/_auth/stats/index'
@@ -25,7 +26,6 @@ import { Route as AuthSettingsIndexRouteImport } from './routes/_auth/settings/i
 import { Route as AuthLeadsIndexRouteImport } from './routes/_auth/leads/index'
 import { Route as AuthIntegrationsIndexRouteImport } from './routes/_auth/integrations/index'
 import { Route as AuthConversationsIndexRouteImport } from './routes/_auth/conversations/index'
-import { Route as AuthContactsIndexRouteImport } from './routes/_auth/contacts/index'
 import { Route as AuthCalendarsIndexRouteImport } from './routes/_auth/calendars/index'
 import { Route as AuthBroadcastsIndexRouteImport } from './routes/_auth/broadcasts/index'
 import { Route as AuthAutomationsIndexRouteImport } from './routes/_auth/automations/index'
@@ -45,12 +45,12 @@ import { Route as AuthStatsClinicUsageRouteImport } from './routes/_auth/stats/c
 import { Route as AuthSettingsReportTemplatesRouteImport } from './routes/_auth/settings/report-templates'
 import { Route as AuthSettingsConnectClaudeRouteImport } from './routes/_auth/settings/connect-claude'
 import { Route as AuthSettingsConnectChatgptRouteImport } from './routes/_auth/settings/connect-chatgpt'
-import { Route as AuthPeoplePersonIdRouteImport } from './routes/_auth/people.$personId'
 import { Route as AuthLeadsSetupRouteImport } from './routes/_auth/leads/setup'
 import { Route as AuthConversationsBulkSendRouteImport } from './routes/_auth/conversations/bulk-send'
+import { Route as AuthContactsSetupRouteImport } from './routes/_auth/contacts/setup'
 import { Route as AuthContactsNewRouteImport } from './routes/_auth/contacts/new'
 import { Route as AuthContactsImportRouteImport } from './routes/_auth/contacts/import'
-import { Route as AuthContactsContactIdRouteImport } from './routes/_auth/contacts/$contactId'
+import { Route as AuthContactsPeopleRouteImport } from './routes/_auth/contacts/_people'
 import { Route as AuthCalendarsNewRouteImport } from './routes/_auth/calendars/new'
 import { Route as AuthCalendarsCalendarIdRouteImport } from './routes/_auth/calendars/$calendarId'
 import { Route as AuthBroadcastsBatchKeyRouteImport } from './routes/_auth/broadcasts/$batchKey'
@@ -66,6 +66,7 @@ import { Route as AuthIntegrationsInstagramIndexRouteImport } from './routes/_au
 import { Route as AuthIntegrationsFacebookIndexRouteImport } from './routes/_auth/integrations/facebook/index'
 import { Route as AuthIntegrationsEmailIndexRouteImport } from './routes/_auth/integrations/email/index'
 import { Route as AuthIntegrationsApiIndexRouteImport } from './routes/_auth/integrations/api/index'
+import { Route as AuthContactsPeopleIndexRouteImport } from './routes/_auth/contacts/_people.index'
 import { Route as AuthTemplatesEmailNewRouteImport } from './routes/_auth/templates/email/new'
 import { Route as AuthTemplatesEmailEmailTemplateIdRouteImport } from './routes/_auth/templates/email/$emailTemplateId'
 import { Route as AuthSettingsWebhooksNewRouteImport } from './routes/_auth/settings/webhooks/new'
@@ -75,12 +76,11 @@ import { Route as AuthSettingsMembersNewRouteImport } from './routes/_auth/setti
 import { Route as AuthSettingsMembersMemberIdRouteImport } from './routes/_auth/settings/members/$memberId'
 import { Route as AuthSettingsApiKeysNewRouteImport } from './routes/_auth/settings/api-keys/new'
 import { Route as AuthSettingsApiKeysApiKeyIdRouteImport } from './routes/_auth/settings/api-keys/$apiKeyId'
-import { Route as AuthPeoplePersonIdRecordRouteImport } from './routes/_auth/people.$personId.record'
 import { Route as AuthIntegrationsWhatsappNewRouteImport } from './routes/_auth/integrations/whatsapp/new'
 import { Route as AuthIntegrationsInstagramNewRouteImport } from './routes/_auth/integrations/instagram/new'
 import { Route as AuthIntegrationsFacebookNewRouteImport } from './routes/_auth/integrations/facebook/new'
 import { Route as AuthIntegrationsEmailNewRouteImport } from './routes/_auth/integrations/email/new'
-import { Route as AuthContactsContactIdRecordRouteImport } from './routes/_auth/contacts/$contactId_.record'
+import { Route as AuthContactsPeopleContactIdRouteImport } from './routes/_auth/contacts/_people.$contactId'
 import { Route as AuthCalendarsEditCalendarIdRouteImport } from './routes/_auth/calendars/edit/$calendarId'
 import { Route as AuthIntegrationsWhatsappOnboardingIndexRouteImport } from './routes/_auth/integrations/whatsapp/onboarding/index'
 import { Route as AuthIntegrationsWhatsappOrgAddressIdIndexRouteImport } from './routes/_auth/integrations/whatsapp/$orgAddressId/index'
@@ -89,17 +89,19 @@ import { Route as AuthIntegrationsInstagramOrgAddressIdIndexRouteImport } from '
 import { Route as AuthIntegrationsFacebookOnboardingIndexRouteImport } from './routes/_auth/integrations/facebook/onboarding/index'
 import { Route as AuthIntegrationsFacebookOrgAddressIdIndexRouteImport } from './routes/_auth/integrations/facebook/$orgAddressId/index'
 import { Route as AuthIntegrationsEmailOrgAddressIdIndexRouteImport } from './routes/_auth/integrations/email/$orgAddressId/index'
-import { Route as AuthPeoplePersonIdReportsReportIdRouteImport } from './routes/_auth/people.$personId.reports.$reportId'
 import { Route as AuthIntegrationsWhatsappOnboardingNewRouteImport } from './routes/_auth/integrations/whatsapp/onboarding/new'
 import { Route as AuthIntegrationsWhatsappOnboardingTokenIdRouteImport } from './routes/_auth/integrations/whatsapp/onboarding/$tokenId'
 import { Route as AuthIntegrationsInstagramOnboardingNewRouteImport } from './routes/_auth/integrations/instagram/onboarding/new'
 import { Route as AuthIntegrationsInstagramOnboardingTokenIdRouteImport } from './routes/_auth/integrations/instagram/onboarding/$tokenId'
 import { Route as AuthIntegrationsFacebookOnboardingNewRouteImport } from './routes/_auth/integrations/facebook/onboarding/new'
 import { Route as AuthIntegrationsFacebookOnboardingTokenIdRouteImport } from './routes/_auth/integrations/facebook/onboarding/$tokenId'
-import { Route as AuthContactsContactIdReportsReportIdRouteImport } from './routes/_auth/contacts/$contactId_.reports.$reportId'
+import { Route as AuthContactsPeopleContactIdRecordRouteImport } from './routes/_auth/contacts/_people.$contactId.record'
 import { Route as AuthIntegrationsWhatsappOrgAddressIdTemplatesIndexRouteImport } from './routes/_auth/integrations/whatsapp/$orgAddressId/templates/index'
 import { Route as AuthIntegrationsWhatsappOrgAddressIdTemplatesNewRouteImport } from './routes/_auth/integrations/whatsapp/$orgAddressId/templates/new'
 import { Route as AuthIntegrationsWhatsappOrgAddressIdTemplatesTemplateIdRouteImport } from './routes/_auth/integrations/whatsapp/$orgAddressId/templates/$templateId'
+import { Route as AuthContactsPeopleContactIdReportsReportIdRouteImport } from './routes/_auth/contacts/_people.$contactId.reports.$reportId'
+
+const AuthContactsRouteImport = createFileRoute('/_auth/contacts')()
 
 const LoginRoute = LoginRouteImport.update({
   id: '/login',
@@ -109,6 +111,11 @@ const LoginRoute = LoginRouteImport.update({
 const AuthRoute = AuthRouteImport.update({
   id: '/_auth',
   getParentRoute: () => rootRouteImport,
+} as any)
+const AuthContactsRoute = AuthContactsRouteImport.update({
+  id: '/contacts',
+  path: '/contacts',
+  getParentRoute: () => AuthRoute,
 } as any)
 const AuthIndexRoute = AuthIndexRouteImport.update({
   id: '/',
@@ -138,11 +145,6 @@ const OauthCallbackRoute = OauthCallbackRouteImport.update({
 const AuthStatsRoute = AuthStatsRouteImport.update({
   id: '/stats',
   path: '/stats',
-  getParentRoute: () => AuthRoute,
-} as any)
-const AuthPeopleRoute = AuthPeopleRouteImport.update({
-  id: '/people',
-  path: '/people',
   getParentRoute: () => AuthRoute,
 } as any)
 const AuthAskRoute = AuthAskRouteImport.update({
@@ -178,11 +180,6 @@ const AuthIntegrationsIndexRoute = AuthIntegrationsIndexRouteImport.update({
 const AuthConversationsIndexRoute = AuthConversationsIndexRouteImport.update({
   id: '/conversations/',
   path: '/conversations/',
-  getParentRoute: () => AuthRoute,
-} as any)
-const AuthContactsIndexRoute = AuthContactsIndexRouteImport.update({
-  id: '/contacts/',
-  path: '/contacts/',
   getParentRoute: () => AuthRoute,
 } as any)
 const AuthCalendarsIndexRoute = AuthCalendarsIndexRouteImport.update({
@@ -284,11 +281,6 @@ const AuthSettingsConnectChatgptRoute =
     path: '/settings/connect-chatgpt',
     getParentRoute: () => AuthRoute,
   } as any)
-const AuthPeoplePersonIdRoute = AuthPeoplePersonIdRouteImport.update({
-  id: '/$personId',
-  path: '/$personId',
-  getParentRoute: () => AuthPeopleRoute,
-} as any)
 const AuthLeadsSetupRoute = AuthLeadsSetupRouteImport.update({
   id: '/leads/setup',
   path: '/leads/setup',
@@ -300,20 +292,24 @@ const AuthConversationsBulkSendRoute =
     path: '/conversations/bulk-send',
     getParentRoute: () => AuthRoute,
   } as any)
+const AuthContactsSetupRoute = AuthContactsSetupRouteImport.update({
+  id: '/setup',
+  path: '/setup',
+  getParentRoute: () => AuthContactsRoute,
+} as any)
 const AuthContactsNewRoute = AuthContactsNewRouteImport.update({
-  id: '/contacts/new',
-  path: '/contacts/new',
-  getParentRoute: () => AuthRoute,
+  id: '/new',
+  path: '/new',
+  getParentRoute: () => AuthContactsRoute,
 } as any)
 const AuthContactsImportRoute = AuthContactsImportRouteImport.update({
-  id: '/contacts/import',
-  path: '/contacts/import',
-  getParentRoute: () => AuthRoute,
+  id: '/import',
+  path: '/import',
+  getParentRoute: () => AuthContactsRoute,
 } as any)
-const AuthContactsContactIdRoute = AuthContactsContactIdRouteImport.update({
-  id: '/contacts/$contactId',
-  path: '/contacts/$contactId',
-  getParentRoute: () => AuthRoute,
+const AuthContactsPeopleRoute = AuthContactsPeopleRouteImport.update({
+  id: '/_people',
+  getParentRoute: () => AuthContactsRoute,
 } as any)
 const AuthCalendarsNewRoute = AuthCalendarsNewRouteImport.update({
   id: '/calendars/new',
@@ -400,6 +396,11 @@ const AuthIntegrationsApiIndexRoute =
     path: '/integrations/api/',
     getParentRoute: () => AuthRoute,
   } as any)
+const AuthContactsPeopleIndexRoute = AuthContactsPeopleIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => AuthContactsPeopleRoute,
+} as any)
 const AuthTemplatesEmailNewRoute = AuthTemplatesEmailNewRouteImport.update({
   id: '/templates/email/new',
   path: '/templates/email/new',
@@ -450,12 +451,6 @@ const AuthSettingsApiKeysApiKeyIdRoute =
     path: '/settings/api-keys/$apiKeyId',
     getParentRoute: () => AuthRoute,
   } as any)
-const AuthPeoplePersonIdRecordRoute =
-  AuthPeoplePersonIdRecordRouteImport.update({
-    id: '/record',
-    path: '/record',
-    getParentRoute: () => AuthPeoplePersonIdRoute,
-  } as any)
 const AuthIntegrationsWhatsappNewRoute =
   AuthIntegrationsWhatsappNewRouteImport.update({
     id: '/integrations/whatsapp/new',
@@ -480,11 +475,11 @@ const AuthIntegrationsEmailNewRoute =
     path: '/integrations/email/new',
     getParentRoute: () => AuthRoute,
   } as any)
-const AuthContactsContactIdRecordRoute =
-  AuthContactsContactIdRecordRouteImport.update({
-    id: '/contacts/$contactId_/record',
-    path: '/contacts/$contactId/record',
-    getParentRoute: () => AuthRoute,
+const AuthContactsPeopleContactIdRoute =
+  AuthContactsPeopleContactIdRouteImport.update({
+    id: '/$contactId',
+    path: '/$contactId',
+    getParentRoute: () => AuthContactsPeopleRoute,
   } as any)
 const AuthCalendarsEditCalendarIdRoute =
   AuthCalendarsEditCalendarIdRouteImport.update({
@@ -534,12 +529,6 @@ const AuthIntegrationsEmailOrgAddressIdIndexRoute =
     path: '/integrations/email/$orgAddressId/',
     getParentRoute: () => AuthRoute,
   } as any)
-const AuthPeoplePersonIdReportsReportIdRoute =
-  AuthPeoplePersonIdReportsReportIdRouteImport.update({
-    id: '/reports/$reportId',
-    path: '/reports/$reportId',
-    getParentRoute: () => AuthPeoplePersonIdRoute,
-  } as any)
 const AuthIntegrationsWhatsappOnboardingNewRoute =
   AuthIntegrationsWhatsappOnboardingNewRouteImport.update({
     id: '/integrations/whatsapp/onboarding/new',
@@ -576,11 +565,11 @@ const AuthIntegrationsFacebookOnboardingTokenIdRoute =
     path: '/integrations/facebook/onboarding/$tokenId',
     getParentRoute: () => AuthRoute,
   } as any)
-const AuthContactsContactIdReportsReportIdRoute =
-  AuthContactsContactIdReportsReportIdRouteImport.update({
-    id: '/contacts/$contactId_/reports/$reportId',
-    path: '/contacts/$contactId/reports/$reportId',
-    getParentRoute: () => AuthRoute,
+const AuthContactsPeopleContactIdRecordRoute =
+  AuthContactsPeopleContactIdRecordRouteImport.update({
+    id: '/record',
+    path: '/record',
+    getParentRoute: () => AuthContactsPeopleContactIdRoute,
   } as any)
 const AuthIntegrationsWhatsappOrgAddressIdTemplatesIndexRoute =
   AuthIntegrationsWhatsappOrgAddressIdTemplatesIndexRouteImport.update({
@@ -600,11 +589,16 @@ const AuthIntegrationsWhatsappOrgAddressIdTemplatesTemplateIdRoute =
     path: '/integrations/whatsapp/$orgAddressId/templates/$templateId',
     getParentRoute: () => AuthRoute,
   } as any)
+const AuthContactsPeopleContactIdReportsReportIdRoute =
+  AuthContactsPeopleContactIdReportsReportIdRouteImport.update({
+    id: '/reports/$reportId',
+    path: '/reports/$reportId',
+    getParentRoute: () => AuthContactsPeopleContactIdRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/login': typeof LoginRoute
   '/ask': typeof AuthAskRoute
-  '/people': typeof AuthPeopleRouteWithChildren
   '/stats': typeof AuthStatsRouteWithChildren
   '/oauth/callback': typeof OauthCallbackRoute
   '/oauth/consent': typeof OauthConsentRoute
@@ -617,12 +611,12 @@ export interface FileRoutesByFullPath {
   '/broadcasts/$batchKey': typeof AuthBroadcastsBatchKeyRoute
   '/calendars/$calendarId': typeof AuthCalendarsCalendarIdRoute
   '/calendars/new': typeof AuthCalendarsNewRoute
-  '/contacts/$contactId': typeof AuthContactsContactIdRoute
+  '/contacts': typeof AuthContactsPeopleRouteWithChildren
   '/contacts/import': typeof AuthContactsImportRoute
   '/contacts/new': typeof AuthContactsNewRoute
+  '/contacts/setup': typeof AuthContactsSetupRoute
   '/conversations/bulk-send': typeof AuthConversationsBulkSendRoute
   '/leads/setup': typeof AuthLeadsSetupRoute
-  '/people/$personId': typeof AuthPeoplePersonIdRouteWithChildren
   '/settings/connect-chatgpt': typeof AuthSettingsConnectChatgptRoute
   '/settings/connect-claude': typeof AuthSettingsConnectClaudeRoute
   '/settings/report-templates': typeof AuthSettingsReportTemplatesRoute
@@ -642,7 +636,6 @@ export interface FileRoutesByFullPath {
   '/automations': typeof AuthAutomationsIndexRoute
   '/broadcasts': typeof AuthBroadcastsIndexRoute
   '/calendars': typeof AuthCalendarsIndexRoute
-  '/contacts': typeof AuthContactsIndexRoute
   '/conversations': typeof AuthConversationsIndexRoute
   '/integrations': typeof AuthIntegrationsIndexRoute
   '/leads': typeof AuthLeadsIndexRoute
@@ -650,12 +643,11 @@ export interface FileRoutesByFullPath {
   '/stats/': typeof AuthStatsIndexRoute
   '/templates': typeof AuthTemplatesIndexRoute
   '/calendars/edit/$calendarId': typeof AuthCalendarsEditCalendarIdRoute
-  '/contacts/$contactId/record': typeof AuthContactsContactIdRecordRoute
+  '/contacts/$contactId': typeof AuthContactsPeopleContactIdRouteWithChildren
   '/integrations/email/new': typeof AuthIntegrationsEmailNewRoute
   '/integrations/facebook/new': typeof AuthIntegrationsFacebookNewRoute
   '/integrations/instagram/new': typeof AuthIntegrationsInstagramNewRoute
   '/integrations/whatsapp/new': typeof AuthIntegrationsWhatsappNewRoute
-  '/people/$personId/record': typeof AuthPeoplePersonIdRecordRoute
   '/settings/api-keys/$apiKeyId': typeof AuthSettingsApiKeysApiKeyIdRoute
   '/settings/api-keys/new': typeof AuthSettingsApiKeysNewRoute
   '/settings/members/$memberId': typeof AuthSettingsMembersMemberIdRoute
@@ -665,6 +657,7 @@ export interface FileRoutesByFullPath {
   '/settings/webhooks/new': typeof AuthSettingsWebhooksNewRoute
   '/templates/email/$emailTemplateId': typeof AuthTemplatesEmailEmailTemplateIdRoute
   '/templates/email/new': typeof AuthTemplatesEmailNewRoute
+  '/contacts/': typeof AuthContactsPeopleIndexRoute
   '/integrations/api': typeof AuthIntegrationsApiIndexRoute
   '/integrations/email': typeof AuthIntegrationsEmailIndexRoute
   '/integrations/facebook': typeof AuthIntegrationsFacebookIndexRoute
@@ -674,14 +667,13 @@ export interface FileRoutesByFullPath {
   '/settings/members': typeof AuthSettingsMembersIndexRoute
   '/settings/organization': typeof AuthSettingsOrganizationIndexRoute
   '/settings/webhooks': typeof AuthSettingsWebhooksIndexRoute
-  '/contacts/$contactId/reports/$reportId': typeof AuthContactsContactIdReportsReportIdRoute
+  '/contacts/$contactId/record': typeof AuthContactsPeopleContactIdRecordRoute
   '/integrations/facebook/onboarding/$tokenId': typeof AuthIntegrationsFacebookOnboardingTokenIdRoute
   '/integrations/facebook/onboarding/new': typeof AuthIntegrationsFacebookOnboardingNewRoute
   '/integrations/instagram/onboarding/$tokenId': typeof AuthIntegrationsInstagramOnboardingTokenIdRoute
   '/integrations/instagram/onboarding/new': typeof AuthIntegrationsInstagramOnboardingNewRoute
   '/integrations/whatsapp/onboarding/$tokenId': typeof AuthIntegrationsWhatsappOnboardingTokenIdRoute
   '/integrations/whatsapp/onboarding/new': typeof AuthIntegrationsWhatsappOnboardingNewRoute
-  '/people/$personId/reports/$reportId': typeof AuthPeoplePersonIdReportsReportIdRoute
   '/integrations/email/$orgAddressId': typeof AuthIntegrationsEmailOrgAddressIdIndexRoute
   '/integrations/facebook/$orgAddressId': typeof AuthIntegrationsFacebookOrgAddressIdIndexRoute
   '/integrations/facebook/onboarding': typeof AuthIntegrationsFacebookOnboardingIndexRoute
@@ -689,6 +681,7 @@ export interface FileRoutesByFullPath {
   '/integrations/instagram/onboarding': typeof AuthIntegrationsInstagramOnboardingIndexRoute
   '/integrations/whatsapp/$orgAddressId': typeof AuthIntegrationsWhatsappOrgAddressIdIndexRoute
   '/integrations/whatsapp/onboarding': typeof AuthIntegrationsWhatsappOnboardingIndexRoute
+  '/contacts/$contactId/reports/$reportId': typeof AuthContactsPeopleContactIdReportsReportIdRoute
   '/integrations/whatsapp/$orgAddressId/templates/$templateId': typeof AuthIntegrationsWhatsappOrgAddressIdTemplatesTemplateIdRoute
   '/integrations/whatsapp/$orgAddressId/templates/new': typeof AuthIntegrationsWhatsappOrgAddressIdTemplatesNewRoute
   '/integrations/whatsapp/$orgAddressId/templates': typeof AuthIntegrationsWhatsappOrgAddressIdTemplatesIndexRoute
@@ -696,7 +689,6 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/login': typeof LoginRoute
   '/ask': typeof AuthAskRoute
-  '/people': typeof AuthPeopleRouteWithChildren
   '/oauth/callback': typeof OauthCallbackRoute
   '/oauth/consent': typeof OauthConsentRoute
   '/oauth/facebook': typeof OauthFacebookRoute
@@ -708,12 +700,12 @@ export interface FileRoutesByTo {
   '/broadcasts/$batchKey': typeof AuthBroadcastsBatchKeyRoute
   '/calendars/$calendarId': typeof AuthCalendarsCalendarIdRoute
   '/calendars/new': typeof AuthCalendarsNewRoute
-  '/contacts/$contactId': typeof AuthContactsContactIdRoute
+  '/contacts': typeof AuthContactsPeopleIndexRoute
   '/contacts/import': typeof AuthContactsImportRoute
   '/contacts/new': typeof AuthContactsNewRoute
+  '/contacts/setup': typeof AuthContactsSetupRoute
   '/conversations/bulk-send': typeof AuthConversationsBulkSendRoute
   '/leads/setup': typeof AuthLeadsSetupRoute
-  '/people/$personId': typeof AuthPeoplePersonIdRouteWithChildren
   '/settings/connect-chatgpt': typeof AuthSettingsConnectChatgptRoute
   '/settings/connect-claude': typeof AuthSettingsConnectClaudeRoute
   '/settings/report-templates': typeof AuthSettingsReportTemplatesRoute
@@ -733,7 +725,6 @@ export interface FileRoutesByTo {
   '/automations': typeof AuthAutomationsIndexRoute
   '/broadcasts': typeof AuthBroadcastsIndexRoute
   '/calendars': typeof AuthCalendarsIndexRoute
-  '/contacts': typeof AuthContactsIndexRoute
   '/conversations': typeof AuthConversationsIndexRoute
   '/integrations': typeof AuthIntegrationsIndexRoute
   '/leads': typeof AuthLeadsIndexRoute
@@ -741,12 +732,11 @@ export interface FileRoutesByTo {
   '/stats': typeof AuthStatsIndexRoute
   '/templates': typeof AuthTemplatesIndexRoute
   '/calendars/edit/$calendarId': typeof AuthCalendarsEditCalendarIdRoute
-  '/contacts/$contactId/record': typeof AuthContactsContactIdRecordRoute
+  '/contacts/$contactId': typeof AuthContactsPeopleContactIdRouteWithChildren
   '/integrations/email/new': typeof AuthIntegrationsEmailNewRoute
   '/integrations/facebook/new': typeof AuthIntegrationsFacebookNewRoute
   '/integrations/instagram/new': typeof AuthIntegrationsInstagramNewRoute
   '/integrations/whatsapp/new': typeof AuthIntegrationsWhatsappNewRoute
-  '/people/$personId/record': typeof AuthPeoplePersonIdRecordRoute
   '/settings/api-keys/$apiKeyId': typeof AuthSettingsApiKeysApiKeyIdRoute
   '/settings/api-keys/new': typeof AuthSettingsApiKeysNewRoute
   '/settings/members/$memberId': typeof AuthSettingsMembersMemberIdRoute
@@ -765,14 +755,13 @@ export interface FileRoutesByTo {
   '/settings/members': typeof AuthSettingsMembersIndexRoute
   '/settings/organization': typeof AuthSettingsOrganizationIndexRoute
   '/settings/webhooks': typeof AuthSettingsWebhooksIndexRoute
-  '/contacts/$contactId/reports/$reportId': typeof AuthContactsContactIdReportsReportIdRoute
+  '/contacts/$contactId/record': typeof AuthContactsPeopleContactIdRecordRoute
   '/integrations/facebook/onboarding/$tokenId': typeof AuthIntegrationsFacebookOnboardingTokenIdRoute
   '/integrations/facebook/onboarding/new': typeof AuthIntegrationsFacebookOnboardingNewRoute
   '/integrations/instagram/onboarding/$tokenId': typeof AuthIntegrationsInstagramOnboardingTokenIdRoute
   '/integrations/instagram/onboarding/new': typeof AuthIntegrationsInstagramOnboardingNewRoute
   '/integrations/whatsapp/onboarding/$tokenId': typeof AuthIntegrationsWhatsappOnboardingTokenIdRoute
   '/integrations/whatsapp/onboarding/new': typeof AuthIntegrationsWhatsappOnboardingNewRoute
-  '/people/$personId/reports/$reportId': typeof AuthPeoplePersonIdReportsReportIdRoute
   '/integrations/email/$orgAddressId': typeof AuthIntegrationsEmailOrgAddressIdIndexRoute
   '/integrations/facebook/$orgAddressId': typeof AuthIntegrationsFacebookOrgAddressIdIndexRoute
   '/integrations/facebook/onboarding': typeof AuthIntegrationsFacebookOnboardingIndexRoute
@@ -780,6 +769,7 @@ export interface FileRoutesByTo {
   '/integrations/instagram/onboarding': typeof AuthIntegrationsInstagramOnboardingIndexRoute
   '/integrations/whatsapp/$orgAddressId': typeof AuthIntegrationsWhatsappOrgAddressIdIndexRoute
   '/integrations/whatsapp/onboarding': typeof AuthIntegrationsWhatsappOnboardingIndexRoute
+  '/contacts/$contactId/reports/$reportId': typeof AuthContactsPeopleContactIdReportsReportIdRoute
   '/integrations/whatsapp/$orgAddressId/templates/$templateId': typeof AuthIntegrationsWhatsappOrgAddressIdTemplatesTemplateIdRoute
   '/integrations/whatsapp/$orgAddressId/templates/new': typeof AuthIntegrationsWhatsappOrgAddressIdTemplatesNewRoute
   '/integrations/whatsapp/$orgAddressId/templates': typeof AuthIntegrationsWhatsappOrgAddressIdTemplatesIndexRoute
@@ -789,7 +779,6 @@ export interface FileRoutesById {
   '/_auth': typeof AuthRouteWithChildren
   '/login': typeof LoginRoute
   '/_auth/ask': typeof AuthAskRoute
-  '/_auth/people': typeof AuthPeopleRouteWithChildren
   '/_auth/stats': typeof AuthStatsRouteWithChildren
   '/oauth/callback': typeof OauthCallbackRoute
   '/oauth/consent': typeof OauthConsentRoute
@@ -802,12 +791,13 @@ export interface FileRoutesById {
   '/_auth/broadcasts/$batchKey': typeof AuthBroadcastsBatchKeyRoute
   '/_auth/calendars/$calendarId': typeof AuthCalendarsCalendarIdRoute
   '/_auth/calendars/new': typeof AuthCalendarsNewRoute
-  '/_auth/contacts/$contactId': typeof AuthContactsContactIdRoute
+  '/_auth/contacts': typeof AuthContactsRouteWithChildren
+  '/_auth/contacts/_people': typeof AuthContactsPeopleRouteWithChildren
   '/_auth/contacts/import': typeof AuthContactsImportRoute
   '/_auth/contacts/new': typeof AuthContactsNewRoute
+  '/_auth/contacts/setup': typeof AuthContactsSetupRoute
   '/_auth/conversations/bulk-send': typeof AuthConversationsBulkSendRoute
   '/_auth/leads/setup': typeof AuthLeadsSetupRoute
-  '/_auth/people/$personId': typeof AuthPeoplePersonIdRouteWithChildren
   '/_auth/settings/connect-chatgpt': typeof AuthSettingsConnectChatgptRoute
   '/_auth/settings/connect-claude': typeof AuthSettingsConnectClaudeRoute
   '/_auth/settings/report-templates': typeof AuthSettingsReportTemplatesRoute
@@ -827,7 +817,6 @@ export interface FileRoutesById {
   '/_auth/automations/': typeof AuthAutomationsIndexRoute
   '/_auth/broadcasts/': typeof AuthBroadcastsIndexRoute
   '/_auth/calendars/': typeof AuthCalendarsIndexRoute
-  '/_auth/contacts/': typeof AuthContactsIndexRoute
   '/_auth/conversations/': typeof AuthConversationsIndexRoute
   '/_auth/integrations/': typeof AuthIntegrationsIndexRoute
   '/_auth/leads/': typeof AuthLeadsIndexRoute
@@ -835,12 +824,11 @@ export interface FileRoutesById {
   '/_auth/stats/': typeof AuthStatsIndexRoute
   '/_auth/templates/': typeof AuthTemplatesIndexRoute
   '/_auth/calendars/edit/$calendarId': typeof AuthCalendarsEditCalendarIdRoute
-  '/_auth/contacts/$contactId_/record': typeof AuthContactsContactIdRecordRoute
+  '/_auth/contacts/_people/$contactId': typeof AuthContactsPeopleContactIdRouteWithChildren
   '/_auth/integrations/email/new': typeof AuthIntegrationsEmailNewRoute
   '/_auth/integrations/facebook/new': typeof AuthIntegrationsFacebookNewRoute
   '/_auth/integrations/instagram/new': typeof AuthIntegrationsInstagramNewRoute
   '/_auth/integrations/whatsapp/new': typeof AuthIntegrationsWhatsappNewRoute
-  '/_auth/people/$personId/record': typeof AuthPeoplePersonIdRecordRoute
   '/_auth/settings/api-keys/$apiKeyId': typeof AuthSettingsApiKeysApiKeyIdRoute
   '/_auth/settings/api-keys/new': typeof AuthSettingsApiKeysNewRoute
   '/_auth/settings/members/$memberId': typeof AuthSettingsMembersMemberIdRoute
@@ -850,6 +838,7 @@ export interface FileRoutesById {
   '/_auth/settings/webhooks/new': typeof AuthSettingsWebhooksNewRoute
   '/_auth/templates/email/$emailTemplateId': typeof AuthTemplatesEmailEmailTemplateIdRoute
   '/_auth/templates/email/new': typeof AuthTemplatesEmailNewRoute
+  '/_auth/contacts/_people/': typeof AuthContactsPeopleIndexRoute
   '/_auth/integrations/api/': typeof AuthIntegrationsApiIndexRoute
   '/_auth/integrations/email/': typeof AuthIntegrationsEmailIndexRoute
   '/_auth/integrations/facebook/': typeof AuthIntegrationsFacebookIndexRoute
@@ -859,14 +848,13 @@ export interface FileRoutesById {
   '/_auth/settings/members/': typeof AuthSettingsMembersIndexRoute
   '/_auth/settings/organization/': typeof AuthSettingsOrganizationIndexRoute
   '/_auth/settings/webhooks/': typeof AuthSettingsWebhooksIndexRoute
-  '/_auth/contacts/$contactId_/reports/$reportId': typeof AuthContactsContactIdReportsReportIdRoute
+  '/_auth/contacts/_people/$contactId/record': typeof AuthContactsPeopleContactIdRecordRoute
   '/_auth/integrations/facebook/onboarding/$tokenId': typeof AuthIntegrationsFacebookOnboardingTokenIdRoute
   '/_auth/integrations/facebook/onboarding/new': typeof AuthIntegrationsFacebookOnboardingNewRoute
   '/_auth/integrations/instagram/onboarding/$tokenId': typeof AuthIntegrationsInstagramOnboardingTokenIdRoute
   '/_auth/integrations/instagram/onboarding/new': typeof AuthIntegrationsInstagramOnboardingNewRoute
   '/_auth/integrations/whatsapp/onboarding/$tokenId': typeof AuthIntegrationsWhatsappOnboardingTokenIdRoute
   '/_auth/integrations/whatsapp/onboarding/new': typeof AuthIntegrationsWhatsappOnboardingNewRoute
-  '/_auth/people/$personId/reports/$reportId': typeof AuthPeoplePersonIdReportsReportIdRoute
   '/_auth/integrations/email/$orgAddressId/': typeof AuthIntegrationsEmailOrgAddressIdIndexRoute
   '/_auth/integrations/facebook/$orgAddressId/': typeof AuthIntegrationsFacebookOrgAddressIdIndexRoute
   '/_auth/integrations/facebook/onboarding/': typeof AuthIntegrationsFacebookOnboardingIndexRoute
@@ -874,6 +862,7 @@ export interface FileRoutesById {
   '/_auth/integrations/instagram/onboarding/': typeof AuthIntegrationsInstagramOnboardingIndexRoute
   '/_auth/integrations/whatsapp/$orgAddressId/': typeof AuthIntegrationsWhatsappOrgAddressIdIndexRoute
   '/_auth/integrations/whatsapp/onboarding/': typeof AuthIntegrationsWhatsappOnboardingIndexRoute
+  '/_auth/contacts/_people/$contactId/reports/$reportId': typeof AuthContactsPeopleContactIdReportsReportIdRoute
   '/_auth/integrations/whatsapp/$orgAddressId/templates/$templateId': typeof AuthIntegrationsWhatsappOrgAddressIdTemplatesTemplateIdRoute
   '/_auth/integrations/whatsapp/$orgAddressId/templates/new': typeof AuthIntegrationsWhatsappOrgAddressIdTemplatesNewRoute
   '/_auth/integrations/whatsapp/$orgAddressId/templates/': typeof AuthIntegrationsWhatsappOrgAddressIdTemplatesIndexRoute
@@ -883,7 +872,6 @@ export interface FileRouteTypes {
   fullPaths:
     | '/login'
     | '/ask'
-    | '/people'
     | '/stats'
     | '/oauth/callback'
     | '/oauth/consent'
@@ -896,12 +884,12 @@ export interface FileRouteTypes {
     | '/broadcasts/$batchKey'
     | '/calendars/$calendarId'
     | '/calendars/new'
-    | '/contacts/$contactId'
+    | '/contacts'
     | '/contacts/import'
     | '/contacts/new'
+    | '/contacts/setup'
     | '/conversations/bulk-send'
     | '/leads/setup'
-    | '/people/$personId'
     | '/settings/connect-chatgpt'
     | '/settings/connect-claude'
     | '/settings/report-templates'
@@ -921,7 +909,6 @@ export interface FileRouteTypes {
     | '/automations'
     | '/broadcasts'
     | '/calendars'
-    | '/contacts'
     | '/conversations'
     | '/integrations'
     | '/leads'
@@ -929,12 +916,11 @@ export interface FileRouteTypes {
     | '/stats/'
     | '/templates'
     | '/calendars/edit/$calendarId'
-    | '/contacts/$contactId/record'
+    | '/contacts/$contactId'
     | '/integrations/email/new'
     | '/integrations/facebook/new'
     | '/integrations/instagram/new'
     | '/integrations/whatsapp/new'
-    | '/people/$personId/record'
     | '/settings/api-keys/$apiKeyId'
     | '/settings/api-keys/new'
     | '/settings/members/$memberId'
@@ -944,6 +930,7 @@ export interface FileRouteTypes {
     | '/settings/webhooks/new'
     | '/templates/email/$emailTemplateId'
     | '/templates/email/new'
+    | '/contacts/'
     | '/integrations/api'
     | '/integrations/email'
     | '/integrations/facebook'
@@ -953,14 +940,13 @@ export interface FileRouteTypes {
     | '/settings/members'
     | '/settings/organization'
     | '/settings/webhooks'
-    | '/contacts/$contactId/reports/$reportId'
+    | '/contacts/$contactId/record'
     | '/integrations/facebook/onboarding/$tokenId'
     | '/integrations/facebook/onboarding/new'
     | '/integrations/instagram/onboarding/$tokenId'
     | '/integrations/instagram/onboarding/new'
     | '/integrations/whatsapp/onboarding/$tokenId'
     | '/integrations/whatsapp/onboarding/new'
-    | '/people/$personId/reports/$reportId'
     | '/integrations/email/$orgAddressId'
     | '/integrations/facebook/$orgAddressId'
     | '/integrations/facebook/onboarding'
@@ -968,6 +954,7 @@ export interface FileRouteTypes {
     | '/integrations/instagram/onboarding'
     | '/integrations/whatsapp/$orgAddressId'
     | '/integrations/whatsapp/onboarding'
+    | '/contacts/$contactId/reports/$reportId'
     | '/integrations/whatsapp/$orgAddressId/templates/$templateId'
     | '/integrations/whatsapp/$orgAddressId/templates/new'
     | '/integrations/whatsapp/$orgAddressId/templates'
@@ -975,7 +962,6 @@ export interface FileRouteTypes {
   to:
     | '/login'
     | '/ask'
-    | '/people'
     | '/oauth/callback'
     | '/oauth/consent'
     | '/oauth/facebook'
@@ -987,12 +973,12 @@ export interface FileRouteTypes {
     | '/broadcasts/$batchKey'
     | '/calendars/$calendarId'
     | '/calendars/new'
-    | '/contacts/$contactId'
+    | '/contacts'
     | '/contacts/import'
     | '/contacts/new'
+    | '/contacts/setup'
     | '/conversations/bulk-send'
     | '/leads/setup'
-    | '/people/$personId'
     | '/settings/connect-chatgpt'
     | '/settings/connect-claude'
     | '/settings/report-templates'
@@ -1012,7 +998,6 @@ export interface FileRouteTypes {
     | '/automations'
     | '/broadcasts'
     | '/calendars'
-    | '/contacts'
     | '/conversations'
     | '/integrations'
     | '/leads'
@@ -1020,12 +1005,11 @@ export interface FileRouteTypes {
     | '/stats'
     | '/templates'
     | '/calendars/edit/$calendarId'
-    | '/contacts/$contactId/record'
+    | '/contacts/$contactId'
     | '/integrations/email/new'
     | '/integrations/facebook/new'
     | '/integrations/instagram/new'
     | '/integrations/whatsapp/new'
-    | '/people/$personId/record'
     | '/settings/api-keys/$apiKeyId'
     | '/settings/api-keys/new'
     | '/settings/members/$memberId'
@@ -1044,14 +1028,13 @@ export interface FileRouteTypes {
     | '/settings/members'
     | '/settings/organization'
     | '/settings/webhooks'
-    | '/contacts/$contactId/reports/$reportId'
+    | '/contacts/$contactId/record'
     | '/integrations/facebook/onboarding/$tokenId'
     | '/integrations/facebook/onboarding/new'
     | '/integrations/instagram/onboarding/$tokenId'
     | '/integrations/instagram/onboarding/new'
     | '/integrations/whatsapp/onboarding/$tokenId'
     | '/integrations/whatsapp/onboarding/new'
-    | '/people/$personId/reports/$reportId'
     | '/integrations/email/$orgAddressId'
     | '/integrations/facebook/$orgAddressId'
     | '/integrations/facebook/onboarding'
@@ -1059,6 +1042,7 @@ export interface FileRouteTypes {
     | '/integrations/instagram/onboarding'
     | '/integrations/whatsapp/$orgAddressId'
     | '/integrations/whatsapp/onboarding'
+    | '/contacts/$contactId/reports/$reportId'
     | '/integrations/whatsapp/$orgAddressId/templates/$templateId'
     | '/integrations/whatsapp/$orgAddressId/templates/new'
     | '/integrations/whatsapp/$orgAddressId/templates'
@@ -1067,7 +1051,6 @@ export interface FileRouteTypes {
     | '/_auth'
     | '/login'
     | '/_auth/ask'
-    | '/_auth/people'
     | '/_auth/stats'
     | '/oauth/callback'
     | '/oauth/consent'
@@ -1080,12 +1063,13 @@ export interface FileRouteTypes {
     | '/_auth/broadcasts/$batchKey'
     | '/_auth/calendars/$calendarId'
     | '/_auth/calendars/new'
-    | '/_auth/contacts/$contactId'
+    | '/_auth/contacts'
+    | '/_auth/contacts/_people'
     | '/_auth/contacts/import'
     | '/_auth/contacts/new'
+    | '/_auth/contacts/setup'
     | '/_auth/conversations/bulk-send'
     | '/_auth/leads/setup'
-    | '/_auth/people/$personId'
     | '/_auth/settings/connect-chatgpt'
     | '/_auth/settings/connect-claude'
     | '/_auth/settings/report-templates'
@@ -1105,7 +1089,6 @@ export interface FileRouteTypes {
     | '/_auth/automations/'
     | '/_auth/broadcasts/'
     | '/_auth/calendars/'
-    | '/_auth/contacts/'
     | '/_auth/conversations/'
     | '/_auth/integrations/'
     | '/_auth/leads/'
@@ -1113,12 +1096,11 @@ export interface FileRouteTypes {
     | '/_auth/stats/'
     | '/_auth/templates/'
     | '/_auth/calendars/edit/$calendarId'
-    | '/_auth/contacts/$contactId_/record'
+    | '/_auth/contacts/_people/$contactId'
     | '/_auth/integrations/email/new'
     | '/_auth/integrations/facebook/new'
     | '/_auth/integrations/instagram/new'
     | '/_auth/integrations/whatsapp/new'
-    | '/_auth/people/$personId/record'
     | '/_auth/settings/api-keys/$apiKeyId'
     | '/_auth/settings/api-keys/new'
     | '/_auth/settings/members/$memberId'
@@ -1128,6 +1110,7 @@ export interface FileRouteTypes {
     | '/_auth/settings/webhooks/new'
     | '/_auth/templates/email/$emailTemplateId'
     | '/_auth/templates/email/new'
+    | '/_auth/contacts/_people/'
     | '/_auth/integrations/api/'
     | '/_auth/integrations/email/'
     | '/_auth/integrations/facebook/'
@@ -1137,14 +1120,13 @@ export interface FileRouteTypes {
     | '/_auth/settings/members/'
     | '/_auth/settings/organization/'
     | '/_auth/settings/webhooks/'
-    | '/_auth/contacts/$contactId_/reports/$reportId'
+    | '/_auth/contacts/_people/$contactId/record'
     | '/_auth/integrations/facebook/onboarding/$tokenId'
     | '/_auth/integrations/facebook/onboarding/new'
     | '/_auth/integrations/instagram/onboarding/$tokenId'
     | '/_auth/integrations/instagram/onboarding/new'
     | '/_auth/integrations/whatsapp/onboarding/$tokenId'
     | '/_auth/integrations/whatsapp/onboarding/new'
-    | '/_auth/people/$personId/reports/$reportId'
     | '/_auth/integrations/email/$orgAddressId/'
     | '/_auth/integrations/facebook/$orgAddressId/'
     | '/_auth/integrations/facebook/onboarding/'
@@ -1152,6 +1134,7 @@ export interface FileRouteTypes {
     | '/_auth/integrations/instagram/onboarding/'
     | '/_auth/integrations/whatsapp/$orgAddressId/'
     | '/_auth/integrations/whatsapp/onboarding/'
+    | '/_auth/contacts/_people/$contactId/reports/$reportId'
     | '/_auth/integrations/whatsapp/$orgAddressId/templates/$templateId'
     | '/_auth/integrations/whatsapp/$orgAddressId/templates/new'
     | '/_auth/integrations/whatsapp/$orgAddressId/templates/'
@@ -1186,6 +1169,13 @@ declare module '@tanstack/react-router' {
       fullPath: ''
       preLoaderRoute: typeof AuthRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/_auth/contacts': {
+      id: '/_auth/contacts'
+      path: '/contacts'
+      fullPath: '/contacts'
+      preLoaderRoute: typeof AuthContactsRouteImport
+      parentRoute: typeof AuthRoute
     }
     '/_auth/': {
       id: '/_auth/'
@@ -1227,13 +1217,6 @@ declare module '@tanstack/react-router' {
       path: '/stats'
       fullPath: '/stats'
       preLoaderRoute: typeof AuthStatsRouteImport
-      parentRoute: typeof AuthRoute
-    }
-    '/_auth/people': {
-      id: '/_auth/people'
-      path: '/people'
-      fullPath: '/people'
-      preLoaderRoute: typeof AuthPeopleRouteImport
       parentRoute: typeof AuthRoute
     }
     '/_auth/ask': {
@@ -1283,13 +1266,6 @@ declare module '@tanstack/react-router' {
       path: '/conversations'
       fullPath: '/conversations'
       preLoaderRoute: typeof AuthConversationsIndexRouteImport
-      parentRoute: typeof AuthRoute
-    }
-    '/_auth/contacts/': {
-      id: '/_auth/contacts/'
-      path: '/contacts'
-      fullPath: '/contacts'
-      preLoaderRoute: typeof AuthContactsIndexRouteImport
       parentRoute: typeof AuthRoute
     }
     '/_auth/calendars/': {
@@ -1425,13 +1401,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthSettingsConnectChatgptRouteImport
       parentRoute: typeof AuthRoute
     }
-    '/_auth/people/$personId': {
-      id: '/_auth/people/$personId'
-      path: '/$personId'
-      fullPath: '/people/$personId'
-      preLoaderRoute: typeof AuthPeoplePersonIdRouteImport
-      parentRoute: typeof AuthPeopleRoute
-    }
     '/_auth/leads/setup': {
       id: '/_auth/leads/setup'
       path: '/leads/setup'
@@ -1446,26 +1415,33 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthConversationsBulkSendRouteImport
       parentRoute: typeof AuthRoute
     }
+    '/_auth/contacts/setup': {
+      id: '/_auth/contacts/setup'
+      path: '/setup'
+      fullPath: '/contacts/setup'
+      preLoaderRoute: typeof AuthContactsSetupRouteImport
+      parentRoute: typeof AuthContactsRoute
+    }
     '/_auth/contacts/new': {
       id: '/_auth/contacts/new'
-      path: '/contacts/new'
+      path: '/new'
       fullPath: '/contacts/new'
       preLoaderRoute: typeof AuthContactsNewRouteImport
-      parentRoute: typeof AuthRoute
+      parentRoute: typeof AuthContactsRoute
     }
     '/_auth/contacts/import': {
       id: '/_auth/contacts/import'
-      path: '/contacts/import'
+      path: '/import'
       fullPath: '/contacts/import'
       preLoaderRoute: typeof AuthContactsImportRouteImport
-      parentRoute: typeof AuthRoute
+      parentRoute: typeof AuthContactsRoute
     }
-    '/_auth/contacts/$contactId': {
-      id: '/_auth/contacts/$contactId'
-      path: '/contacts/$contactId'
-      fullPath: '/contacts/$contactId'
-      preLoaderRoute: typeof AuthContactsContactIdRouteImport
-      parentRoute: typeof AuthRoute
+    '/_auth/contacts/_people': {
+      id: '/_auth/contacts/_people'
+      path: '/contacts'
+      fullPath: '/contacts'
+      preLoaderRoute: typeof AuthContactsPeopleRouteImport
+      parentRoute: typeof AuthContactsRoute
     }
     '/_auth/calendars/new': {
       id: '/_auth/calendars/new'
@@ -1572,6 +1548,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthIntegrationsApiIndexRouteImport
       parentRoute: typeof AuthRoute
     }
+    '/_auth/contacts/_people/': {
+      id: '/_auth/contacts/_people/'
+      path: '/'
+      fullPath: '/contacts/'
+      preLoaderRoute: typeof AuthContactsPeopleIndexRouteImport
+      parentRoute: typeof AuthContactsPeopleRoute
+    }
     '/_auth/templates/email/new': {
       id: '/_auth/templates/email/new'
       path: '/templates/email/new'
@@ -1635,13 +1618,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthSettingsApiKeysApiKeyIdRouteImport
       parentRoute: typeof AuthRoute
     }
-    '/_auth/people/$personId/record': {
-      id: '/_auth/people/$personId/record'
-      path: '/record'
-      fullPath: '/people/$personId/record'
-      preLoaderRoute: typeof AuthPeoplePersonIdRecordRouteImport
-      parentRoute: typeof AuthPeoplePersonIdRoute
-    }
     '/_auth/integrations/whatsapp/new': {
       id: '/_auth/integrations/whatsapp/new'
       path: '/integrations/whatsapp/new'
@@ -1670,12 +1646,12 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthIntegrationsEmailNewRouteImport
       parentRoute: typeof AuthRoute
     }
-    '/_auth/contacts/$contactId_/record': {
-      id: '/_auth/contacts/$contactId_/record'
-      path: '/contacts/$contactId/record'
-      fullPath: '/contacts/$contactId/record'
-      preLoaderRoute: typeof AuthContactsContactIdRecordRouteImport
-      parentRoute: typeof AuthRoute
+    '/_auth/contacts/_people/$contactId': {
+      id: '/_auth/contacts/_people/$contactId'
+      path: '/$contactId'
+      fullPath: '/contacts/$contactId'
+      preLoaderRoute: typeof AuthContactsPeopleContactIdRouteImport
+      parentRoute: typeof AuthContactsPeopleRoute
     }
     '/_auth/calendars/edit/$calendarId': {
       id: '/_auth/calendars/edit/$calendarId'
@@ -1733,13 +1709,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthIntegrationsEmailOrgAddressIdIndexRouteImport
       parentRoute: typeof AuthRoute
     }
-    '/_auth/people/$personId/reports/$reportId': {
-      id: '/_auth/people/$personId/reports/$reportId'
-      path: '/reports/$reportId'
-      fullPath: '/people/$personId/reports/$reportId'
-      preLoaderRoute: typeof AuthPeoplePersonIdReportsReportIdRouteImport
-      parentRoute: typeof AuthPeoplePersonIdRoute
-    }
     '/_auth/integrations/whatsapp/onboarding/new': {
       id: '/_auth/integrations/whatsapp/onboarding/new'
       path: '/integrations/whatsapp/onboarding/new'
@@ -1782,12 +1751,12 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthIntegrationsFacebookOnboardingTokenIdRouteImport
       parentRoute: typeof AuthRoute
     }
-    '/_auth/contacts/$contactId_/reports/$reportId': {
-      id: '/_auth/contacts/$contactId_/reports/$reportId'
-      path: '/contacts/$contactId/reports/$reportId'
-      fullPath: '/contacts/$contactId/reports/$reportId'
-      preLoaderRoute: typeof AuthContactsContactIdReportsReportIdRouteImport
-      parentRoute: typeof AuthRoute
+    '/_auth/contacts/_people/$contactId/record': {
+      id: '/_auth/contacts/_people/$contactId/record'
+      path: '/record'
+      fullPath: '/contacts/$contactId/record'
+      preLoaderRoute: typeof AuthContactsPeopleContactIdRecordRouteImport
+      parentRoute: typeof AuthContactsPeopleContactIdRoute
     }
     '/_auth/integrations/whatsapp/$orgAddressId/templates/': {
       id: '/_auth/integrations/whatsapp/$orgAddressId/templates/'
@@ -1810,34 +1779,15 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthIntegrationsWhatsappOrgAddressIdTemplatesTemplateIdRouteImport
       parentRoute: typeof AuthRoute
     }
+    '/_auth/contacts/_people/$contactId/reports/$reportId': {
+      id: '/_auth/contacts/_people/$contactId/reports/$reportId'
+      path: '/reports/$reportId'
+      fullPath: '/contacts/$contactId/reports/$reportId'
+      preLoaderRoute: typeof AuthContactsPeopleContactIdReportsReportIdRouteImport
+      parentRoute: typeof AuthContactsPeopleContactIdRoute
+    }
   }
 }
-
-interface AuthPeoplePersonIdRouteChildren {
-  AuthPeoplePersonIdRecordRoute: typeof AuthPeoplePersonIdRecordRoute
-  AuthPeoplePersonIdReportsReportIdRoute: typeof AuthPeoplePersonIdReportsReportIdRoute
-}
-
-const AuthPeoplePersonIdRouteChildren: AuthPeoplePersonIdRouteChildren = {
-  AuthPeoplePersonIdRecordRoute: AuthPeoplePersonIdRecordRoute,
-  AuthPeoplePersonIdReportsReportIdRoute:
-    AuthPeoplePersonIdReportsReportIdRoute,
-}
-
-const AuthPeoplePersonIdRouteWithChildren =
-  AuthPeoplePersonIdRoute._addFileChildren(AuthPeoplePersonIdRouteChildren)
-
-interface AuthPeopleRouteChildren {
-  AuthPeoplePersonIdRoute: typeof AuthPeoplePersonIdRouteWithChildren
-}
-
-const AuthPeopleRouteChildren: AuthPeopleRouteChildren = {
-  AuthPeoplePersonIdRoute: AuthPeoplePersonIdRouteWithChildren,
-}
-
-const AuthPeopleRouteWithChildren = AuthPeopleRoute._addFileChildren(
-  AuthPeopleRouteChildren,
-)
 
 interface AuthStatsRouteChildren {
   AuthStatsClinicUsageRoute: typeof AuthStatsClinicUsageRoute
@@ -1861,9 +1811,58 @@ const AuthStatsRouteWithChildren = AuthStatsRoute._addFileChildren(
   AuthStatsRouteChildren,
 )
 
+interface AuthContactsPeopleContactIdRouteChildren {
+  AuthContactsPeopleContactIdRecordRoute: typeof AuthContactsPeopleContactIdRecordRoute
+  AuthContactsPeopleContactIdReportsReportIdRoute: typeof AuthContactsPeopleContactIdReportsReportIdRoute
+}
+
+const AuthContactsPeopleContactIdRouteChildren: AuthContactsPeopleContactIdRouteChildren =
+  {
+    AuthContactsPeopleContactIdRecordRoute:
+      AuthContactsPeopleContactIdRecordRoute,
+    AuthContactsPeopleContactIdReportsReportIdRoute:
+      AuthContactsPeopleContactIdReportsReportIdRoute,
+  }
+
+const AuthContactsPeopleContactIdRouteWithChildren =
+  AuthContactsPeopleContactIdRoute._addFileChildren(
+    AuthContactsPeopleContactIdRouteChildren,
+  )
+
+interface AuthContactsPeopleRouteChildren {
+  AuthContactsPeopleContactIdRoute: typeof AuthContactsPeopleContactIdRouteWithChildren
+  AuthContactsPeopleIndexRoute: typeof AuthContactsPeopleIndexRoute
+}
+
+const AuthContactsPeopleRouteChildren: AuthContactsPeopleRouteChildren = {
+  AuthContactsPeopleContactIdRoute:
+    AuthContactsPeopleContactIdRouteWithChildren,
+  AuthContactsPeopleIndexRoute: AuthContactsPeopleIndexRoute,
+}
+
+const AuthContactsPeopleRouteWithChildren =
+  AuthContactsPeopleRoute._addFileChildren(AuthContactsPeopleRouteChildren)
+
+interface AuthContactsRouteChildren {
+  AuthContactsPeopleRoute: typeof AuthContactsPeopleRouteWithChildren
+  AuthContactsImportRoute: typeof AuthContactsImportRoute
+  AuthContactsNewRoute: typeof AuthContactsNewRoute
+  AuthContactsSetupRoute: typeof AuthContactsSetupRoute
+}
+
+const AuthContactsRouteChildren: AuthContactsRouteChildren = {
+  AuthContactsPeopleRoute: AuthContactsPeopleRouteWithChildren,
+  AuthContactsImportRoute: AuthContactsImportRoute,
+  AuthContactsNewRoute: AuthContactsNewRoute,
+  AuthContactsSetupRoute: AuthContactsSetupRoute,
+}
+
+const AuthContactsRouteWithChildren = AuthContactsRoute._addFileChildren(
+  AuthContactsRouteChildren,
+)
+
 interface AuthRouteChildren {
   AuthAskRoute: typeof AuthAskRoute
-  AuthPeopleRoute: typeof AuthPeopleRouteWithChildren
   AuthStatsRoute: typeof AuthStatsRouteWithChildren
   AuthIndexRoute: typeof AuthIndexRoute
   AuthAgentsAgentIdRoute: typeof AuthAgentsAgentIdRoute
@@ -1872,9 +1871,7 @@ interface AuthRouteChildren {
   AuthBroadcastsBatchKeyRoute: typeof AuthBroadcastsBatchKeyRoute
   AuthCalendarsCalendarIdRoute: typeof AuthCalendarsCalendarIdRoute
   AuthCalendarsNewRoute: typeof AuthCalendarsNewRoute
-  AuthContactsContactIdRoute: typeof AuthContactsContactIdRoute
-  AuthContactsImportRoute: typeof AuthContactsImportRoute
-  AuthContactsNewRoute: typeof AuthContactsNewRoute
+  AuthContactsRoute: typeof AuthContactsRouteWithChildren
   AuthConversationsBulkSendRoute: typeof AuthConversationsBulkSendRoute
   AuthLeadsSetupRoute: typeof AuthLeadsSetupRoute
   AuthSettingsConnectChatgptRoute: typeof AuthSettingsConnectChatgptRoute
@@ -1886,14 +1883,12 @@ interface AuthRouteChildren {
   AuthAutomationsIndexRoute: typeof AuthAutomationsIndexRoute
   AuthBroadcastsIndexRoute: typeof AuthBroadcastsIndexRoute
   AuthCalendarsIndexRoute: typeof AuthCalendarsIndexRoute
-  AuthContactsIndexRoute: typeof AuthContactsIndexRoute
   AuthConversationsIndexRoute: typeof AuthConversationsIndexRoute
   AuthIntegrationsIndexRoute: typeof AuthIntegrationsIndexRoute
   AuthLeadsIndexRoute: typeof AuthLeadsIndexRoute
   AuthSettingsIndexRoute: typeof AuthSettingsIndexRoute
   AuthTemplatesIndexRoute: typeof AuthTemplatesIndexRoute
   AuthCalendarsEditCalendarIdRoute: typeof AuthCalendarsEditCalendarIdRoute
-  AuthContactsContactIdRecordRoute: typeof AuthContactsContactIdRecordRoute
   AuthIntegrationsEmailNewRoute: typeof AuthIntegrationsEmailNewRoute
   AuthIntegrationsFacebookNewRoute: typeof AuthIntegrationsFacebookNewRoute
   AuthIntegrationsInstagramNewRoute: typeof AuthIntegrationsInstagramNewRoute
@@ -1916,7 +1911,6 @@ interface AuthRouteChildren {
   AuthSettingsMembersIndexRoute: typeof AuthSettingsMembersIndexRoute
   AuthSettingsOrganizationIndexRoute: typeof AuthSettingsOrganizationIndexRoute
   AuthSettingsWebhooksIndexRoute: typeof AuthSettingsWebhooksIndexRoute
-  AuthContactsContactIdReportsReportIdRoute: typeof AuthContactsContactIdReportsReportIdRoute
   AuthIntegrationsFacebookOnboardingTokenIdRoute: typeof AuthIntegrationsFacebookOnboardingTokenIdRoute
   AuthIntegrationsFacebookOnboardingNewRoute: typeof AuthIntegrationsFacebookOnboardingNewRoute
   AuthIntegrationsInstagramOnboardingTokenIdRoute: typeof AuthIntegrationsInstagramOnboardingTokenIdRoute
@@ -1937,7 +1931,6 @@ interface AuthRouteChildren {
 
 const AuthRouteChildren: AuthRouteChildren = {
   AuthAskRoute: AuthAskRoute,
-  AuthPeopleRoute: AuthPeopleRouteWithChildren,
   AuthStatsRoute: AuthStatsRouteWithChildren,
   AuthIndexRoute: AuthIndexRoute,
   AuthAgentsAgentIdRoute: AuthAgentsAgentIdRoute,
@@ -1946,9 +1939,7 @@ const AuthRouteChildren: AuthRouteChildren = {
   AuthBroadcastsBatchKeyRoute: AuthBroadcastsBatchKeyRoute,
   AuthCalendarsCalendarIdRoute: AuthCalendarsCalendarIdRoute,
   AuthCalendarsNewRoute: AuthCalendarsNewRoute,
-  AuthContactsContactIdRoute: AuthContactsContactIdRoute,
-  AuthContactsImportRoute: AuthContactsImportRoute,
-  AuthContactsNewRoute: AuthContactsNewRoute,
+  AuthContactsRoute: AuthContactsRouteWithChildren,
   AuthConversationsBulkSendRoute: AuthConversationsBulkSendRoute,
   AuthLeadsSetupRoute: AuthLeadsSetupRoute,
   AuthSettingsConnectChatgptRoute: AuthSettingsConnectChatgptRoute,
@@ -1960,14 +1951,12 @@ const AuthRouteChildren: AuthRouteChildren = {
   AuthAutomationsIndexRoute: AuthAutomationsIndexRoute,
   AuthBroadcastsIndexRoute: AuthBroadcastsIndexRoute,
   AuthCalendarsIndexRoute: AuthCalendarsIndexRoute,
-  AuthContactsIndexRoute: AuthContactsIndexRoute,
   AuthConversationsIndexRoute: AuthConversationsIndexRoute,
   AuthIntegrationsIndexRoute: AuthIntegrationsIndexRoute,
   AuthLeadsIndexRoute: AuthLeadsIndexRoute,
   AuthSettingsIndexRoute: AuthSettingsIndexRoute,
   AuthTemplatesIndexRoute: AuthTemplatesIndexRoute,
   AuthCalendarsEditCalendarIdRoute: AuthCalendarsEditCalendarIdRoute,
-  AuthContactsContactIdRecordRoute: AuthContactsContactIdRecordRoute,
   AuthIntegrationsEmailNewRoute: AuthIntegrationsEmailNewRoute,
   AuthIntegrationsFacebookNewRoute: AuthIntegrationsFacebookNewRoute,
   AuthIntegrationsInstagramNewRoute: AuthIntegrationsInstagramNewRoute,
@@ -1991,8 +1980,6 @@ const AuthRouteChildren: AuthRouteChildren = {
   AuthSettingsMembersIndexRoute: AuthSettingsMembersIndexRoute,
   AuthSettingsOrganizationIndexRoute: AuthSettingsOrganizationIndexRoute,
   AuthSettingsWebhooksIndexRoute: AuthSettingsWebhooksIndexRoute,
-  AuthContactsContactIdReportsReportIdRoute:
-    AuthContactsContactIdReportsReportIdRoute,
   AuthIntegrationsFacebookOnboardingTokenIdRoute:
     AuthIntegrationsFacebookOnboardingTokenIdRoute,
   AuthIntegrationsFacebookOnboardingNewRoute:

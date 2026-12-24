@@ -9,12 +9,12 @@ import type { PatientScreen } from "@/components/people/patientScreen";
 import PeoplePage from "@/components/people/PeoplePage";
 import { parsePeopleSearch } from "@/utils/peopleSearch";
 
-export const Route = createFileRoute("/_auth/people")({
+export const Route = createFileRoute("/_auth/contacts/_people")({
   validateSearch: parsePeopleSearch,
   component: People,
 });
 
-/** Also draws `/people/:personId`: the same list, with that person's card
+/** Draws `/contacts` and `/contacts/:contactId`: the same list, with that person's card
  *  beside it, so opening a card never reloads or scrolls the list. With a chat
  *  after the `#`, the chat takes the list's place. */
 function People() {
@@ -22,10 +22,10 @@ function People() {
   const search = parsePeopleSearch(Route.useSearch());
   const navigate = Route.useNavigate();
   const { isTherapy } = useWorkspace();
-  const { personId = null, reportId } = useParams({ strict: false });
+  const { contactId: personId = null, reportId } = useParams({ strict: false });
   const { ai, line } = useSearch({ strict: false });
   const isRecord = !!useMatch({
-    from: "/_auth/people/$personId/record",
+    from: "/_auth/contacts/_people/$contactId/record",
     shouldThrow: false,
   });
   const screen: PatientScreen | null = isRecord
@@ -45,8 +45,8 @@ function People() {
   });
   const target = (id: string | null) =>
     id
-      ? ({ to: "/people/$personId", params: { personId: id } } as const)
-      : ({ to: "/people" } as const);
+      ? ({ to: "/contacts/$contactId", params: { contactId: id } } as const)
+      : ({ to: "/contacts" } as const);
 
   return (
     <PeoplePage

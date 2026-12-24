@@ -655,7 +655,7 @@ export default function PeoplePage({
                             label: flow ? t("Edit stages") : t("Set up stages"),
                             icon: <Settings className="w-[15px] h-[15px]" />,
                             onClick: () =>
-                              void navigate({ to: "/leads/setup" }),
+                              void navigate({ to: "/contacts/setup" }),
                           },
                         ]
                       : []),

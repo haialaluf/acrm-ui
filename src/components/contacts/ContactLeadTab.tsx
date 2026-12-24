@@ -64,7 +64,7 @@ export default function ContactLeadTab({
             <span className="grow" />
             <Link
               to="/leads"
-              search={{ view: "all", lead: lead.leadgen_id }}
+              search={{ lead: lead.leadgen_id }}
               className="text-[13px] text-primary hover:underline"
             >
               {t("Open in Leads")}
@@ -89,7 +89,7 @@ export default function ContactLeadTab({
                 onSuccess: (leadId) =>
                   navigate({
                     to: "/leads",
-                    search: { view: "all", lead: leadId },
+                    search: { lead: leadId },
                   }),
               })
             }

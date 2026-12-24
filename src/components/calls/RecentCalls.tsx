@@ -89,7 +89,6 @@ export default function RecentCalls({ onClose }: { onClose: () => void }) {
                 void navigate({
                   to: "/contacts/$contactId",
                   params: { contactId: call.contact_id },
-                  search: { tab: "activity" },
                 });
               }}
             >

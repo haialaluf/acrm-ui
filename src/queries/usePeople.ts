@@ -101,9 +101,11 @@ function joinPeople(inputs: Inputs): Person[] {
 /**
  * Everyone the workspace knows, one row each: the contact, the lead they are
  * worked through and, in a clinic, their sessions and archived patients.
- * Message activity arrives after the list, which does not wait for it.
+ * Message activity arrives after the list, which does not wait for it. It
+ * reads the whole message history, so the menu, on every page, only uses it
+ * once a page has asked.
  */
-export function usePeople() {
+export function usePeople({ needsActivity = true } = {}) {
   const now = useContext(TickContext);
   const { isTherapy } = useWorkspace();
   const contacts = useContacts();
@@ -113,7 +115,7 @@ export function usePeople() {
   const sessions = useSessionsByContact(isTherapy);
   const recordings = useWaitingRecordings(undefined, isTherapy);
   const reports = useReportLabels(isTherapy);
-  const activity = useActivityByAddress();
+  const activity = useActivityByAddress(needsActivity);
 
   const people = joinPeople([
     contacts.data,

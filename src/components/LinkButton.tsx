@@ -7,6 +7,10 @@ interface LinkButtonProps {
   children: ReactNode;
   isActive?: boolean;
   className?: string; // For margin tops etc
+  /** Work waiting in the section. */
+  count?: number;
+  /** Leaves the open chat behind, where it would cover the section. */
+  closesChat?: boolean;
 }
 
 export function LinkButton({
@@ -15,6 +19,8 @@ export function LinkButton({
   children,
   isActive,
   className = "",
+  count = 0,
+  closesChat = false,
 }: LinkButtonProps) {
   // Match the design's nav rail: inactive icons read muted, the active one is
   // tinted with the primary (green) colour and a soft primary background pill.
@@ -25,11 +31,21 @@ export function LinkButton({
   return (
     <Link
       to={to}
-      hash={(prevHash: string | undefined) => prevHash!}
+      hash={closesChat ? "" : (prevHash: string | undefined) => prevHash!}
       title={title}
     >
-      <div className={`p-[8px] rounded-full ${stateClasses} ${className}`}>
+      <div
+        className={`relative p-[8px] rounded-full ${stateClasses} ${className}`}
+      >
         {children}
+        {count > 0 && (
+          <span
+            dir="ltr"
+            className="absolute -top-[5px] -end-[7px] min-w-[19px] px-[5px] rounded-full bg-primary text-primary-foreground text-[12px] leading-[19px] font-semibold text-center"
+          >
+            {count > 99 ? "99+" : count}
+          </span>
+        )}
       </div>
     </Link>
   );

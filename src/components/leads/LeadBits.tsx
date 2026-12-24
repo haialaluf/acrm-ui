@@ -179,12 +179,14 @@ export function NextLine({
         : "text-muted-foreground";
 
   return (
-    <span className={`inline-flex items-center gap-[4px] truncate ${color}`}>
+    <span className={`inline-flex items-center gap-[4px] min-w-0 ${color}`}>
       <Icon className="w-[13px] h-[13px] shrink-0" />
-      {t(NEXT_TYPE_LABELS[pipeline.next.type])} ·{" "}
-      {due === "overdue"
-        ? `${t("Overdue")} (${when(pipeline.next.at)})`
-        : when(pipeline.next.at)}
+      <span className="truncate">
+        {t(NEXT_TYPE_LABELS[pipeline.next.type])} ·{" "}
+        {due === "overdue"
+          ? `${t("Overdue")} (${when(pipeline.next.at)})`
+          : when(pipeline.next.at)}
+      </span>
     </span>
   );
 }

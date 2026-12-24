@@ -17,7 +17,7 @@ import { formatClock, useRecorderState } from "./useRecorderState";
 
 function useOpenTarget(target: RecordingTarget | null) {
   const setActiveOrg = useBoundStore((state) => state.ui.setActiveOrg);
-  const open = useOpenPatientScreen(target?.base);
+  const open = useOpenPatientScreen();
   return (screen: Parameters<typeof open>[1]) => {
     if (!target) return;
     setActiveOrg(target.organizationId);
@@ -85,8 +85,7 @@ export default function RecordingBar() {
   const { seconds, paused } = useRecorderState(recorder);
   const open = useOpenTarget(target);
   const isActive = phase === "recording" || phase === "saving";
-  const isOnItsPage =
-    pathname === `${target?.base}/${target?.contactId}/record`;
+  const isOnItsPage = pathname === `/contacts/${target?.contactId}/record`;
 
   useEffect(() => {
     if (!isActive) return;

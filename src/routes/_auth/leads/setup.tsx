@@ -1,6 +1,7 @@
-import { createFileRoute } from "@tanstack/react-router";
-import LeadFlowSetup from "@/components/leads/setup/LeadFlowSetup";
+import { createFileRoute, redirect } from "@tanstack/react-router";
 
 export const Route = createFileRoute("/_auth/leads/setup")({
-  component: LeadFlowSetup,
+  beforeLoad: () => {
+    throw redirect({ to: "/contacts/setup", replace: true });
+  },
 });

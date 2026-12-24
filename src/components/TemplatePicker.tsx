@@ -60,7 +60,7 @@ export default function TemplatePicker() {
       to: "/conversations/bulk-send",
       search: { contactId: contact.id, templateId: template.id },
       hash: (h) => h!,
-      state: { goesBack: pathname.startsWith("/people") },
+      state: { goesBack: pathname.startsWith("/contacts") },
     });
   }
 
