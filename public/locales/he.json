@@ -2218,5 +2218,6 @@
   "The calls could not be loaded. Please try again.": "לא ניתן היה לטעון את השיחות. נסו שוב.",
   "Record calls": "הקלטת שיחות",
   "Calls made from here are recorded, and saved in the contact's activity. The other person is not told automatically, so tell them yourself.": "שיחות שיוצאות מכאן מוקלטות ונשמרות בפעילות של איש הקשר. הצד השני לא מקבל הודעה אוטומטית, ולכן יש ליידע אותו בעצמכם.",
-  "Could not save. Please try again.": "השמירה נכשלה. נסו שוב."
+  "Could not save. Please try again.": "השמירה נכשלה. נסו שוב.",
+  "Drop the file here": "גררו את הקובץ לכאן"
 }
