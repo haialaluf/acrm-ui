@@ -1699,6 +1699,70 @@ export type Database = {
           },
         ]
       }
+      lead_events: {
+        Row: {
+          agent_id: string | null
+          author_type: string
+          created_at: string
+          from_stage: string | null
+          id: string
+          leadgen_id: string
+          organization_id: string
+          outcome_id: string | null
+          outcome_label: string | null
+          to_stage: string
+          to_stage_name: string
+        }
+        Insert: {
+          agent_id?: string | null
+          author_type: string
+          created_at?: string
+          from_stage?: string | null
+          id?: string
+          leadgen_id: string
+          organization_id: string
+          outcome_id?: string | null
+          outcome_label?: string | null
+          to_stage: string
+          to_stage_name: string
+        }
+        Update: {
+          agent_id?: string | null
+          author_type?: string
+          created_at?: string
+          from_stage?: string | null
+          id?: string
+          leadgen_id?: string
+          organization_id?: string
+          outcome_id?: string | null
+          outcome_label?: string | null
+          to_stage?: string
+          to_stage_name?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "lead_events_agent_id_fkey"
+            columns: ["agent_id"]
+            isOneToOne: false
+            referencedRelation: "agents"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "lead_events_lead_fkey"
+            columns: ["organization_id", "leadgen_id"]
+            isOneToOne: false
+            referencedRelation: "leads"
+            referencedColumns: ["organization_id", "leadgen_id"]
+          },
+          {
+            foreignKeyName: "lead_events_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       leads: {
         Row: {
           ad_id: string | null
@@ -2771,6 +2835,7 @@ export type Database = {
       }
       apply_lead_outcome: {
         Args: {
+          p_agent_id?: string
           p_fields?: Json
           p_leadgen_id: string
           p_next?: Json
@@ -2852,6 +2917,16 @@ export type Database = {
           status: Json
           timestamp: string
         }[]
+      }
+      bulk_update_leads: {
+        Args: {
+          p_contact_ids: string[]
+          p_fields?: Json
+          p_next?: Json
+          p_organization_id: string
+          p_to_stage?: string
+        }
+        Returns: Json
       }
       cancel_broadcast_batch: {
         Args: {
@@ -3138,12 +3213,17 @@ export type Database = {
       }
       restore_lead: {
         Args: {
+          p_event_id?: string
           p_expected: Json
           p_leadgen_id: string
           p_organization_id: string
           p_pipeline: Json
         }
         Returns: Json
+      }
+      restore_leads: {
+        Args: { p_changes: Json; p_organization_id: string }
+        Returns: undefined
       }
       resume_broadcast_batch: {
         Args: {

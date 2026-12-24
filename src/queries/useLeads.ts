@@ -255,6 +255,7 @@ export function useRestoreLead() {
           p_leadgen_id: leadId,
           p_pipeline: change.previous as Json,
           p_expected: change.pipeline as Json,
+          p_event_id: change.event_id ?? undefined,
         })
         .throwOnError();
       if (noteId) {

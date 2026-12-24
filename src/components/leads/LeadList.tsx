@@ -37,6 +37,7 @@ const GROUP_TITLES: Record<QueueGroupId, string> = {
   today: "Today",
   fresh: "New - not contacted yet",
   no_next: "No next step",
+  waiting: "Waiting more than a week",
 };
 
 export function matchesLead(lead: PipelineLead, query: string) {
@@ -162,7 +163,11 @@ export function ListHeader({
 export function useQueueCount(leads: PipelineLead[]) {
   const now = useContext(TickContext);
   return useMemo(
-    () => queueGroups(leads, now).reduce((n, g) => n + g.leads.length, 0),
+    () =>
+      queueGroups(leads, now).reduce(
+        (n, g) => (g.id === "waiting" ? n : n + g.leads.length),
+        0,
+      ),
     [leads, now],
   );
 }

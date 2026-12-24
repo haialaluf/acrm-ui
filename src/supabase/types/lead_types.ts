@@ -63,4 +63,22 @@ export type LeadPipeline = {
   answers: Record<string, string>;
 };
 
-export type LeadChange = { pipeline: LeadPipeline; previous: LeadPipeline };
+export type LeadChange = {
+  pipeline: LeadPipeline;
+  previous: LeadPipeline;
+  /** The history row this change wrote, if it wrote one. */
+  event_id?: string | null;
+};
+
+export type BulkLeadChange = {
+  contact_id: string;
+  leadgen_id: string;
+  /** The contact had no lead, so this change opened one. */
+  opened: boolean;
+} & LeadChange;
+
+export type BulkLeadResult = {
+  changes: BulkLeadChange[];
+  /** Contacts a next step could not apply to: no open lead. */
+  skipped: string[];
+};

@@ -85,13 +85,27 @@ export function dueState(next: LeadNext | null | undefined, now: Dayjs) {
   return "future";
 }
 
-export type QueueGroupId = "overdue" | "today" | "fresh" | "no_next";
+export type QueueGroupId =
+  | "overdue"
+  | "today"
+  | "fresh"
+  | "no_next"
+  | "waiting";
+
+const WAITING_AFTER_DAYS = 7;
 
 type QueueLead = { created_time: string; pipeline: LeadPipeline | null };
 
+const isUntouched = (p: LeadPipeline) => p.phase === "new" && !p.attempts;
+
+const waitingSince = ({ created_time, pipeline }: QueueLead) =>
+  pipeline!.next?.at ??
+  (isUntouched(pipeline!) ? created_time : pipeline!.stage_since);
+
 /**
  * Mirrors acrm-api `_shared/lead_queue.ts` (the operator MCP's queue), in the
- * viewer's own timezone.
+ * viewer's own timezone. `waiting` holds leads left for more than a week: a
+ * backlog to clear, not part of today's work.
  */
 export function queueGroups<T extends QueueLead>(leads: T[], now: Dayjs) {
   const groups: Record<QueueGroupId, T[]> = {
@@ -99,6 +113,7 @@ export function queueGroups<T extends QueueLead>(leads: T[], now: Dayjs) {
     today: [],
     fresh: [],
     no_next: [],
+    waiting: [],
   };
 
   for (const lead of leads) {
@@ -106,12 +121,15 @@ export function queueGroups<T extends QueueLead>(leads: T[], now: Dayjs) {
     if (!p || !isOpenPhase(p.phase)) continue;
 
     const due = dueState(p.next, now);
-    if (due === "overdue") groups.overdue.push(lead);
-    else if (due === "today") groups.today.push(lead);
-    else if (due === "none") {
-      if (p.phase === "new" && !p.attempts) groups.fresh.push(lead);
-      else groups.no_next.push(lead);
-    }
+    if (due === "future") continue;
+
+    const days = now
+      .startOf("day")
+      .diff(dayjs(waitingSince(lead)).startOf("day"), "day", true);
+    if (Math.round(days) > WAITING_AFTER_DAYS) groups.waiting.push(lead);
+    else if (due !== "none") groups[due].push(lead);
+    else if (isUntouched(p)) groups.fresh.push(lead);
+    else groups.no_next.push(lead);
   }
 
   const byNext = (a: T, b: T) =>
@@ -126,7 +144,11 @@ export function queueGroups<T extends QueueLead>(leads: T[], now: Dayjs) {
       Date.parse(a.pipeline!.stage_since) - Date.parse(b.pipeline!.stage_since),
   );
 
-  return (["overdue", "today", "fresh", "no_next"] as const)
+  groups.waiting.sort(
+    (a, b) => Date.parse(waitingSince(b)) - Date.parse(waitingSince(a)),
+  );
+
+  return (["overdue", "today", "fresh", "no_next", "waiting"] as const)
     .map((id) => ({ id, leads: groups[id] }))
     .filter((g) => g.leads.length > 0);
 }
