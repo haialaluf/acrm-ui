@@ -29,7 +29,12 @@ const theme = {
     Input: inputTokens,
     DatePicker: datePickerTokens,
     TimePicker: timePickerTokens,
-    Button: { colorText: "var(--foreground)" },
+    Button: {
+      colorText: "var(--foreground)",
+      colorPrimary: "var(--primary)",
+      colorPrimaryHover: "var(--primary)",
+      colorPrimaryActive: "var(--primary)",
+    },
   },
 };
 
@@ -93,8 +98,23 @@ function TimeField({
   );
 }
 
-export default function MeetingModal({
-  open,
+type MeetingFormProps = {
+  mode: "new" | "edit";
+  draft: MeetingDraft;
+  saving?: boolean;
+  deleting?: boolean;
+  /** Asks which calendar to book in, when there is more than one. */
+  calendars?: { id: string; name: string }[];
+  calendarId?: string;
+  onCalendar?: (id: string) => void;
+  error?: string | null;
+  onSave: (m: MeetingDraft) => void;
+  onDelete: () => void;
+  onClose: () => void;
+};
+
+/** Give it `key` of what it edits: the fields start from `draft` once. */
+export function MeetingForm({
   mode,
   draft,
   saving,
@@ -106,41 +126,18 @@ export default function MeetingModal({
   onSave,
   onDelete,
   onClose,
-}: {
-  open: boolean;
-  mode: "new" | "edit";
-  draft: MeetingDraft | null;
-  saving?: boolean;
-  deleting?: boolean;
-  /** Asks which calendar to book in, when there is more than one. */
-  calendars?: { id: string; name: string }[];
-  calendarId?: string;
-  onCalendar?: (id: string) => void;
-  error?: string | null;
-  onSave: (m: MeetingDraft) => void;
-  onDelete: () => void;
-  onClose: () => void;
-}) {
+}: MeetingFormProps) {
   const { translate: t } = useTranslation();
 
-  const [title, setTitle] = useState("");
-  const [date, setDate] = useState<Dayjs>(dayjs());
-  const [from, setFrom] = useState<Dayjs>(dayjs());
-  const [to, setTo] = useState<Dayjs>(dayjs());
-
-  // Seed the fields whenever the modal opens onto a new/edited meeting.
-  useEffect(() => {
-    if (!open || !draft) return;
-    setTitle(draft.title);
-    setDate(dayjs(draft.start));
-    setFrom(dayjs(draft.start));
-    setTo(dayjs(draft.end));
-  }, [open, draft]);
+  const [title, setTitle] = useState(draft.title);
+  const [date, setDate] = useState<Dayjs>(dayjs(draft.start));
+  const [from, setFrom] = useState<Dayjs>(dayjs(draft.start));
+  const [to, setTo] = useState<Dayjs>(dayjs(draft.end));
 
   const canSave = title.trim().length > 0;
 
   function submit() {
-    if (!canSave || !draft) return;
+    if (!canSave) return;
     const start = date
       .hour(from.hour())
       .minute(from.minute())
@@ -158,95 +155,111 @@ export default function MeetingModal({
 
   return (
     <ConfigProvider theme={theme}>
+      <div className="flex flex-col gap-[18px] py-2">
+        <label className="flex flex-col gap-[6px]">
+          <span className="text-[12px] text-muted-foreground">
+            {t("Title")}
+          </span>
+          <Input
+            autoFocus
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+            placeholder={t("Example: Welcome call")}
+            onPressEnter={submit}
+          />
+        </label>
+
+        <label className="flex flex-col gap-[6px]">
+          <span className="text-[12px] text-muted-foreground">{t("Date")}</span>
+          <DatePicker
+            value={date}
+            onChange={(d) => d && setDate(d)}
+            format="YYYY-MM-DD"
+            allowClear={false}
+            className="w-full"
+          />
+        </label>
+
+        <div className="flex items-end gap-3">
+          <TimeField label={t("Start time")} value={from} onChange={setFrom} />
+          <TimeField label={t("End time")} value={to} onChange={setTo} />
+        </div>
+
+        {calendars.length > 1 && (
+          <label className="flex flex-col gap-[6px]">
+            <span className="text-[12px] text-muted-foreground">
+              {t("Calendar")}
+            </span>
+            <select
+              value={calendarId}
+              onChange={(e) => onCalendar?.(e.target.value)}
+            >
+              {calendars.map((calendar) => (
+                <option key={calendar.id} value={calendar.id}>
+                  {calendar.name}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
+        {error && (
+          <p role="alert" className="text-[13px] text-destructive">
+            {error}
+          </p>
+        )}
+        <div className="flex items-center gap-2 pt-2">
+          {mode === "edit" && (
+            <Button
+              danger
+              type="text"
+              loading={deleting}
+              onClick={onDelete}
+              className="me-auto"
+            >
+              {t("Delete")}
+            </Button>
+          )}
+          <div className="grow" />
+          <Button type="text" onClick={onClose}>
+            {t("Cancel")}
+          </Button>
+          <Button
+            type="primary"
+            loading={saving}
+            disabled={!canSave}
+            onClick={submit}
+          >
+            {t("Save")}
+          </Button>
+        </div>
+      </div>
+    </ConfigProvider>
+  );
+}
+
+export default function MeetingModal({
+  open,
+  draft,
+  ...form
+}: Omit<MeetingFormProps, "draft"> & {
+  open: boolean;
+  draft: MeetingDraft | null;
+}) {
+  const { translate: t } = useTranslation();
+
+  return (
+    <ConfigProvider theme={theme}>
       <Modal
         open={open}
-        onCancel={onClose}
-        title={mode === "edit" ? t("Edit appointment") : t("New appointment")}
+        onCancel={form.onClose}
+        title={
+          form.mode === "edit" ? t("Edit appointment") : t("New appointment")
+        }
         width={400}
         destroyOnHidden
-        footer={
-          <div className="flex items-center gap-2 pt-2">
-            {mode === "edit" && (
-              <Button
-                danger
-                type="text"
-                loading={deleting}
-                onClick={onDelete}
-                className="me-auto"
-              >
-                {t("Delete")}
-              </Button>
-            )}
-            <div className="grow" />
-            <Button type="text" onClick={onClose}>
-              {t("Cancel")}
-            </Button>
-            <Button
-              type="primary"
-              loading={saving}
-              disabled={!canSave}
-              onClick={submit}
-            >
-              {t("Save")}
-            </Button>
-          </div>
-        }
+        footer={null}
       >
-        <div className="flex flex-col gap-[18px] py-2">
-          <label className="flex flex-col gap-[6px]">
-            <span className="text-[12px] text-muted-foreground">
-              {t("Title")}
-            </span>
-            <Input
-              autoFocus
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              placeholder={t("Example: Welcome call")}
-              onPressEnter={submit}
-            />
-          </label>
-
-          <label className="flex flex-col gap-[6px]">
-            <span className="text-[12px] text-muted-foreground">
-              {t("Date")}
-            </span>
-            <DatePicker
-              value={date}
-              onChange={(d) => d && setDate(d)}
-              format="YYYY-MM-DD"
-              allowClear={false}
-              className="w-full"
-            />
-          </label>
-
-          <div className="flex items-end gap-3">
-            <TimeField label={t("From")} value={from} onChange={setFrom} />
-            <TimeField label={t("To")} value={to} onChange={setTo} />
-          </div>
-
-          {calendars.length > 1 && (
-            <label className="flex flex-col gap-[6px]">
-              <span className="text-[12px] text-muted-foreground">
-                {t("Calendar")}
-              </span>
-              <select
-                value={calendarId}
-                onChange={(e) => onCalendar?.(e.target.value)}
-              >
-                {calendars.map((calendar) => (
-                  <option key={calendar.id} value={calendar.id}>
-                    {calendar.name}
-                  </option>
-                ))}
-              </select>
-            </label>
-          )}
-          {error && (
-            <p role="alert" className="text-[13px] text-destructive">
-              {error}
-            </p>
-          )}
-        </div>
+        {draft && <MeetingForm {...form} draft={draft} />}
       </Modal>
     </ConfigProvider>
   );

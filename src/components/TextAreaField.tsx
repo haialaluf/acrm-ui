@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ArrowLeft, ChevronRight } from "lucide-react";
+import { ChevronRight } from "lucide-react";
 import { useTranslation } from "@/hooks/useTranslation";
 import {
   Controller,
@@ -7,7 +7,7 @@ import {
   type FieldValues,
   type Path,
 } from "react-hook-form";
-import SectionBody from "@/components/SectionBody";
+import DrillIn from "@/components/DrillIn";
 
 interface TextAreaFieldProps<T extends FieldValues> {
   name: Path<T>;
@@ -15,9 +15,6 @@ interface TextAreaFieldProps<T extends FieldValues> {
   label: string;
   placeholder?: string;
   disabled?: boolean;
-  // Nested inside another absolute panel (e.g. the skill editor), the default
-  // `bottom-[80px]` insets twice and leaves a gap - pass "bottom-0" there.
-  modalClassName?: string;
 }
 
 export default function TextAreaField<T extends FieldValues>({
@@ -26,7 +23,6 @@ export default function TextAreaField<T extends FieldValues>({
   label,
   placeholder,
   disabled,
-  modalClassName,
 }: TextAreaFieldProps<T>) {
   const { translate: t } = useTranslation();
   const [isOpen, setIsOpen] = useState(false);
@@ -39,10 +35,9 @@ export default function TextAreaField<T extends FieldValues>({
         const charCount = (field.value || "").length;
         return (
           <>
-            {/* Trigger - navigation style, shows label text */}
             <button
               type="button"
-              className="text w-full flex justify-between items-center text-left"
+              className="text w-full flex justify-between items-center text-start"
               onClick={() => !disabled && setIsOpen(true)}
               disabled={disabled}
             >
@@ -57,36 +52,16 @@ export default function TextAreaField<T extends FieldValues>({
               <ChevronRight className="w-[20px] h-[20px] text-muted-foreground shrink-0" />
             </button>
 
-            {/* Modal with textarea */}
             {isOpen && (
-              <div
-                className={`absolute inset-0 z-50 bg-background flex flex-col ${
-                  modalClassName ?? "bottom-[80px]"
-                }`}
-              >
-                {/* Header */}
-                <div className="header items-center truncate shrink-0">
-                  <button
-                    className="p-[8px] rounded-full hover:bg-muted me-[8px] ms-[-8px]"
-                    title={t("Back")}
-                    onClick={() => setIsOpen(false)}
-                  >
-                    <ArrowLeft className="w-[24px] h-[24px]" />
-                  </button>
-                  <div className="text-[16px]">{label}</div>
-                </div>
-
-                {/* Textarea wrapped in SectionBody for consistent scrollbar */}
-                <SectionBody className="pl-[10px]">
-                  <textarea
-                    className="text grow font-mono text-[14px] "
-                    value={field.value || ""}
-                    onChange={(e) => field.onChange(e.target.value)}
-                    placeholder={placeholder}
-                    autoFocus
-                  />
-                </SectionBody>
-              </div>
+              <DrillIn title={label} onBack={() => setIsOpen(false)}>
+                <textarea
+                  className="text grow font-mono text-[14px]"
+                  value={field.value || ""}
+                  onChange={(e) => field.onChange(e.target.value)}
+                  placeholder={placeholder}
+                  autoFocus
+                />
+              </DrillIn>
             )}
           </>
         );

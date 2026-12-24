@@ -1,3 +1,4 @@
+import PageLoader from "@/components/PageLoader";
 import { useCallback, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { Dropdown } from "antd";
@@ -6,7 +7,6 @@ import {
   ChevronDown,
   List,
   ListChecks,
-  LoaderCircle,
   MoreVertical,
   Plus,
   Settings,
@@ -23,6 +23,7 @@ import type { OutcomeSubmit } from "@/components/leads/OutcomeForm";
 import ViewSwitch from "@/components/leads/ViewSwitch";
 import SearchBar from "@/components/SearchBar";
 import SectionHeader from "@/components/SectionHeader";
+import SidePanel, { type PanelPlace } from "@/components/SidePanel";
 import { useIsMobile } from "@/hooks/useIsMobile";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { useSearchText } from "@/hooks/useSearchText";
@@ -60,7 +61,6 @@ import PeopleBoard from "./PeopleBoard";
 import PeopleFilters from "./PeopleFilters";
 import { useOpenPatientScreen, type PatientScreen } from "./patientScreen";
 import PatientScreens, { AskAi } from "./PatientScreens";
-import { CardFrame, type CardPlace } from "./PersonCard";
 import PersonChat from "./PersonChat";
 import PersonNext from "./PersonNext";
 import PersonPanel from "./PersonPanel";
@@ -477,7 +477,7 @@ export default function PeoplePage({
     setSpot({ personId, scope, index, ...around });
 
   const others = hasMoved ? order.filter((id) => id !== personId) : order;
-  const place: CardPlace | null =
+  const place: PanelPlace | null =
     spot.index < 0
       ? null
       : {
@@ -672,7 +672,7 @@ export default function PeoplePage({
               </Dropdown>
               <button
                 type="button"
-                className="btn-gradient h-[36px] rounded-full flex items-center justify-center gap-[7px] text-[14px] font-semibold ps-[12px] pe-[15px]"
+                className="btn-gradient header-action"
                 title={terms.newPerson}
                 aria-label={terms.newPerson}
                 onClick={openNew}
@@ -685,9 +685,7 @@ export default function PeoplePage({
         />
 
         {isPending ? (
-          <div className="grow flex items-center justify-center">
-            <LoaderCircle className="w-8 h-8 animate-spin text-primary" />
-          </div>
+          <PageLoader />
         ) : isError ? (
           <Empty
             title={t("The list could not be loaded")}
@@ -865,7 +863,7 @@ export default function PeoplePage({
         </div>
       )}
       {isAskingSession && person && (
-        <CardFrame place={null} isFlush>
+        <SidePanel label={t("Contact card")} isFlush>
           <AskAi
             person={person}
             reportId={screen.reportId}
@@ -875,7 +873,7 @@ export default function PeoplePage({
               closeSessionAi();
             }}
           />
-        </CardFrame>
+        </SidePanel>
       )}
       {work.toast}
     </div>

@@ -1,12 +1,11 @@
 import { createFileRoute, useNavigate, Link } from "@tanstack/react-router";
 import SectionHeader from "@/components/SectionHeader";
-import SectionFooter from "@/components/SectionFooter";
 import { useTranslation } from "@/hooks/useTranslation";
 import { useCreateAgent, useCurrentAgent } from "@/queries/useAgents";
 import { useForm, useWatch } from "react-hook-form";
 import SectionBody from "@/components/SectionBody";
 import { type AIAgentInsert } from "@/supabase/client";
-import Button from "@/components/Button";
+import HeaderButton from "@/components/HeaderButton";
 import SelectField from "@/components/SelectField";
 import DurationField from "@/components/DurationField";
 import TextAreaField from "@/components/TextAreaField";
@@ -74,7 +73,20 @@ function AddAgent() {
 
   return (
     <>
-      <SectionHeader title={t("Add agent")} />
+      <SectionHeader
+        action={
+          <HeaderButton
+            form="create-agent-form"
+            type="submit"
+            disabled={!isAdmin}
+            invalid={!isValid || !isDirty}
+            loading={createAgent.isPending}
+            disabledReason={t("Requires administrator permissions")}
+            label={t("Create")}
+          />
+        }
+        title={t("Add agent")}
+      />
 
       <SectionBody>
         <form id="create-agent-form" onSubmit={handleSubmit(onSubmit)}>
@@ -209,20 +221,6 @@ function AddAgent() {
           </fieldset>
         </form>
       </SectionBody>
-
-      <SectionFooter>
-        <Button
-          form="create-agent-form"
-          type="submit"
-          disabled={!isAdmin}
-          invalid={!isValid || !isDirty}
-          loading={createAgent.isPending}
-          disabledReason={t("Requires administrator permissions")}
-          className="primary"
-        >
-          {t("Create")}
-        </Button>
-      </SectionFooter>
     </>
   );
 }

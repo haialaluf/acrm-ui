@@ -49,3 +49,21 @@ export const modalTokens = {
   colorText: "var(--foreground)",
   borderRadiusLG: 16,
 };
+
+/** A dropdown that looks like the underlined `.text` inputs around it. Lining
+ *  it up with them is left to `.text-select` in global.css. */
+export const fieldSelectTheme = {
+  components: {
+    Select: {
+      ...selectTokens,
+      colorBorder: "transparent",
+      colorBgContainer: "transparent",
+      colorBgContainerDisabled: "transparent",
+      colorTextDisabled: "var(--muted-foreground)",
+      colorTextQuaternary: "var(--muted-foreground)",
+      fontSize: 16,
+      multipleItemBg: "var(--secondary)",
+      optionSelectedColor: "var(--accent-foreground)",
+    },
+  },
+};

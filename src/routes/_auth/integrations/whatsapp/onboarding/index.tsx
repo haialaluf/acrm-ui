@@ -1,6 +1,7 @@
 import SectionBody from "@/components/SectionBody";
 import SectionHeader from "@/components/SectionHeader";
 import SectionItem from "@/components/SectionItem";
+import Empty from "@/components/people/Empty";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useTranslation } from "@/hooks/useTranslation";
 import { useOnboardingTokens } from "@/queries/useOnboardingTokens";
@@ -8,6 +9,7 @@ import { useCurrentAgent } from "@/queries/useAgents";
 import { Link, Plus } from "lucide-react";
 import type { JSX } from "react";
 import { isOwnerRole } from "@/utils/roles";
+import HeaderButton from "@/components/HeaderButton";
 
 export const Route = createFileRoute(
   "/_auth/integrations/whatsapp/onboarding/",
@@ -34,25 +36,31 @@ function OnboardingIndex() {
 
   return (
     <>
-      <SectionHeader title={t("Onboarding links")} />
+      <SectionHeader
+        action={
+          <HeaderButton
+            icon={Plus}
+            label={t("Generate link")}
+            onClick={() =>
+              navigate({
+                to: "/integrations/whatsapp/onboarding/new",
+                hash: (prevHash) => prevHash!,
+              })
+            }
+            disabled={!isOwner}
+            disabledReason={t("Requires owner permissions")}
+          />
+        }
+        title={t("Onboarding links")}
+      />
 
       <SectionBody>
-        <SectionItem
-          title={t("Generate link")}
-          aside={
-            <div className="p-[8px] bg-primary/10 rounded-full">
-              <Plus className="w-[24px] h-[24px] text-primary" />
-            </div>
-          }
-          onClick={() =>
-            navigate({
-              to: "/integrations/whatsapp/onboarding/new",
-              hash: (prevHash) => prevHash!,
-            })
-          }
-          disabled={!isOwner}
-          disabledReason={t("Requires owner permissions")}
-        />
+        {tokens?.length === 0 && (
+          <Empty
+            icon={<Link className="w-[22px] h-[22px]" />}
+            title={t("No links yet")}
+          />
+        )}
         {tokens?.map((token) => (
           <SectionItem
             key={token.id}

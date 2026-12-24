@@ -5,7 +5,6 @@ import {
   ChevronLeft,
   ChevronRight,
   Clock,
-  Send,
   TriangleAlert,
   X,
 } from "lucide-react";
@@ -14,8 +13,8 @@ import dayjs, { type Dayjs } from "dayjs";
 import { isOutsideBroadcastWindow } from "@/utils/broadcastSchedule";
 
 import Avatar from "@/components/Avatar";
-import Button from "@/components/Button";
-import SectionFooter from "@/components/SectionFooter";
+import HeaderButton from "@/components/HeaderButton";
+import WithPreview from "@/components/WithPreview";
 import WhatsAppPreview from "@/components/messagePreview/WhatsAppPreview";
 import EmailPreviewFrame, {
   previewStatsLabel,
@@ -37,6 +36,7 @@ import NavBtn from "./NavBtn";
 import Radio from "./Radio";
 import QuotaMeter from "./QuotaMeter";
 import ScheduleEditor from "./ScheduleEditor";
+import WizardHeader, { type WizardPlace } from "./WizardHeader";
 import { datePickerTokens } from "@/components/antdTokens";
 import {
   type Batch,
@@ -59,6 +59,7 @@ const datePickerTheme = { components: { DatePicker: datePickerTokens } };
  *  by channel), recipient chips with remove, and schedule (now / later)
  *  selector. Everything except the preview itself is shared between channels. */
 export default function ReviewStep({
+  place,
   channel,
   template,
   email,
@@ -82,6 +83,7 @@ export default function ReviewStep({
   setScheduleMode,
   booking,
 }: {
+  place: WizardPlace;
   channel: Channel;
   /** Set when `channel === "whatsapp"`. */
   template?: TemplateData;
@@ -204,117 +206,138 @@ export default function ReviewStep({
 
   return (
     <>
-      <div className="grow overflow-y-auto">
-        <div className="px-[16px] pt-[14px]">
-          {/* The last screen before the send is committed, and the only place
-              the warning can still change the outcome. Renders nothing unless
-              SES has actually paused the account. */}
-          {channel === "email" && (
-            <div className="mb-[12px]">
-              <EmailPausedBanner />
-            </div>
-          )}
-
-          <div className="flex items-center justify-between mb-[10px]">
-            <div className="text-[12px] text-muted-foreground">
-              {t("Preview for")}
-            </div>
-            <div className="flex items-center gap-[8px]">
-              <NavBtn onClick={() => setIdx(Math.max(0, safeIdx - 1))}>
-                <ChevronLeft className="w-[14px] h-[14px]" />
-              </NavBtn>
-              <div className="text-[12px] text-muted-foreground">
-                {recipients.length ? safeIdx + 1 : 0}/{recipients.length}
-              </div>
-              <NavBtn
-                onClick={() =>
-                  setIdx(Math.min(recipients.length - 1, safeIdx + 1))
-                }
-              >
-                <ChevronRight className="w-[14px] h-[14px]" />
-              </NavBtn>
-            </div>
-          </div>
-
-          <div
-            className="rounded-[14px] overflow-hidden"
-            style={{
-              background: "var(--background)",
-              border: "1px solid var(--border)",
+      <WizardHeader
+        {...place}
+        action={
+          <HeaderButton
+            label={
+              effective === "split"
+                ? t("Send")
+                : effective === "now"
+                  ? `${t("Send to")} ${recipients.length} ${t("recipients")}`
+                  : t("Schedule send")
+            }
+            // It stands where the last step's Continue was, so the second
+            // click of a double click there would send the broadcast.
+            onClick={(e) => {
+              if (e.detail < 2) onSend();
             }}
-          >
-            <div
-              className="flex items-center gap-[10px] px-[12px] py-[10px]"
-              style={{ borderBottom: "1px solid var(--border)" }}
-            >
-              <Avatar
-                fallback={
-                  currentContact?.name?.substring(0, 2).toUpperCase() || "?"
-                }
-                size={32}
-                className="bg-muted text-muted-foreground"
-              />
-              <div className="min-w-0 flex-1">
-                <div className="text-[13px] truncate">
-                  {currentContact?.name || "-"}
+            invalid={!canSend}
+          />
+        }
+      />
+      <WithPreview
+        previewFirst
+        preview={
+          <div className="p-[14px]">
+            <div className="flex items-center justify-between mb-[10px]">
+              <div className="text-[12px] text-muted-foreground">
+                {t("Preview for")}
+              </div>
+              <div className="flex items-center gap-[8px]">
+                <NavBtn onClick={() => setIdx(Math.max(0, safeIdx - 1))}>
+                  <ChevronLeft className="w-[14px] h-[14px]" />
+                </NavBtn>
+                <div className="text-[12px] text-muted-foreground">
+                  {recipients.length ? safeIdx + 1 : 0}/{recipients.length}
                 </div>
-                {/* The address this copy actually goes to - the one thing on
+                <NavBtn
+                  onClick={() =>
+                    setIdx(Math.min(recipients.length - 1, safeIdx + 1))
+                  }
+                >
+                  <ChevronRight className="w-[14px] h-[14px]" />
+                </NavBtn>
+              </div>
+            </div>
+
+            <div
+              className="rounded-[14px] overflow-hidden"
+              style={{
+                background: "var(--background)",
+                border: "1px solid var(--border)",
+              }}
+            >
+              <div
+                className="flex items-center gap-[10px] px-[12px] py-[10px]"
+                style={{ borderBottom: "1px solid var(--border)" }}
+              >
+                <Avatar
+                  fallback={
+                    currentContact?.name?.substring(0, 2).toUpperCase() || "?"
+                  }
+                  size={32}
+                  className="bg-muted text-muted-foreground"
+                />
+                <div className="min-w-0 flex-1">
+                  <div className="text-[13px] truncate">
+                    {currentContact?.name || "-"}
+                  </div>
+                  {/* The address this copy actually goes to - the one thing on
                     this screen that differs per recipient and is worth
                     double-checking before a few hundred of them go out. */}
-                {current && (
-                  <div
-                    className="text-[11px] truncate text-muted-foreground"
-                    style={{ direction: "ltr", textAlign: "start" }}
-                  >
-                    {recipientAddressLabel(current.address, channel)}
-                  </div>
-                )}
+                  {current && (
+                    <div
+                      className="text-[11px] truncate text-muted-foreground"
+                      style={{ direction: "ltr", textAlign: "start" }}
+                    >
+                      {recipientAddressLabel(current.address, channel)}
+                    </div>
+                  )}
+                </div>
               </div>
+              {channel === "whatsapp" && previewData && (
+                <WhatsAppPreview data={previewData} variant="bubble" />
+              )}
+              {channel === "email" && email && (
+                <EmailPreviewFrame
+                  html={email.template.html ?? ""}
+                  subject={email.template.subject}
+                  preheader={email.template.preheader}
+                  variables={email.variables}
+                  contact={currentContact}
+                  dir={
+                    (email.template.extra as EmailTemplateExtra | null)?.dir ??
+                    "ltr"
+                  }
+                  className="h-[340px]"
+                  onStats={setPreviewStats}
+                />
+              )}
             </div>
-            {channel === "whatsapp" && previewData && (
-              <WhatsAppPreview data={previewData} variant="bubble" />
-            )}
-            {channel === "email" && email && (
-              <EmailPreviewFrame
-                html={email.template.html ?? ""}
-                subject={email.template.subject}
-                preheader={email.template.preheader}
-                variables={email.variables}
-                contact={currentContact}
-                dir={
-                  (email.template.extra as EmailTemplateExtra | null)?.dir ??
-                  "ltr"
-                }
-                className="h-[340px]"
-                onStats={setPreviewStats}
-              />
+
+            {channel === "email" && (
+              <div className="mt-[8px] flex flex-wrap items-center gap-x-[10px] gap-y-[4px] text-[11.5px] text-muted-foreground">
+                {email?.from ? (
+                  <span>
+                    {t("From")}{" "}
+                    <span dir="ltr">
+                      {email.from.name
+                        ? `${email.from.name} <${email.from.address}>`
+                        : email.from.address}
+                    </span>
+                  </span>
+                ) : (
+                  <span className="text-destructive-strong">
+                    {t(
+                      "Set a default sender address on the domain before sending.",
+                    )}
+                  </span>
+                )}
+                <span>· {previewStatsLabel(previewStats, t)}</span>
+              </div>
             )}
           </div>
-
-          {channel === "email" && (
-            <div className="mt-[8px] flex flex-wrap items-center gap-x-[10px] gap-y-[4px] text-[11.5px] text-muted-foreground">
-              {email?.from ? (
-                <span>
-                  {t("From")}{" "}
-                  <span dir="ltr">
-                    {email.from.name
-                      ? `${email.from.name} <${email.from.address}>`
-                      : email.from.address}
-                  </span>
-                </span>
-              ) : (
-                <span className="text-destructive-strong">
-                  {t(
-                    "Set a default sender address on the domain before sending.",
-                  )}
-                </span>
-              )}
-              <span>· {previewStatsLabel(previewStats, t)}</span>
-            </div>
-          )}
-        </div>
-
-        <div className="px-[16px] mt-[16px]">
+        }
+      >
+        {/* The last screen before the send is committed, and the only place the
+            warning can still change the outcome. */}
+        {channel === "email" && (
+          <div className="mb-[12px]">
+            <EmailPausedBanner />
+          </div>
+        )}
+        <div>
           <div className="text-[12px] text-muted-foreground mb-[8px]">
             {recipients.length} {t("recipients")}
           </div>
@@ -356,7 +379,7 @@ export default function ReviewStep({
           </div>
         </div>
 
-        <div className="px-[16px] mt-[16px] pb-[16px]">
+        <div className="mt-[16px] pb-[16px]">
           {dailyLimit != null && (
             <div className="mb-[10px]">
               <QuotaMeter
@@ -551,77 +574,65 @@ export default function ReviewStep({
             </>
           )}
         </div>
-      </div>
-
-      {booking && (
-        <div className="px-[16px] pb-[12px]">
-          <div className="flex items-center gap-[6px] text-[12px] text-muted-foreground mb-[6px]">
-            <CalendarClock className="w-[14px] h-[14px]" />
-            {t("Booking link")}
-          </div>
-          {booking.calendars.length === 0 && !booking.calendarsLoading ? (
-            <div className="text-[12px] text-destructive">
-              {t(
-                "This template sends a booking link, but you have no calendar yet. Create one to send it.",
-              )}
+        {booking && (
+          <div className="pb-[12px]">
+            <div className="flex items-center gap-[6px] text-[12px] text-muted-foreground mb-[6px]">
+              <CalendarClock className="w-[14px] h-[14px]" />
+              {t("Booking link")}
             </div>
-          ) : (
-            <>
-              <div className="flex gap-[8px]">
-                <select
-                  className="grow min-w-0 h-[38px] px-[10px] rounded-[8px] border border-input bg-card text-[14px]"
-                  value={booking.calendarId}
-                  onChange={(e) => booking.setCalendarId(e.target.value)}
-                  aria-label={t("Calendar for the booking link")}
-                >
-                  <option value="">{t("Choose a calendar")}</option>
-                  {booking.calendars.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.name}
-                    </option>
-                  ))}
-                </select>
-                <select
-                  className="w-[130px] shrink-0 h-[38px] px-[10px] rounded-[8px] border border-input bg-card text-[14px]"
-                  value={booking.duration}
-                  onChange={(e) => booking.setDuration(Number(e.target.value))}
-                  aria-label={t("Appointment duration")}
-                >
-                  {BOOKING_DURATIONS.map((m) => (
-                    <option key={m} value={m}>
-                      {t("{{1}} minutes").replace("{{1}}", String(m))}
-                    </option>
-                  ))}
-                </select>
+            {booking.calendars.length === 0 && !booking.calendarsLoading ? (
+              <div className="text-[12px] text-destructive">
+                {t(
+                  "This template sends a booking link, but you have no calendar yet. Create one to send it.",
+                )}
               </div>
-              <div className="text-[11px] text-muted-foreground mt-[6px]">
-                {t("Each recipient gets their own link to this calendar.")}
-              </div>
-            </>
-          )}
-        </div>
-      )}
-
-      <SectionFooter className="gap-[8px]">
+            ) : (
+              <>
+                <div className="flex gap-[8px]">
+                  <select
+                    className="grow min-w-0 h-[38px] px-[10px] rounded-[8px] border border-input bg-card text-[14px]"
+                    value={booking.calendarId}
+                    onChange={(e) => booking.setCalendarId(e.target.value)}
+                    aria-label={t("Calendar for the booking link")}
+                  >
+                    <option value="">{t("Choose a calendar")}</option>
+                    {booking.calendars.map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {c.name}
+                      </option>
+                    ))}
+                  </select>
+                  <select
+                    className="w-[130px] shrink-0 h-[38px] px-[10px] rounded-[8px] border border-input bg-card text-[14px]"
+                    value={booking.duration}
+                    onChange={(e) =>
+                      booking.setDuration(Number(e.target.value))
+                    }
+                    aria-label={t("Appointment duration")}
+                  >
+                    {BOOKING_DURATIONS.map((m) => (
+                      <option key={m} value={m}>
+                        {t("{{1}} minutes").replace("{{1}}", String(m))}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div className="text-[11px] text-muted-foreground mt-[6px]">
+                  {t("Each recipient gets their own link to this calendar.")}
+                </div>
+              </>
+            )}
+          </div>
+        )}
         {effective === "split" && (
-          <div className="flex items-center justify-between mb-[2px] text-[12px]">
+          <div className="flex items-center justify-between text-[13px]">
             <span className="text-muted-foreground">{t("Split")}</span>
             <span>
               <b>{todayCount}</b> {t("today")} · {remaining} {t("scheduled")}
             </span>
           </div>
         )}
-        <Button className="primary" onClick={onSend} invalid={!canSend}>
-          <span className="inline-flex items-center justify-center gap-[8px]">
-            <Send className="w-[16px] h-[16px]" />
-            {effective === "split"
-              ? `${t("Send")} ${todayCount} ${t("today and schedule the rest")}`
-              : effective === "now"
-                ? `${t("Send to")} ${recipients.length} ${t("recipients")}`
-                : t("Schedule send")}
-          </span>
-        </Button>
-      </SectionFooter>
+      </WithPreview>
     </>
   );
 }

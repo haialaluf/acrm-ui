@@ -1,62 +1,65 @@
-import { ArrowLeft } from "lucide-react";
-import { TOTAL_STEPS } from "./types";
+import type { ReactNode } from "react";
+import { Check } from "lucide-react";
+import SectionHeader from "@/components/SectionHeader";
+import { useTranslation } from "@/hooks/useTranslation";
 
-/** Top chrome for the bulk-send wizard: title + subtitle + back + step counter
- *  + segmented progress bar. Used by every stage; progress hides on terminal
- *  stages (sending / done). */
-export default function WizardHeader({
-  title,
-  subtitle,
-  onBack,
-  step,
-  showProgress,
-}: {
+/** What every step's header says, whichever way forward it adds to it. */
+export type WizardPlace = {
   title: string;
   subtitle?: string;
   onBack?: () => void;
+  /** Counted from one. Absent once the sending has begun. */
   step?: number;
-  showProgress: boolean;
-}) {
+};
+
+export default function WizardHeader({
+  step,
+  action,
+  ...header
+}: WizardPlace & { action?: ReactNode }) {
+  const { translate: t } = useTranslation();
+  const steps = [t("Template"), t("Recipients"), t("Details"), t("Summary")];
+
   return (
     <div className="shrink-0">
-      <div className="h-[60px] px-[16px] flex items-center gap-[8px]">
-        {onBack && (
-          <button
-            type="button"
-            onClick={onBack}
-            className="p-[8px] rounded-full hover:bg-muted -ms-[8px]"
-            title="Back"
-          >
-            <ArrowLeft className="w-[20px] h-[20px]" />
-          </button>
-        )}
-        <div className="flex-1 min-w-0">
-          <div className="text-[16px] truncate">{title}</div>
-          {subtitle && (
-            <div className="text-[12px] text-muted-foreground truncate">
-              {subtitle}
-            </div>
-          )}
-        </div>
-        {showProgress && step && (
-          <div className="text-[12px] text-muted-foreground shrink-0">
-            {step}/{TOTAL_STEPS}
-          </div>
-        )}
-      </div>
-      {showProgress && step && (
-        <div className="flex gap-[3px] px-[16px] pb-[10px]">
-          {Array.from({ length: TOTAL_STEPS }).map((_, i) => (
-            <div
-              key={i}
-              className="flex-1 rounded-full transition-colors duration-200"
-              style={{
-                height: 3,
-                background: i < step ? "var(--primary)" : "var(--muted)",
-              }}
-            />
-          ))}
-        </div>
+      <SectionHeader
+        {...header}
+        hideBackButton={!header.onBack}
+        action={action}
+      />
+      {step && (
+        <ol className="flex items-center justify-center gap-[10px] h-[45px] px-[20px] border-b border-border text-[14px]">
+          {steps.map((name, i) => {
+            const n = i + 1;
+            const isCurrent = n === step;
+            const isDone = n < step;
+            return (
+              <li
+                key={name}
+                aria-current={isCurrent ? "step" : undefined}
+                className={`flex items-center gap-[7px] min-w-0 ${isCurrent ? "font-semibold" : "text-muted-foreground"}`}
+              >
+                {i > 0 && (
+                  <span className="w-[12px] md:w-[28px] h-px me-[3px] bg-border" />
+                )}
+                <span
+                  className={`shrink-0 w-[22px] h-[22px] rounded-full inline-flex items-center justify-center text-[13px] ${
+                    isCurrent
+                      ? "bg-primary text-primary-foreground"
+                      : isDone
+                        ? "tonal"
+                        : "border border-border"
+                  }`}
+                >
+                  {isDone ? <Check className="w-[13px] h-[13px]" /> : n}
+                </span>
+                <span className={isCurrent ? "truncate" : "max-md:sr-only"}>
+                  {name}
+                </span>
+              </li>
+            );
+          })}
+        </ol>
       )}
     </div>
   );

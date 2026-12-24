@@ -23,10 +23,6 @@ export const Filters = {
 
 export type Filters = (typeof Filters)[keyof typeof Filters];
 
-/** The broadcasts list's Upcoming/History split. `null` = no explicit choice
- *  yet, so the list picks the tab that fits the data (or the open batch). */
-export type BroadcastsTab = "upcoming" | "history";
-
 export const filters: {
   [key in Filters]: (conv: ConversationRow, msg?: MessageRow) => boolean;
 } = {
@@ -93,34 +89,33 @@ export type UIState = {
   activeOrgId: string | null;
   /** Thread key of the open conversation - see `threadKey`. */
   activeThreadKey: string | null;
+  /** The chat Messages was left on, reopened on the way back. */
+  messagesThreadKey: string | null;
+  /** `null` until chosen: the side menu then follows the screen width. */
+  menuCollapsed: boolean | null;
   user: User | null;
   sendAsContact: boolean;
   filter: keyof typeof filters;
   searchPattern: string;
   tagsFilter: string[];
-  /** Which broadcasts sub-tab is selected. Lives here rather than in
-   *  BroadcastsList because the left panel unmounts when the route switches
-   *  between /broadcasts and /broadcasts/$batchKey, which would snap the user
-   *  back to "Upcoming" every time they leave a batch. */
-  broadcastsTab: BroadcastsTab | null;
+  /** The calendar looked at last, which the calendars page opens on. */
+  calendarId: string | null;
   isLoading: boolean;
   language: Language;
-  /** Request that the resizable left panel snap to its maximum width. Set by
-   *  screens that need the room (e.g. the template editor rendered inside the
-   *  panel), cleared when they close - the previous width is then restored. */
-  panelExpanded: boolean;
 };
 
 export type UIActions = {
   toggle: (component: keyof UIState, value?: boolean) => void;
   setActiveOrg: (id: string | null) => void;
   setActiveThread: (key: string | null) => void;
+  setMessagesThread: (key: string | null) => void;
+  setMenuCollapsed: (collapsed: boolean) => void;
   setUser: (user: User | null) => void;
   setSendAsContact: (sendAsContact: boolean) => void;
   setFilter: (filter: keyof typeof filters) => void;
   setSearchPattern: (searchPattern: string) => void;
   setTagsFilter: (tagsFilter: string[]) => void;
-  setBroadcastsTab: (tab: BroadcastsTab | null) => void;
+  setCalendarId: (id: string) => void;
   setTemplateDraft: (convId: string, draft: TemplateDraft | null) => void;
   setLanguage: (lang: Language) => void;
 };
@@ -141,15 +136,16 @@ export const createUISlice: StateCreator<Partial<AppState>> = (
   templateDrafts: new Map(),
   activeOrgId: null,
   activeThreadKey: null,
+  messagesThreadKey: null,
+  menuCollapsed: null,
   user: null,
   sendAsContact: false,
   filter: "todas" as keyof typeof filters,
   searchPattern: "",
   tagsFilter: [],
-  broadcastsTab: null,
+  calendarId: null,
   isLoading: false,
   language: detectDefaultLanguage(),
-  panelExpanded: false,
   toggle: (component: keyof UIState, value?: boolean) =>
     set((state) => ({
       ui: {
@@ -171,6 +167,10 @@ export const createUISlice: StateCreator<Partial<AppState>> = (
         activeThreadKey,
       },
     })),
+  setMessagesThread: (messagesThreadKey: string | null) =>
+    set((state) => ({ ui: { ...state.ui, messagesThreadKey } })),
+  setMenuCollapsed: (menuCollapsed: boolean) =>
+    set((state) => ({ ui: { ...state.ui, menuCollapsed } })),
   setUser: (user: User | null) =>
     set((state) => ({
       ui: {
@@ -206,13 +206,8 @@ export const createUISlice: StateCreator<Partial<AppState>> = (
         tagsFilter,
       },
     })),
-  setBroadcastsTab: (broadcastsTab: BroadcastsTab | null) =>
-    set((state) => ({
-      ui: {
-        ...state.ui,
-        broadcastsTab,
-      },
-    })),
+  setCalendarId: (calendarId: string) =>
+    set((state) => ({ ui: { ...state.ui, calendarId } })),
   setTemplateDraft: (convId: string, draft: TemplateDraft | null) =>
     set((state) => {
       const templateDrafts = new Map(state.ui.templateDrafts);

@@ -1,7 +1,6 @@
 import { useCallback, useMemo, useState } from "react";
-import { ArrowLeft } from "lucide-react";
 
-import Button from "@/components/Button";
+import HeaderButton from "@/components/HeaderButton";
 import SectionFooter from "@/components/SectionFooter";
 import ContactList, {
   type ContactRow,
@@ -18,6 +17,7 @@ import {
 } from "@/utils/contactFilter";
 
 import QuotaMeter from "./QuotaMeter";
+import WizardHeader, { type WizardPlace } from "./WizardHeader";
 import {
   contactRecipients,
   recipientAddressLabel,
@@ -48,6 +48,7 @@ import {
  * since they are `contacts_addresses`' primary key.
  */
 export default function RecipientsStep({
+  place,
   channel,
   selectedIds,
   setSelectedIds,
@@ -56,6 +57,7 @@ export default function RecipientsStep({
   dailyLimit,
   tier,
 }: {
+  place: WizardPlace;
   /** Fixed by the template chosen in step 1, and it decides what is listed at
    *  all: an email template lists email addresses, a WhatsApp one phone
    *  numbers. */
@@ -144,77 +146,71 @@ export default function RecipientsStep({
 
   return (
     <>
-      <ContactFilter
-        value={filter}
-        onChange={setFilter}
-        contacts={withAddress}
-        className="px-[16px] pt-[6px]"
-      />
-
-      <ContactListToolbar
-        count={rows.length}
-        label={t("recipients")}
-        selectedCount={selectedIds.size}
-        onSelectAll={
-          allSelected
-            ? undefined
-            : () =>
-                setSelectedIds(
-                  new Set([...selectedIds, ...selectable.map((r) => r.key)]),
-                )
+      <WizardHeader
+        {...place}
+        action={
+          <HeaderButton
+            label={t("Continue")}
+            onClick={onNext}
+            invalid={selectedIds.size === 0}
+          />
         }
-        onClearAll={() => setSelectedIds(new Set())}
       />
+      <div className="page-column grow min-h-0 flex flex-col pt-[10px]">
+        <ContactFilter
+          value={filter}
+          onChange={setFilter}
+          contacts={withAddress}
+          className="px-[16px] pt-[6px]"
+        />
 
-      <ContactList
-        dense
-        rows={rows}
-        scrollResetKey={filter}
-        selectedKeys={selectedIds}
-        onToggle={toggleAddress}
-        className="px-[8px] pb-[12px]"
-        empty={
-          <div className="py-[40px] text-center text-muted-foreground text-[14px]">
-            {/* "No results" is only the right answer when a filter excluded
+        <ContactListToolbar
+          count={rows.length}
+          label={t("recipients")}
+          selectedCount={selectedIds.size}
+          onSelectAll={
+            allSelected
+              ? undefined
+              : () =>
+                  setSelectedIds(
+                    new Set([...selectedIds, ...selectable.map((r) => r.key)]),
+                  )
+          }
+          onClearAll={() => setSelectedIds(new Set())}
+        />
+
+        <ContactList
+          dense
+          rows={rows}
+          scrollResetKey={filter}
+          selectedKeys={selectedIds}
+          onToggle={toggleAddress}
+          className="px-[8px] pb-[12px]"
+          empty={
+            <div className="py-[40px] text-center text-muted-foreground text-[14px]">
+              {/* "No results" is only the right answer when a filter excluded
                 everyone. When the channel did, say so - otherwise an org whose
                 contacts have phones but no email addresses just sees an empty
                 list with no hint why. */}
-            {withAddress.length === 0
-              ? channel === "email"
-                ? t("None of your contacts have an email address")
-                : t("None of your contacts have a WhatsApp number")
-              : t("No results")}
-          </div>
-        }
-      />
+              {withAddress.length === 0
+                ? channel === "email"
+                  ? t("None of your contacts have an email address")
+                  : t("None of your contacts have a WhatsApp number")
+                : t("No results")}
+            </div>
+          }
+        />
 
-      <SectionFooter className="gap-[10px]">
         {dailyLimit != null && (
-          <QuotaMeter
-            selected={selectedIds.size}
-            dailyLimit={dailyLimit}
-            tier={tier}
-          />
+          <SectionFooter>
+            <QuotaMeter
+              selected={selectedIds.size}
+              dailyLimit={dailyLimit}
+              tier={tier}
+            />
+          </SectionFooter>
         )}
-        <div className="flex items-center justify-between mb-[2px] text-[13px]">
-          <div>
-            <span className="font-semibold">{selectedIds.size}</span>{" "}
-            <span className="text-muted-foreground">
-              {t("recipients selected")}
-            </span>
-          </div>
-        </div>
-        <Button
-          className="primary"
-          onClick={onNext}
-          invalid={selectedIds.size === 0}
-        >
-          <span className="inline-flex items-center justify-center gap-[8px]">
-            {t("Continue")}
-            <ArrowLeft className="w-[16px] h-[16px] rotate-180" />
-          </span>
-        </Button>
-      </SectionFooter>
+      </div>
     </>
   );
 }

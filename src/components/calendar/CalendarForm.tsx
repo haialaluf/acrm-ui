@@ -2,8 +2,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import SectionHeader from "@/components/SectionHeader";
 import SectionBody from "@/components/SectionBody";
-import SectionFooter from "@/components/SectionFooter";
-import Button from "@/components/Button";
+import HeaderButton from "@/components/HeaderButton";
 import CountryField, { useDetectedRegion } from "@/components/CountryField";
 import WorkingHoursField from "@/components/WorkingHoursField";
 import { useTranslation } from "@/hooks/useTranslation";
@@ -78,7 +77,18 @@ export default function CalendarForm({ calendar }: { calendar?: CalendarRow }) {
 
   return (
     <>
-      <SectionHeader title={isEdit ? t("Edit calendar") : t("New calendar")} />
+      <SectionHeader
+        action={
+          <HeaderButton
+            form="calendar-form"
+            type="submit"
+            invalid={!canSave}
+            loading={createCalendar.isPending || updateCalendar.isPending}
+            label={isEdit ? t("Save changes") : t("Save calendar")}
+          />
+        }
+        title={isEdit ? t("Edit calendar") : t("New calendar")}
+      />
 
       <SectionBody>
         <form
@@ -111,18 +121,6 @@ export default function CalendarForm({ calendar }: { calendar?: CalendarRow }) {
           <WorkingHoursField value={hours} onChange={setHours} />
         </form>
       </SectionBody>
-
-      <SectionFooter>
-        <Button
-          form="calendar-form"
-          type="submit"
-          invalid={!canSave}
-          loading={createCalendar.isPending || updateCalendar.isPending}
-          className="primary"
-        >
-          {isEdit ? t("Save changes") : t("Save calendar")}
-        </Button>
-      </SectionFooter>
     </>
   );
 }

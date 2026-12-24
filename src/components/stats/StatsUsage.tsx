@@ -118,7 +118,7 @@ export default function StatsUsage() {
   const months = last12Months();
 
   return (
-    <StatsPanel title={t("Usage")}>
+    <StatsPanel>
       <div className="flex flex-col gap-[32px]">
         {visibleProducts?.map((product) => {
           const name = translateProductName(product.name, t);

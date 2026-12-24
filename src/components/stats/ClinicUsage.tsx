@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from "react";
 import { Popover, Select } from "antd";
-import { ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronDown, ChevronRight } from "lucide-react";
 import { useTranslation } from "@/hooks/useTranslation";
 import {
   useClinicUsage,
@@ -349,14 +349,10 @@ export default function ClinicUsage() {
     };
   });
 
-  const Chevron = pricesOpen
-    ? ChevronDown
-    : document.dir === "rtl"
-      ? ChevronLeft
-      : ChevronRight;
+  const Chevron = pricesOpen ? ChevronDown : ChevronRight;
 
   return (
-    <StatsPanel title={t("Clinic usage and cost")}>
+    <StatsPanel>
       <div className="flex flex-col gap-[20px]">
         <label className="flex items-center gap-[8px] text-[13px] text-muted-foreground self-start">
           {t("Month")}

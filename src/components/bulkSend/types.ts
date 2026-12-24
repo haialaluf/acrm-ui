@@ -372,7 +372,6 @@ export const FIELD_OPTIONS: { id: ContactField; label: string }[] = [
   { id: "phone", label: "Phone" },
 ];
 
-export const TOTAL_STEPS = 4;
 export const STEP_FOR: Partial<Record<Stage, number>> = {
   template: 1,
   recipients: 2,

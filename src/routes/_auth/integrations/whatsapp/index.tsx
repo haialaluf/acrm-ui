@@ -8,6 +8,7 @@ import { WhatsAppOutlined } from "@ant-design/icons";
 import { Link, Plus } from "lucide-react";
 import type { JSX } from "react";
 import { formatPhoneNumber, ltrIsolate } from "@/utils/FormatUtils";
+import HeaderButton from "@/components/HeaderButton";
 
 export const Route = createFileRoute("/_auth/integrations/whatsapp/")({
   component: WhatsAppIndex,
@@ -29,17 +30,11 @@ function WhatsAppIndex() {
 
   return (
     <>
-      <SectionHeader title="WhatsApp" />
-
-      <SectionBody className="gap-4">
-        <div className="flex flex-col">
-          <SectionItem
-            title={t("Connect number")}
-            aside={
-              <div className="p-[8px] bg-primary/10 rounded-full">
-                <Plus className="w-[24px] h-[24px] text-primary" />
-              </div>
-            }
+      <SectionHeader
+        action={
+          <HeaderButton
+            icon={Plus}
+            label={t("Connect number")}
             onClick={() =>
               navigate({
                 to: "/integrations/whatsapp/new",
@@ -47,6 +42,12 @@ function WhatsAppIndex() {
               })
             }
           />
+        }
+        title="WhatsApp"
+      />
+
+      <SectionBody className="gap-4">
+        <div className="flex flex-col">
           <SectionItem
             title={t("Third-party invitations")}
             aside={

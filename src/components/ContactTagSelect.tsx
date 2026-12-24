@@ -1,33 +1,7 @@
 import { ConfigProvider, Select } from "antd";
+import { fieldSelectTheme } from "@/components/antdTokens";
 import { useTranslation } from "@/hooks/useTranslation";
 import { useContactTags } from "@/queries/useContactTags";
-
-// Theme the Ant Design tags Select to match the underlined `.text` inputs and
-// the app's color tokens (works in light & dark). The `underlined` variant
-// reads colorBorder / hoverBorderColor / activeBorderColor for its bottom rule,
-// so we map those to transparent → `input` → `primary` like the native inputs.
-// The dropdown tokens keep the popup readable on the app's surfaces. Flush-left
-// alignment with the sibling inputs lives in `.text-select` (see global.css).
-const tagSelectTheme = {
-  components: {
-    Select: {
-      // Field
-      colorBorder: "transparent",
-      hoverBorderColor: "var(--input)",
-      activeBorderColor: "var(--primary)",
-      colorBgContainer: "transparent",
-      colorText: "var(--foreground)",
-      colorTextPlaceholder: "var(--muted-foreground)",
-      fontSize: 16,
-      multipleItemBg: "var(--secondary)",
-      // Dropdown popup
-      colorBgElevated: "var(--popover)",
-      optionActiveBg: "var(--accent)",
-      optionSelectedBg: "var(--accent)",
-      optionSelectedColor: "var(--accent-foreground)",
-    },
-  },
-};
 
 interface ContactTagSelectProps {
   value?: string[] | null;
@@ -50,7 +24,7 @@ export default function ContactTagSelect({
   const { data: allTags } = useContactTags();
 
   return (
-    <ConfigProvider theme={tagSelectTheme}>
+    <ConfigProvider theme={fieldSelectTheme}>
       <Select
         mode="tags"
         variant="underlined"

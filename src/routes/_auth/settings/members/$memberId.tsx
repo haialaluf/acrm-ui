@@ -1,7 +1,6 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import SectionHeader from "@/components/SectionHeader";
 import SectionBody from "@/components/SectionBody";
-import SectionFooter from "@/components/SectionFooter";
 import { useTranslation } from "@/hooks/useTranslation";
 import {
   useAgent,
@@ -21,6 +20,7 @@ import Button from "@/components/Button";
 import SelectField from "@/components/SelectField";
 import { queryKeys } from "@/queries/queryKeys";
 import { isGhost, isOwnerRole } from "@/utils/roles";
+import HeaderButton from "@/components/HeaderButton";
 
 export const Route = createFileRoute("/_auth/settings/members/$memberId")({
   component: EditMember,
@@ -80,6 +80,17 @@ function EditMember() {
   return (
     <>
       <SectionHeader
+        action={
+          <HeaderButton
+            form="member-form"
+            type="submit"
+            disabled={!isOwner && !isMe}
+            invalid={!isValid || !isDirty}
+            loading={updateAgent.isPending}
+            disabledReason={t("Requires owner permissions")}
+            label={t("Update")}
+          />
+        }
         title={agent.name}
         onDelete={onDelete}
         deleteDisabled={
@@ -169,20 +180,6 @@ function EditMember() {
           )}
         </form>
       </SectionBody>
-
-      <SectionFooter>
-        <Button
-          form="member-form"
-          type="submit"
-          disabled={!isOwner && !isMe}
-          invalid={!isValid || !isDirty}
-          loading={updateAgent.isPending}
-          disabledReason={t("Requires owner permissions")}
-          className="primary"
-        >
-          {t("Update")}
-        </Button>
-      </SectionFooter>
     </>
   );
 }

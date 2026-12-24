@@ -1,4 +1,4 @@
-import { ChevronLeft } from "lucide-react";
+import { ChevronRight } from "lucide-react";
 
 /** "Next step" row used in the done stage: round tinted icon + title +
  *  subtitle + chevron. */
@@ -38,7 +38,7 @@ export default function ActionRow({
         <div className="text-[11px] text-muted-foreground">{subtitle}</div>
       </div>
       {!disabled && (
-        <ChevronLeft className="w-[16px] h-[16px] text-muted-foreground" />
+        <ChevronRight className="w-[16px] h-[16px] text-muted-foreground" />
       )}
     </button>
   );

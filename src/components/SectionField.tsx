@@ -1,16 +1,12 @@
 import { useState, type ReactNode } from "react";
-import { ArrowLeft, ChevronRight } from "lucide-react";
-import { useTranslation } from "@/hooks/useTranslation";
-import SectionBody from "@/components/SectionBody";
+import { ChevronRight } from "lucide-react";
+import DrillIn from "@/components/DrillIn";
 
 interface SectionFieldProps {
   label: string;
   description?: string;
   children: ReactNode;
   disabled?: boolean;
-  // Nested inside another absolute panel (e.g. the skill editor), the default
-  // `bottom-[80px]` insets twice and leaves a gap - pass "bottom-0" there.
-  modalClassName?: string;
 }
 
 export default function SectionField({
@@ -18,17 +14,14 @@ export default function SectionField({
   description,
   children,
   disabled,
-  modalClassName,
 }: SectionFieldProps) {
-  const { translate: t } = useTranslation();
   const [isOpen, setIsOpen] = useState(false);
 
   return (
     <>
-      {/* Trigger - navigation style */}
       <button
         type="button"
-        className="text w-full flex justify-between items-center text-left"
+        className="text w-full flex justify-between items-center text-start"
         onClick={() => !disabled && setIsOpen(true)}
         disabled={disabled}
       >
@@ -43,28 +36,10 @@ export default function SectionField({
         <ChevronRight className="w-[20px] h-[20px] text-muted-foreground shrink-0" />
       </button>
 
-      {/* Modal with section content */}
       {isOpen && (
-        <div
-          className={`absolute inset-0 z-50 bg-background flex flex-col ${
-            modalClassName ?? "bottom-[80px]"
-          }`}
-        >
-          {/* Header */}
-          <div className="header items-center truncate shrink-0">
-            <button
-              className="p-[8px] rounded-full hover:bg-muted me-[8px] ms-[-8px]"
-              title={t("Back")}
-              onClick={() => setIsOpen(false)}
-            >
-              <ArrowLeft className="w-[24px] h-[24px]" />
-            </button>
-            <div className="text-[16px]">{label}</div>
-          </div>
-
-          {/* Content */}
-          <SectionBody className="gap-[24px] pl-[10px]">{children}</SectionBody>
-        </div>
+        <DrillIn title={label} onBack={() => setIsOpen(false)}>
+          {children}
+        </DrillIn>
       )}
     </>
   );

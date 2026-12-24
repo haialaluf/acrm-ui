@@ -1,6 +1,6 @@
+import PageLoader from "@/components/PageLoader";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useCallback, useEffect, useState } from "react";
-import { LoaderCircle } from "lucide-react";
 import SectionHeader from "@/components/SectionHeader";
 import IntegrationGate from "@/components/IntegrationGate";
 import EmailTemplateBuilder, {
@@ -130,9 +130,7 @@ function EditEmailTemplateBody() {
     return (
       <>
         <SectionHeader title={t("Edit template")} />
-        <div className="flex h-full items-center justify-center">
-          <LoaderCircle className="h-8 w-8 animate-spin text-primary" />
-        </div>
+        <PageLoader />
       </>
     );
   }

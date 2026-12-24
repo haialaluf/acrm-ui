@@ -197,7 +197,6 @@ export default function ResourcesSection<T extends FieldValues>({
           : t("None")
       }
       disabled={disabled}
-      modalClassName="bottom-0"
     >
       <p className="text-muted-foreground text-[14px]">
         {t(

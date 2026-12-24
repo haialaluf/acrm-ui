@@ -10,8 +10,8 @@ import {
 } from "lucide-react";
 import SectionHeader from "@/components/SectionHeader";
 import SectionBody from "@/components/SectionBody";
-import SectionFooter from "@/components/SectionFooter";
-import Button from "@/components/Button";
+import HeaderButton from "@/components/HeaderButton";
+import { Btn } from "@/components/leads/LeadBits";
 import ContactTagSelect from "@/components/ContactTagSelect";
 import { useTranslation } from "@/hooks/useTranslation";
 import { useContacts } from "@/queries/useContacts";
@@ -122,6 +122,9 @@ function ImportContacts() {
   const [parseError, setParseError] = useState<string | null>(null);
   const [importError, setImportError] = useState<string | null>(null);
   const [result, setResult] = useState<ImportContactsResult | null>(null);
+  // Counted when the import starts: once it is over, `counts.dup` also finds
+  // the contacts it has just added.
+  const [skippedDuplicates, setSkippedDuplicates] = useState(0);
 
   // Real progress reported by the mutation as each batch resolves.
   const { processed, total } = importContacts.progress;
@@ -305,6 +308,7 @@ function ImportContacts() {
 
     setState("importing");
     setImportError(null);
+    setSkippedDuplicates(strategy === "skip" ? counts.dup : 0);
 
     importContacts.mutate(
       {
@@ -333,15 +337,31 @@ function ImportContacts() {
     );
   }
 
-  const importedTotal = result
-    ? result.added + result.updated
-    : importableCount;
+  const handledDuplicates =
+    strategy === "skip" ? skippedDuplicates : (result?.updated ?? 0);
 
   return (
     <>
       <SectionHeader
         title={t("Import contacts")}
         onDelete={state === "uploaded" ? resetToPick : undefined}
+        action={
+          state === "uploaded" ? (
+            <HeaderButton
+              label={fill(t, "Import {n} contacts", { n: importableCount })}
+              onClick={startImport}
+              invalid={importableCount === 0 || !mappingReady}
+            />
+          ) : state === "done" ? (
+            <>
+              <Btn onClick={resetToPick}>{t("Import another file")}</Btn>
+              <HeaderButton
+                label={t("Done")}
+                onClick={() => void navigate({ to: "/contacts" })}
+              />
+            </>
+          ) : undefined
+        }
       />
 
       <SectionBody>
@@ -675,9 +695,9 @@ function ImportContacts() {
                   className="text-[14px] text-muted-foreground leading-relaxed"
                   style={{ maxWidth: 320 }}
                 >
-                  {importedTotal > 0
+                  {result?.added
                     ? fill(t, "{n} new contacts added to your list.", {
-                        n: result?.added ?? 0,
+                        n: result.added,
                       })
                     : t("No new contacts were added.")}
                 </div>
@@ -697,7 +717,7 @@ function ImportContacts() {
                   accent="ok"
                   value={result?.added ?? 0}
                 />
-                {counts.dup > 0 && (
+                {handledDuplicates > 0 && (
                   <SummaryRow
                     label={
                       strategy === "skip"
@@ -705,9 +725,7 @@ function ImportContacts() {
                         : t("Duplicates (merged)")
                     }
                     accent="dup"
-                    value={
-                      strategy === "skip" ? counts.dup : (result?.updated ?? 0)
-                    }
+                    value={handledDuplicates}
                   />
                 )}
                 {counts.err > 0 && (
@@ -775,44 +793,6 @@ function ImportContacts() {
       </SectionBody>
 
       {/* ─────────── FOOTER ─────────── */}
-      {state === "pick" && (
-        <SectionFooter>
-          <Button className="primary" invalid disabled>
-            {t("Continue")}
-          </Button>
-        </SectionFooter>
-      )}
-
-      {state === "uploaded" && (
-        <SectionFooter>
-          <Button
-            className="primary"
-            onClick={startImport}
-            invalid={importableCount === 0 || !mappingReady}
-          >
-            {fill(t, "Import {n} contacts", { n: importableCount })}
-          </Button>
-        </SectionFooter>
-      )}
-
-      {state === "done" && (
-        <SectionFooter className="gap-2">
-          <Button
-            className="primary"
-            onClick={() =>
-              navigate({ to: "/contacts", hash: (prevHash) => prevHash! })
-            }
-          >
-            {t("Back to contacts")}
-          </Button>
-          <Button
-            className="bg-transparent border border-border hover:bg-muted rounded-full text-[14px] py-[8px]"
-            onClick={resetToPick}
-          >
-            {t("Import another file")}
-          </Button>
-        </SectionFooter>
-      )}
     </>
   );
 }

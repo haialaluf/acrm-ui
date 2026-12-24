@@ -1,29 +1,22 @@
+import PageLoader from "@/components/PageLoader";
 import { createFileRoute, Navigate, Outlet } from "@tanstack/react-router";
 import useBoundStore from "@/stores/useBoundStore";
 import Menu from "@/components/Menu";
-import ChatPane from "@/components/ChatPane";
+import MobileMenu from "@/components/MobileMenu";
 import MessagesChat from "@/components/people/MessagesChat";
-import { useEffect, useRef } from "react";
-import { useLocation } from "@tanstack/react-router";
+import { useCallback, useEffect } from "react";
 import ActionCard from "@/components/ActionCard";
 import { useTranslation } from "@/hooks/useTranslation";
-import {
-  Bot,
-  Building2,
-  LoaderCircle,
-  MessageSquarePlus,
-  Unplug,
-} from "lucide-react";
+import { Bot, Building2, MessageSquarePlus, Unplug } from "lucide-react";
 import HideIfNotPermitted from "@/components/HideIfNotPermitted";
 import { GATED_SECTIONS, useAccess } from "@/hooks/useAccess";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
+import { useMenuWidth } from "@/hooks/useMenuWidth";
+import { usePreloadSections } from "@/hooks/usePreloadSections";
 import { useResizable } from "@/hooks/useResizable";
+import { useShownLocation } from "@/hooks/useShownLocation";
 import { isRtl, type Language } from "@/stores/uiSlice";
 import { useCurrentAgents } from "@/queries/useAgents";
-import StatsCenter from "@/components/stats/StatsCenter";
-import CalendarCenter from "@/components/calendar/CalendarCenter";
-import BroadcastCenter from "@/components/broadcasts/BroadcastCenter";
-import LiveMessagePreview from "@/components/messagePreview/LiveMessagePreview";
 import PlanLimitBanner from "@/components/PlanLimitBanner";
 import CallPanel from "@/components/calls/CallPanel";
 import RecordingBar from "@/components/therapy/RecordingBar";
@@ -38,89 +31,50 @@ const MIN_PANEL_WIDTH = 300;
 /** Leaves the chat room to breathe while a card is open beside it. */
 const PANEL_WIDTH_WITH_CARD = 340;
 
-function getMenuWidth() {
-  return window.innerWidth >= 1024 ? 64 : 48;
-}
-
-function getMaxPanelWidth() {
-  // Max is 1/2 of available space (equal to chat panel)
-  const availableSpace = window.innerWidth - getMenuWidth();
-  return Math.floor(availableSpace / 2);
-}
-
 function AppLayout() {
   const { translate: t, currentLanguage } = useTranslation();
   const activeOrgId = useBoundStore((state) => state.ui.activeOrgId);
   const { data: agents } = useCurrentAgents();
   const hasAiAgents = agents?.some((a) => a.ai);
   const { allows, isResolved } = useAccess();
-  const activeThreadKey = useBoundStore((state) => state.ui.activeThreadKey);
-  const panelExpanded = useBoundStore((state) => state.ui.panelExpanded);
+  const storedThreadKey = useBoundStore((state) => state.ui.activeThreadKey);
   const setActiveThread = useBoundStore((state) => state.ui.setActiveThread);
-  const location = useLocation();
+  const setMessagesThread = useBoundStore(
+    (state) => state.ui.setMessagesThread,
+  );
+  const location = useShownLocation();
   const pathname = location.pathname;
-  const isStatsRoute = pathname.startsWith("/stats");
-  // A specific stats tab (Quotas/Usage). On mobile this opens the center panel
-  // full-screen; bare `/stats` instead stays on the list + menu so the section
-  // is navigable (the list is hidden alongside the center panel on mobile).
-  const isStatsDetail =
-    pathname === "/stats/quotas" ||
-    pathname === "/stats/usage" ||
-    pathname === "/stats/health" ||
-    pathname === "/stats/email" ||
-    pathname === "/stats/clinic-usage";
-  // An open calendar (`/calendars/<id>`, but not `/calendars/new`) shows its
-  // react-big-calendar board in the wide center panel, master-detail style.
-  const isCalendarBoardRoute = /^\/calendars\/(?!new$)[^/]+$/.test(pathname);
-  // An open broadcast batch (`/broadcasts/<batchKey>`) shows its stats +
-  // recipient list in the center panel, master-detail style like calendars.
-  const isBroadcastDetailRoute = /^\/broadcasts\/[^/]+$/.test(pathname);
-  // Create/edit WhatsApp template routes (.../templates/new or
-  // .../templates/$id, but not the list at .../templates). The live phone
-  // preview fills the otherwise empty center panel on desktop; on mobile it
-  // stacks inside the form panel.
-  //
-  // The email builder's paths carry an extra segment (/templates/email/<id>),
-  // which is what keeps them out of this regex - do not loosen it to `.*`, or
-  // an email builder gets a WhatsApp phone preview bolted to its side.
-  const isTemplateEditorRoute = /\/templates\/(?!email\/)[^/]+$/.test(pathname);
-  // The email builder is a three-column app of its own (our panel, canvas, the
-  // vendor's sidebar) and has no use for a center panel, so it takes the whole
-  // width to the right of the menu instead of living in the left panel.
-  const isEmailBuilderRoute = /^\/templates\/email\/[^/]+$/.test(pathname);
-  // An open automation (`/automations/<id>`) is a canvas plus its own config
-  // drawer - the same two-column app shape the email builder has, and with the
-  // same lack of anything to put in a center panel. The list at
-  // `/automations` stays an ordinary left-panel page.
   const isAutomationEditorRoute = /^\/automations\/[^/]+$/.test(pathname);
-  // The contacts page lays out its own list, card and board, and the stage
-  // setup is a full page of its own. Adding and importing stay in the panel.
-  const isSetupRoute = pathname === "/contacts/setup";
   const isPeopleRoute = /^\/contacts(\/(?!(new|import|setup)$)|$)/.test(
     pathname,
   );
+  const isDesktop = useMediaQuery("(min-width: 768px)");
+  // Messages is the one page with a list beside it. Any other has the whole
+  // width, and lays out for itself what it opens.
+  const isMessagesRoute = pathname === "/conversations";
+  // Besides Messages and Contacts: an agent's test chat, and the chat whose
+  // sender is being added as a contact.
+  const showsChat =
+    isMessagesRoute ||
+    isPeopleRoute ||
+    /^\/agents\/(?!new$)[^/]+$/.test(pathname) ||
+    (pathname === "/contacts/new" && isDesktop);
+  const activeThreadKey = showsChat ? storedThreadKey : null;
   // On a phone an open card or chat takes the whole screen.
   const isPersonRoute =
     isPeopleRoute && (pathname !== "/contacts" || !!activeThreadKey);
+  const isListPanelOpen =
+    /^\/broadcasts\/[^/]+$/.test(pathname) ||
+    (pathname === "/templates" &&
+      !!(location.search as { template?: string }).template);
   /** Clicking a name in Messages opens the person's card beside the chat. */
-  const isMessagesRoute = pathname === "/conversations";
   const cardContactId =
     (isMessagesRoute &&
       !!activeThreadKey &&
       (location.search as { contact?: string }).contact) ||
     null;
-  const isDesktop = useMediaQuery("(min-width: 768px)");
-  const isWide = useMediaQuery("(min-width: 1280px)");
+  const isWide = useMediaQuery("(min-width: 1440px)");
   const hidesListForCard = !!cardContactId && isDesktop && !isWide;
-  // Full-width routes get identical layout treatment; kept as one flag so the
-  // four places below cannot drift apart.
-  const isFullWidthRoute =
-    isEmailBuilderRoute ||
-    isAutomationEditorRoute ||
-    isSetupRoute ||
-    isPeopleRoute ||
-    pathname === "/ask";
-
   /**
    * Redirect out of a section this organization cannot use yet.
    *
@@ -145,108 +99,71 @@ function AppLayout() {
   const onboarding = useOnboarding();
   const redirectForOnboarding =
     onboarding.isResolved && !onboarding.isAllowedPath(pathname);
+  usePreloadSections(onboarding.showsEverything);
+
+  const { isCompact, width: menuWidth } = useMenuWidth();
+  const getMaxPanelWidth = useCallback(
+    () => Math.floor((window.innerWidth - menuWidth) / 2),
+    [menuWidth],
+  );
 
   const {
     width: panelWidth,
     panelRef,
     handleMouseDown,
-    setWidth: setPanelWidth,
-    isResizing,
   } = useResizable({
     minWidth: MIN_PANEL_WIDTH,
     getMaxWidth: getMaxPanelWidth,
     isRtl: isRtl(currentLanguage as Language),
   });
 
-  // The template editor is a wide form next to a narrow phone preview, so it
-  // snaps the panel to the widest the drag handle allows; leaving restores
-  // whatever width was in effect before. Two ways in: the standalone editor
-  // route, or `panelExpanded` - set by editors rendered *inside* the panel
-  // (ManageTemplatesOverlay), which change no route at all.
-  const shouldExpandPanel = isTemplateEditorRoute || panelExpanded;
-  const wasExpandedRef = useRef(false);
-  const widthBeforeExpandRef = useRef<number | null>(null);
-  useEffect(() => {
-    if (shouldExpandPanel === wasExpandedRef.current) return;
-    wasExpandedRef.current = shouldExpandPanel;
-
-    if (shouldExpandPanel) {
-      widthBeforeExpandRef.current = panelWidth;
-      setPanelWidth(getMaxPanelWidth());
-    } else {
-      setPanelWidth(widthBeforeExpandRef.current);
-    }
-  }, [shouldExpandPanel, panelWidth, setPanelWidth]);
-
   // Sync fragment identifier with activeThreadKey
   // i.e. /conversations#318232498042593~5551000
   useEffect(() => {
-    setActiveThread(location.hash || null);
-  }, [location.hash]);
+    const thread = location.hash || null;
+    setActiveThread(showsChat ? thread : null);
+    if (isMessagesRoute) setMessagesThread(thread);
+  }, [
+    location.hash,
+    showsChat,
+    isMessagesRoute,
+    activeOrgId,
+    setActiveThread,
+    setMessagesThread,
+  ]);
 
-  const showCenterPanel =
-    (activeThreadKey ||
-      isStatsDetail ||
-      isCalendarBoardRoute ||
-      isBroadcastDetailRoute) &&
-    !isTemplateEditorRoute &&
-    !isFullWidthRoute;
+  const isMessagesChatOpen = isMessagesRoute && !!activeThreadKey;
 
-  // The grid owns the viewport on its own (height:100dvh/width:100vw in CSS);
-  // the plan-limit banner sits above it, so hand the grid the remaining space
-  // instead - inline height/width win over the stylesheet.
-  const gridStyle = {
-    height: "100%",
-    width: "100%",
-    ...(isFullWidthRoute
-      ? // Two columns: the menu, then the builder across the rest. The third
-        // track is collapsed rather than removed so the grid keeps animating
-        // between shapes instead of snapping.
-        { gridTemplateColumns: `${getMenuWidth()}px 1fr 0px` }
-      : cardContactId && isDesktop
-        ? {
-            // Hidden by width, so the list keeps its place.
-            gridTemplateColumns: `${getMenuWidth()}px ${
-              hidesListForCard
-                ? 0
-                : Math.min(panelWidth ?? Infinity, PANEL_WIDTH_WITH_CARD)
-            }px 1fr`,
-          }
-        : panelWidth !== null
-          ? { gridTemplateColumns: `${getMenuWidth()}px ${panelWidth}px 1fr` }
-          : null),
-  };
+  function getColumns() {
+    if (!isDesktop) return "minmax(0, 1fr)";
+    if (!isMessagesRoute) return `${menuWidth}px minmax(0, 1fr)`;
+    if (cardContactId) {
+      // Hidden by width, so the list keeps its place.
+      const listWidth = hidesListForCard
+        ? 0
+        : Math.min(panelWidth ?? Infinity, PANEL_WIDTH_WITH_CARD);
+      return `${menuWidth}px ${listWidth}px 1fr`;
+    }
+    if (panelWidth !== null) return `${menuWidth}px ${panelWidth}px 1fr`;
+    return `${menuWidth}px minmax(${MIN_PANEL_WIDTH}px, 1fr) 2fr`;
+  }
 
   return (
     <div className="flex h-[100dvh] w-screen flex-col overflow-hidden">
       <PlanLimitBanner />
       <CallPanel />
       <RecordingBar />
-      <div
-        className={"app-grid" + (isResizing ? "" : " animate-columns")}
-        style={gridStyle}
-      >
-        {/* On a phone the automation editor and a person's card are
-            full-screen with their own way back; the rail would only take 48px
-            from them. */}
-        <div
-          className={
-            showCenterPanel || isAutomationEditorRoute || isPersonRoute
-              ? "hidden md:flex"
-              : "flex"
-          }
-        >
-          <Menu />
-        </div>
+      <div className="app-grid" style={{ gridTemplateColumns: getColumns() }}>
+        {isDesktop && <Menu isCompact={isCompact} />}
         {/* Left Panel - Router Outlet */}
         <div
           ref={panelRef}
           className={
-            "flex-col overflow-hidden border-border bg-background text-foreground col-span-2 md:col-span-1 relative " +
+            "flex-col overflow-hidden border-border bg-background text-foreground relative " +
             // No divider when this column is the last one on screen.
-            (isFullWidthRoute ? "" : "md:border-r ") +
+            (isMessagesRoute ? "md:border-e " : "") +
             (hidesListForCard ? "invisible " : "") +
-            (showCenterPanel ? "hidden md:flex" : "flex")
+            (isMessagesChatOpen ? "hidden md:flex" : "flex")
           }
         >
           {redirectForOnboarding ? (
@@ -262,15 +179,11 @@ function AppLayout() {
               replace
             />
           ) : holdingForIntegrations ? (
-            <div className="flex h-full items-center justify-center">
-              <LoaderCircle className="h-8 w-8 animate-spin text-primary" />
-            </div>
+            <PageLoader />
           ) : (
             <Outlet />
           )}
-          {/* Resize Handle - a full-width route (email builder, automation
-            editor) owns its whole column, so there is no boundary to drag. */}
-          {!isFullWidthRoute && !cardContactId && (
+          {isMessagesRoute && !cardContactId && (
             <div
               className="resize-handle z-[60]"
               onMouseDown={handleMouseDown}
@@ -281,44 +194,16 @@ function AppLayout() {
         {/* Center Panel */}
         <div
           className={
-            "flex-col min-w-0 relative overflow-hidden col-span-full md:col-span-1" +
-            (isFullWidthRoute
-              ? // Its column is 0px wide; keep it out of the layout entirely so a
-                // stray open conversation cannot paint a sliver beside the canvas.
-                " hidden"
-              : isTemplateEditorRoute
-                ? " hidden md:flex bg-muted"
-                : isStatsRoute
-                  ? isStatsDetail
-                    ? " flex bg-muted"
-                    : " hidden md:flex bg-muted"
-                  : isCalendarBoardRoute
-                    ? " flex bg-background"
-                    : isBroadcastDetailRoute
-                      ? " flex bg-background"
-                      : activeThreadKey
-                        ? " flex bg-chat"
-                        : " hidden md:flex bg-muted")
+            "flex-col min-w-0 relative overflow-hidden " +
+            (!isMessagesRoute
+              ? "hidden"
+              : activeThreadKey
+                ? "flex bg-chat"
+                : "hidden md:flex bg-muted")
           }
         >
-          {isTemplateEditorRoute ? (
-            <div className="flex items-center justify-center h-full overflow-auto">
-              <LiveMessagePreview variant="phone" />
-            </div>
-          ) : isStatsRoute ? (
-            <div className="overflow-y-auto h-full">
-              <StatsCenter />
-            </div>
-          ) : isCalendarBoardRoute ? (
-            <CalendarCenter />
-          ) : isBroadcastDetailRoute ? (
-            <BroadcastCenter />
-          ) : activeThreadKey ? (
-            isMessagesRoute ? (
-              <MessagesChat contactId={cardContactId} />
-            ) : (
-              <ChatPane />
-            )
+          {isMessagesChatOpen ? (
+            <MessagesChat contactId={cardContactId} />
           ) : (
             <div className="flex gap-[32px] items-center justify-center h-full">
               {!activeOrgId && (
@@ -372,6 +257,12 @@ function AppLayout() {
           )}
         </div>
       </div>
+      {/* On a phone these screens have their own way back. */}
+      {!isDesktop &&
+        !activeThreadKey &&
+        !isAutomationEditorRoute &&
+        !isPersonRoute &&
+        !isListPanelOpen && <MobileMenu />}
     </div>
   );
 }

@@ -1,6 +1,5 @@
+import PageLoader from "@/components/PageLoader";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { LoaderCircle } from "lucide-react";
-import SectionHeader from "@/components/SectionHeader";
 import IntegrationGate from "@/components/IntegrationGate";
 import TemplateEditor from "@/components/TemplateEditor";
 import { useTranslation } from "@/hooks/useTranslation";
@@ -30,18 +29,17 @@ function NewTemplateBody() {
     void navigate({ to: "..", hash: (prevHash) => prevHash! });
   };
 
+  // Inside the gate a connected number is guaranteed, so the only state left to
+  // wait on is the query that resolves which one.
+  if (isLoading || !address) {
+    return <PageLoader />;
+  }
+
   return (
-    <>
-      <SectionHeader title={t("Create template")} onBack={discardAndGoBack} />
-      {/* Inside the gate a connected number is guaranteed, so the only state
-          left to wait on is the query that resolves which one. */}
-      {isLoading || !address ? (
-        <div className="flex h-full items-center justify-center">
-          <LoaderCircle className="h-8 w-8 animate-spin text-primary" />
-        </div>
-      ) : (
-        <TemplateEditor organizationAddress={address} persistDraft />
-      )}
-    </>
+    <TemplateEditor
+      header={{ title: t("Create template"), onBack: discardAndGoBack }}
+      organizationAddress={address}
+      persistDraft
+    />
   );
 }

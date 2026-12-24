@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import {
   createFileRoute,
   useLocation,
@@ -37,7 +37,7 @@ import { contactPhone } from "@/utils/ContactAddressUtils";
 import { fill } from "@/utils/fill";
 import { formatPhoneNumber } from "@/utils/FormatUtils";
 
-import WizardHeader from "@/components/bulkSend/WizardHeader";
+import type { WizardPlace } from "@/components/bulkSend/WizardHeader";
 import RecipientsStep from "@/components/bulkSend/RecipientsStep";
 import TemplateStep from "@/components/bulkSend/TemplateStep";
 import ManageTemplatesOverlay from "@/components/bulkSend/ManageTemplatesOverlay";
@@ -121,8 +121,8 @@ type BulkSendSearch = {
   /** Pre-fill a single recipient (used when this wizard is opened from inside
    *  a conversation by picking a template). */
   contactId?: string;
-  /** Pre-fill the chosen template; combined with `contactId` it jumps the
-   *  wizard straight to the Variables step. */
+  /** Pre-fill the chosen template, starting at the recipients. Combined with
+   *  `contactId` it jumps straight to the Variables step. */
   templateId?: string;
   /** Batch key of a broadcast batch whose failed recipients start selected. */
   resendBatch?: string;
@@ -157,7 +157,10 @@ function BulkSendWizard() {
   const router = useRouter();
   const { state: origin } = useLocation();
   const [chosenIds, setChosenIds] = useState(origin.contactIds ?? null);
-  const [cameFromPeople] = useState(!!chosenIds || !!origin.goesBack);
+  const [goesBack] = useState(!!chosenIds || !!origin.goesBack);
+  const messagesThreadKey = useBoundStore(
+    (state) => state.ui.messagesThreadKey,
+  );
   const resendKey = useMemo(
     () => (resendBatch ? decodeBatchKey(resendBatch) : null),
     [resendBatch],
@@ -361,6 +364,45 @@ function BulkSendWizard() {
     setStage("variables");
   }, [prefillContactId, prefillTemplateId, contacts, approved]);
 
+  function pickWhatsAppTemplate(tpl: TemplateData) {
+    setChannel("whatsapp");
+    setTemplate(tpl);
+    const headN = countVars(
+      tpl.components.find((c) => c.type === "HEADER")?.text,
+    );
+    const bodyN = countVars(
+      tpl.components.find((c) => c.type === "BODY")?.text,
+    );
+    setVars(initVars(headN, bodyN));
+    pickHeaderMedia("", "");
+    setStage("recipients");
+  }
+
+  function pickEmailTemplate(id: string) {
+    setChannel("email");
+    setEmailTemplateId(id);
+    // Bindings come from the template; only per-send fallback overrides are
+    // collected, and they start empty.
+    setEmailVars({});
+    setStage("recipients");
+  }
+
+  // Chosen on the templates page, with nobody picked yet.
+  const pickPrefilledTemplate = useEffectEvent(() => {
+    if (appliedPrefillRef.current || prefillContactId) return;
+    const tpl = approved.find((a) => a.id === prefillTemplateId);
+    const email = sendableEmailTemplates.find(
+      (e) => e.id === prefillTemplateId,
+    );
+    if (!tpl && !email) return;
+    appliedPrefillRef.current = true;
+    if (tpl) pickWhatsAppTemplate(tpl);
+    else if (email) pickEmailTemplate(email.id);
+  });
+  useEffect(() => {
+    if (prefillTemplateId) pickPrefilledTemplate();
+  }, [prefillTemplateId, approved, sendableEmailTemplates]);
+
   const chosenContacts = useMemo(() => {
     const ids = new Set(chosenIds);
     return (contacts ?? []).filter((c) => ids.has(c.id));
@@ -501,6 +543,9 @@ function BulkSendWizard() {
       ? immediateCount(batches, batchSchedule)
       : recipients.length;
 
+  const isScheduling =
+    sendToday === 0 || effectiveScheduling(scheduling, overLimit) === "later";
+
   function back() {
     if (stage === "recipients") setStage("template");
     else if (stage === "variables") setStage("recipients");
@@ -509,8 +554,13 @@ function BulkSendWizard() {
   }
 
   function leave() {
-    if (cameFromPeople) router.history.back();
-    else navigate({ to: "/conversations", hash: (h) => h! });
+    if (goesBack) router.history.back();
+    else {
+      navigate({
+        to: "/conversations",
+        hash: (h) => h || messagesThreadKey || "",
+      });
+    }
   }
 
   async function send() {
@@ -773,69 +823,57 @@ function BulkSendWizard() {
     });
   })();
 
-  // Header content varies by stage.
-  const header = (() => {
+  const place: WizardPlace = (() => {
     const step = STEP_FOR[stage];
+    const title = t("New broadcast");
     switch (stage) {
       case "template":
         return {
-          title: t("Choose a template"),
+          title,
           subtitle: resendCount
             ? `${t("Resending to")} ${resendCount} ${t("failed recipients")}`
             : (chosenText ?? t("This decides who you can send to")),
+          onBack: back,
           step,
-          showProgress: true,
         };
       case "recipients":
         return {
-          title: t("Choose recipients"),
+          title,
           subtitle: chosenText ?? templateName,
+          onBack: back,
           step,
-          showProgress: true,
         };
       case "variables":
-        return {
-          title: t("Variables"),
-          subtitle: templateName,
-          step,
-          showProgress: true,
-        };
+        return { title, subtitle: templateName, onBack: back, step };
       case "review":
         return {
-          title: t("Preview and send"),
+          title,
           subtitle: `${recipients.length} ${t("recipients")} · ${templateName}`,
+          onBack: back,
           step,
-          showProgress: true,
         };
       case "sending":
         return {
-          title: t("Sending…"),
+          title: isScheduling ? t("Scheduling…") : t("Sending…"),
           subtitle: templateName,
-          step,
-          showProgress: false,
         };
       case "done":
         return {
-          title: sendError ? t("Could not send") : t("Sending completed"),
+          title: sendError
+            ? t("Could not send")
+            : scheduled > 0 && progress.sent === 0
+              ? t("Broadcast scheduled")
+              : t("Sending completed"),
           subtitle: templateName,
-          step,
-          showProgress: false,
         };
     }
   })();
 
   return (
     <div className="relative flex flex-col h-full">
-      <WizardHeader
-        title={header.title}
-        subtitle={header.subtitle}
-        onBack={stage === "sending" || stage === "done" ? undefined : back}
-        step={header.step}
-        showProgress={header.showProgress}
-      />
-
       {stage === "template" && (
         <TemplateStep
+          place={place}
           channel={channel}
           onChannel={(next) => {
             setChannel(next);
@@ -855,39 +893,21 @@ function BulkSendWizard() {
             onCreate: whatsappAddress
               ? () => setManagingTemplates("new")
               : undefined,
-            onPick: (tpl) => {
-              setChannel("whatsapp");
-              setTemplate(tpl);
-              const headN = countVars(
-                tpl.components.find((c) => c.type === "HEADER")?.text,
-              );
-              const bodyN = countVars(
-                tpl.components.find((c) => c.type === "BODY")?.text,
-              );
-              setVars(initVars(headN, bodyN));
-              pickHeaderMedia("", "");
-              setStage("recipients");
-            },
+            onPick: pickWhatsAppTemplate,
           }}
           email={{
             templates: sendableEmailTemplates,
             isLoading: loadingEmailTemplates,
             error: emailTemplatesError as Error | null,
             onCreate: () => navigate({ to: "/templates/email/new" }),
-            onPick: (tpl) => {
-              setChannel("email");
-              setEmailTemplateId(tpl.id);
-              // Bindings come from the template; only per-send fallback
-              // overrides are collected, and they start empty.
-              setEmailVars({});
-              setStage("recipients");
-            },
+            onPick: (tpl) => pickEmailTemplate(tpl.id),
           }}
         />
       )}
 
       {stage === "recipients" && (
         <RecipientsStep
+          place={place}
           channel={channel}
           selectedIds={selectedIds}
           setSelectedIds={setSelectedIds}
@@ -900,6 +920,7 @@ function BulkSendWizard() {
 
       {stage === "variables" && channel === "whatsapp" && template && (
         <VariablesStep
+          place={place}
           template={template}
           vars={vars}
           setVars={setVars}
@@ -913,6 +934,7 @@ function BulkSendWizard() {
 
       {stage === "variables" && channel === "email" && emailTemplate && (
         <EmailVariablesStep
+          place={place}
           template={emailTemplate}
           overrides={emailVars}
           setOverrides={setEmailVars}
@@ -923,6 +945,7 @@ function BulkSendWizard() {
       {stage === "review" &&
         (channel === "email" ? emailTemplate : template) && (
           <ReviewStep
+            place={place}
             channel={channel}
             template={template ?? undefined}
             email={
@@ -979,14 +1002,17 @@ function BulkSendWizard() {
 
       {stage === "sending" && (
         <SendingStep
+          place={place}
           total={sendToday}
           progress={progress}
+          isScheduling={isScheduling}
           scheduled={scheduled}
         />
       )}
 
       {stage === "done" && (
         <DoneStep
+          place={place}
           progress={progress}
           total={sendToday}
           scheduled={scheduled}
@@ -994,6 +1020,7 @@ function BulkSendWizard() {
           onReset={reset}
           onRetry={() => setStage("review")}
           onClose={leave}
+          onOpenBroadcasts={() => void navigate({ to: "/broadcasts" })}
         />
       )}
 

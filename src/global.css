@@ -233,12 +233,12 @@ button:disabled {
   }
 
   form {
-    @apply flex flex-col gap-[24px] grow pl-[10px];
+    @apply flex flex-col gap-[24px] grow px-[10px];
   }
 
   /* Override form styles for login page */
   .login-form {
-    @apply grow-0 gap-3 pl-0;
+    @apply grow-0 gap-3 px-0;
   }
 
   .section-body p {
@@ -333,7 +333,19 @@ button:disabled {
   }
 
   .header {
-    @apply h-[60px] py-[10px] px-[20px] flex shrink-0;
+    @apply h-[60px] px-[20px] flex items-center shrink-0 border-b border-border bg-background;
+  }
+
+  .page-column {
+    @apply w-full max-w-[680px] mx-auto;
+  }
+
+  .header-title {
+    @apply text-[20px] leading-[26px] font-semibold text-foreground truncate;
+  }
+
+  .header-action {
+    @apply h-[36px] rounded-full flex items-center justify-center gap-[7px] text-[14px] font-semibold ps-[12px] pe-[15px] whitespace-nowrap shrink-0;
   }
 
   /* Avatar fallback tinted by `--avatar-hue` (see `avatarHue` in Avatar.tsx).
@@ -399,29 +411,14 @@ button:disabled {
   /* WhatsApp Web-like Grid Layout */
   .app-grid {
     display: grid;
-    /* Default (lg+): Menu | Left Panel | Chat */
-    grid-template-columns: 48px minmax(300px, 1fr) 2fr;
-    height: 100dvh;
-    width: 100vw;
+    grid-template-rows: minmax(0, 1fr);
+    flex: 1;
+    min-height: 0;
     overflow: hidden;
   }
 
-  @media (min-width: 1024px) {
-    .app-grid {
-      grid-template-columns: 64px minmax(300px, 1fr) 2fr;
-    }
-  }
-
-  /* Programmatic panel resizes (a screen asking for max width) glide; the class
-     is dropped mid-drag so the handle still tracks the cursor exactly. */
-  .app-grid.animate-columns {
-    transition: grid-template-columns 220ms cubic-bezier(0.4, 0, 0.2, 1);
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .app-grid.animate-columns {
-      transition: none;
-    }
+  .appear-late {
+    animation: appear-late 150ms 350ms both;
   }
 
   /* Resize Handle for panels */
@@ -452,30 +449,6 @@ button:disabled {
   .scrollbar-hide::-webkit-scrollbar {
     display: none !important;
   }
-
-  /* Responsive breakpoints */
-
-  /* 
-   Tailwind CSS v4 default breakpoints:
-
-   - sm: 640px
-   - md: 768px
-   - lg: 1024px
-   - xl: 1280px
-   - 2xl: 1536px
-
-   Responsive Strategy:
-  
-   - xl+: 3 columns. Menu (64px) | Left Panel (max 400px) | Chat (1fr).
-   - xl-lg: 3 columns. Left Panel grows (35%).
-   - lg-md: 3 columns. Left Panel (min 300px).
-   - md-: Mobile, 2 views:
-     1. Menu (64px) | Left panel (1fr).
-     2. Chat (1fr).
-     
-     Content toggles between views based on active conversation.
-     Controlled by Tailwind classes in _auth.tsx (hidden/flex).
-  */
 }
 
 /* Hide number input spinners */
@@ -517,17 +490,15 @@ input[type="range"]::-moz-range-track {
 }
 
 /*
- Ant Design tags Select (contact form). Colors, font size, the transparent
- underline, and the dropdown are themed via ConfigProvider tokens in
- contacts/new.tsx; these rules only pull the chips/placeholder flush-left so
- the field lines up with the underlined `.text` inputs above and below it.
- Unlayered (outside @layer) so they win over Ant Design's runtime styles.
+ Dropdowns in a form (`fieldSelectTheme`), pulled flush with the underlined
+ `.text` inputs above and below them. Unlayered (outside @layer) so they win
+ over Ant Design's runtime styles.
 */
-.text-select.ant-select-multiple {
+.text-select.ant-select {
   padding-inline-start: 0;
 }
 
-.text-select.ant-select-multiple .ant-select-placeholder {
+.text-select.ant-select .ant-select-placeholder {
   inset-inline-start: 0;
 }
 
@@ -801,6 +772,12 @@ select.mapping:focus {
   background: var(--primary);
   transition: width 0.18s linear;
   border-radius: 9999px;
+}
+
+@keyframes appear-late {
+  from {
+    opacity: 0;
+  }
 }
 
 @keyframes import-slidein {

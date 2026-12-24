@@ -146,7 +146,7 @@ export default function MailyCanvas({
   ]);
 
   return (
-    <div className="flex-1 min-w-0 flex flex-col bg-[oklch(0.955_0.018_150)]">
+    <div className="flex-1 max-md:flex-none min-w-0 flex flex-col bg-[oklch(0.955_0.018_150)]">
       <div className="flex-1 min-h-0 overflow-auto p-[26px_20px_80px]">
         <div
           className="mx-auto rounded-[8px] shadow-[0_10px_34px_-16px_rgba(0,0,0,0.24)] transition-[width] duration-200"
@@ -179,7 +179,11 @@ export default function MailyCanvas({
                   wrapClassName: "maily-wrap",
                   bodyClassName: "maily-body",
                   contentClassName: "maily-content",
-                  autofocus: "end",
+                  // On a phone the panel is above the canvas, and focus would
+                  // scroll past it.
+                  autofocus: window.matchMedia("(min-width: 768px)").matches
+                    ? "end"
+                    : false,
                 }}
                 onCreate={onEditor}
                 onUpdate={handleUpdate}

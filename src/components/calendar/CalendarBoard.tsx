@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { Calendar, dayjsLocalizer, type View, Views } from "react-big-calendar";
-import { ConfigProvider, Segmented } from "antd";
+import { ConfigProvider, Dropdown, Segmented } from "antd";
+import { useNavigate } from "@tanstack/react-router";
 import dayjs from "dayjs";
 import "dayjs/locale/es";
 import "dayjs/locale/en";
@@ -8,19 +9,21 @@ import "dayjs/locale/pt";
 import "dayjs/locale/fr";
 import "dayjs/locale/he";
 import {
-  ArrowLeft,
   ChevronLeft,
   ChevronRight,
   Link2,
+  MoreVertical,
+  Pencil,
   Plus,
   Smartphone,
+  Trash2,
 } from "lucide-react";
 import "react-big-calendar/lib/css/react-big-calendar.css";
 import "./calendarBoard.css";
 
 import { useTranslation } from "@/hooks/useTranslation";
 import { isRtl } from "@/stores/uiSlice";
-import { useCalendar } from "@/queries/useCalendars";
+import { type CalendarRow, useDeleteCalendar } from "@/queries/useCalendars";
 import {
   type AppointmentRow,
   useAppointments,
@@ -34,8 +37,12 @@ import {
   workingDayIndexSet,
   workingHoursBounds,
 } from "@/utils/calendar";
-import { LinkButton } from "@/components/LinkButton";
-import MeetingModal, { type MeetingDraft } from "./MeetingModal";
+import ConfirmModal from "@/components/ConfirmModal";
+import { Btn, IconBtn } from "@/components/leads/LeadBits";
+import SectionHeader from "@/components/SectionHeader";
+import SidePanel from "@/components/SidePanel";
+import Tabs, { Tab } from "@/components/Tabs";
+import MeetingModal, { MeetingForm, type MeetingDraft } from "./MeetingModal";
 import ShareBookingLinkModal from "./ShareBookingLinkModal";
 import SyncToPhoneModal from "./SyncToPhoneModal";
 
@@ -56,15 +63,25 @@ function navUnit(view: View): "month" | "week" | "day" {
   return "week";
 }
 
-export default function CalendarBoard({ calendarId }: { calendarId: string }) {
+/** The calendars page: the chosen calendar across the whole width, the others
+ *  one tab away, and an open appointment beside it. */
+export default function CalendarBoard({
+  calendar,
+  calendars,
+}: {
+  calendar: CalendarRow;
+  calendars: CalendarRow[];
+}) {
+  const calendarId = calendar.id;
+  const navigate = useNavigate();
   const { translate: t, currentLanguage } = useTranslation();
   const rtl = isRtl(currentLanguage);
 
-  const { data: calendar } = useCalendar(calendarId);
   const { data: appointments } = useAppointments(calendarId);
   const createAppointment = useCreateAppointment();
   const updateAppointment = useUpdateAppointment();
   const deleteAppointment = useDeleteAppointment();
+  const deleteCalendar = useDeleteCalendar();
 
   // Week view is fine on desktop but shows 7 columns in a ~375px phone panel,
   // so open on the roomier Day view when the board first loads on mobile.
@@ -78,6 +95,7 @@ export default function CalendarBoard({ calendarId }: { calendarId: string }) {
   } | null>(null);
   const [sharing, setSharing] = useState(false);
   const [syncing, setSyncing] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
 
   // dayjs is the shared instance the localizer formats through; align it with
   // the active UI language so weekday/month labels are localized.
@@ -116,18 +134,18 @@ export default function CalendarBoard({ calendarId }: { calendarId: string }) {
   );
 
   const workSet = useMemo(
-    () => workingDayIndexSet(calendar?.working_hours ?? {}),
+    () => workingDayIndexSet(calendar.working_hours ?? {}),
     [calendar],
   );
   const bounds = useMemo(
-    () => workingHoursBounds(calendar?.working_hours ?? {}),
+    () => workingHoursBounds(calendar.working_hours ?? {}),
     [calendar],
   );
 
   // Grey out the gap between two working-hour windows on an otherwise-open
   // day (e.g. a lunch break) - dayPropGetter only handles fully-closed days.
   function slotPropGetter(slot: Date) {
-    const windows = calendar?.working_hours?.[WEEKDAYS[slot.getDay()].key];
+    const windows = calendar.working_hours?.[WEEKDAYS[slot.getDay()].key];
     if (!windows?.length) return {};
     const minutes = slot.getHours() * 60 + slot.getMinutes();
     const inside = windows.some(
@@ -188,153 +206,235 @@ export default function CalendarBoard({ calendarId }: { calendarId: string }) {
     .locale(currentLanguage)
     .format(view === Views.DAY ? "dddd, D MMMM YYYY" : "MMMM YYYY");
 
+  const meeting = {
+    saving: createAppointment.isPending || updateAppointment.isPending,
+    deleting: deleteAppointment.isPending,
+    onSave: saveMeeting,
+    onDelete: deleteMeeting,
+    onClose: () => setModal(null),
+  };
+
   return (
-    <div
-      className="grow flex flex-col min-w-0 h-full bg-background"
-      dir={rtl ? "rtl" : "ltr"}
-    >
-      {/* board header */}
-      <div className="h-[60px] px-5 flex items-center gap-3 shrink-0 bg-sidebar border-b border-border">
-        <LinkButton
-          to="/calendars"
-          className="md:hidden"
-          title={t("Back to calendars")}
-        >
-          <ArrowLeft className="w-[22px] h-[22px]" />
-        </LinkButton>
-        <div className="text-[17px] truncate">{calendar?.name}</div>
-        <div className="grow" />
-        <ConfigProvider
-          theme={{
-            token: { colorPrimary: "var(--primary)" },
-            components: {
-              Segmented: {
-                itemSelectedBg: "var(--card)",
-                itemSelectedColor: "var(--foreground)",
-                itemColor: "var(--muted-foreground)",
-                trackBg: "var(--muted)",
-                borderRadiusSM: 9999,
-                borderRadius: 9999,
-              },
-            },
-          }}
-        >
-          <Segmented<View>
-            shape="round"
-            value={view}
-            onChange={setView}
-            options={[
-              { label: t("Month"), value: Views.MONTH },
-              { label: t("Week"), value: Views.WEEK },
-              { label: t("Day"), value: Views.DAY },
-            ]}
-          />
-        </ConfigProvider>
-      </div>
-
-      {/* nav row */}
-      <div className="px-5 py-3 flex flex-wrap items-center gap-3 shrink-0">
-        <button
-          className="text-[13px] rounded-full px-4 py-[6px] border border-border bg-card text-foreground hover:bg-accent"
-          onClick={() => setDate(new Date())}
-        >
-          {t("Today")}
-        </button>
-        <div className="flex items-center gap-1">
-          <button
-            className="p-[8px] rounded-full hover:bg-muted"
-            title={t("Previous")}
-            onClick={() =>
-              setDate((d) => dayjs(d).subtract(1, navUnit(view)).toDate())
-            }
-          >
-            <ChevronLeft className="w-[18px] h-[18px]" />
-          </button>
-          <button
-            className="p-[8px] rounded-full hover:bg-muted"
-            title={t("Next")}
-            onClick={() =>
-              setDate((d) => dayjs(d).add(1, navUnit(view)).toDate())
-            }
-          >
-            <ChevronRight className="w-[18px] h-[18px]" />
-          </button>
-        </div>
-        <div className="text-[18px] grow capitalize">{label}</div>
-        <button
-          className="text-[14px] rounded-full px-4 py-[6px] border border-border bg-card text-foreground hover:bg-accent flex items-center gap-1"
-          onClick={() => setSharing(true)}
-        >
-          <Link2 className="w-[16px] h-[16px]" />
-          <span className="hidden sm:inline">{t("Share link")}</span>
-        </button>
-        <button
-          className="text-[14px] rounded-full px-4 py-[6px] border border-border bg-card text-foreground hover:bg-accent flex items-center gap-1"
-          title={t("Sync with iPhone or Google Calendar")}
-          onClick={() => setSyncing(true)}
-        >
-          <Smartphone className="w-[16px] h-[16px]" />
-          <span className="hidden sm:inline">{t("Sync")}</span>
-        </button>
-        <button
-          className="primary text-[14px] px-4 flex items-center gap-1"
-          onClick={newMeeting}
-        >
-          <Plus className="w-[16px] h-[16px]" />
-          <span className="hidden sm:inline">{t("New appointment")}</span>
-        </button>
-      </div>
-
-      {/* calendar */}
-      <div className="grow min-h-0 px-5 pb-5">
-        <Calendar<CalEvent>
-          rtl={rtl}
-          culture={currentLanguage}
-          localizer={localizer}
-          events={events}
-          view={view}
-          date={date}
-          onView={setView}
-          onNavigate={setDate}
-          views={BOARD_VIEWS}
-          messages={messages}
-          selectable
-          popup
-          min={bounds.min}
-          max={bounds.max}
-          step={30}
-          timeslots={2}
-          onSelectSlot={({ start, end }) => openNew(start as Date, end as Date)}
-          onSelectEvent={(ev) =>
-            setModal({
-              mode: "edit",
-              draft: {
-                id: ev.id,
-                title: ev.title === t("(Untitled)") ? "" : ev.title,
-                start: ev.start,
-                end: ev.end,
-              },
-            })
+    <div className="h-full flex relative">
+      <div className="@container grow min-w-0 flex flex-col">
+        <SectionHeader
+          title={t("Calendars")}
+          hideBackButton
+          action={
+            <div className="flex items-center gap-[8px]">
+              <Btn
+                className="@max-[620px]:hidden"
+                onClick={() => setSharing(true)}
+              >
+                <Link2 className="w-[16px] h-[16px]" />
+                {t("Share link")}
+              </Btn>
+              <Dropdown
+                trigger={["click"]}
+                menu={{
+                  items: [
+                    {
+                      key: "share",
+                      label: t("Share link"),
+                      icon: <Link2 className="w-[15px] h-[15px]" />,
+                      onClick: () => setSharing(true),
+                    },
+                    {
+                      key: "sync",
+                      label: t("Sync with iPhone or Google Calendar"),
+                      icon: <Smartphone className="w-[15px] h-[15px]" />,
+                      onClick: () => setSyncing(true),
+                    },
+                    { type: "divider" },
+                    {
+                      key: "edit",
+                      label: t("Edit calendar"),
+                      icon: <Pencil className="w-[15px] h-[15px]" />,
+                      onClick: () =>
+                        void navigate({
+                          to: "/calendars/edit/$calendarId",
+                          params: { calendarId },
+                        }),
+                    },
+                    {
+                      key: "add",
+                      label: t("Add calendar"),
+                      icon: <Plus className="w-[15px] h-[15px]" />,
+                      onClick: () => void navigate({ to: "/calendars/new" }),
+                    },
+                    {
+                      key: "delete",
+                      label: t("Delete calendar"),
+                      icon: <Trash2 className="w-[15px] h-[15px]" />,
+                      danger: true,
+                      onClick: () => setIsDeleting(true),
+                    },
+                  ],
+                }}
+              >
+                <button
+                  type="button"
+                  className="w-[36px] h-[36px] rounded-[10px] flex items-center justify-center border border-border text-tonal-foreground hover:bg-accent"
+                  title={t("Options")}
+                >
+                  <MoreVertical className="w-[17px] h-[17px]" />
+                </button>
+              </Dropdown>
+              <button
+                type="button"
+                className="btn-gradient header-action"
+                title={t("New appointment")}
+                onClick={newMeeting}
+              >
+                <Plus className="w-[17px] h-[17px]" />
+                <span className="@max-[420px]:sr-only">
+                  {t("New appointment")}
+                </span>
+              </button>
+            </div>
           }
-          dayPropGetter={(d) =>
-            !workSet.has(d.getDay())
-              ? { style: { background: "var(--muted)" } }
-              : {}
-          }
-          slotPropGetter={slotPropGetter}
-          style={{ height: "100%" }}
         />
+
+        <Tabs
+          label={t("Calendars")}
+          end={
+            <div className="flex flex-wrap items-center gap-x-[10px] gap-y-[6px] px-[12px] py-[6px] max-md:w-full">
+              <span className="text-[15px] font-semibold capitalize max-md:grow">
+                {label}
+              </span>
+              <div className="flex items-center">
+                <IconBtn
+                  title={t("Previous")}
+                  aria-label={t("Previous")}
+                  onClick={() =>
+                    setDate((d) => dayjs(d).subtract(1, navUnit(view)).toDate())
+                  }
+                >
+                  <ChevronLeft className="w-[18px] h-[18px]" />
+                </IconBtn>
+                <Btn className="!h-[32px]" onClick={() => setDate(new Date())}>
+                  {t("Today")}
+                </Btn>
+                <IconBtn
+                  title={t("Next")}
+                  aria-label={t("Next")}
+                  onClick={() =>
+                    setDate((d) => dayjs(d).add(1, navUnit(view)).toDate())
+                  }
+                >
+                  <ChevronRight className="w-[18px] h-[18px]" />
+                </IconBtn>
+              </div>
+              <ConfigProvider
+                theme={{
+                  token: { colorPrimary: "var(--primary)" },
+                  components: {
+                    Segmented: {
+                      itemSelectedBg: "var(--card)",
+                      itemSelectedColor: "var(--foreground)",
+                      itemColor: "var(--muted-foreground)",
+                      trackBg: "var(--muted)",
+                      borderRadiusSM: 9999,
+                      borderRadius: 9999,
+                    },
+                  },
+                }}
+              >
+                <Segmented<View>
+                  shape="round"
+                  value={view}
+                  onChange={setView}
+                  options={[
+                    { label: t("Month"), value: Views.MONTH },
+                    { label: t("Week"), value: Views.WEEK },
+                    { label: t("Day"), value: Views.DAY },
+                  ]}
+                />
+              </ConfigProvider>
+            </div>
+          }
+        >
+          {calendars.map(({ id, name }) => (
+            <Tab
+              key={id}
+              active={id === calendarId}
+              onClick={() => {
+                setModal(null);
+                void navigate({
+                  to: "/calendars/$calendarId",
+                  params: { calendarId: id },
+                  replace: true,
+                });
+              }}
+            >
+              {name}
+            </Tab>
+          ))}
+        </Tabs>
+
+        <div className="grow min-h-0 px-[20px] py-[16px]">
+          <Calendar<CalEvent>
+            rtl={rtl}
+            culture={currentLanguage}
+            localizer={localizer}
+            events={events}
+            view={view}
+            date={date}
+            onView={setView}
+            onNavigate={setDate}
+            views={BOARD_VIEWS}
+            messages={messages}
+            selectable
+            popup
+            min={bounds.min}
+            max={bounds.max}
+            step={30}
+            timeslots={2}
+            onSelectSlot={({ start, end }) =>
+              openNew(start as Date, end as Date)
+            }
+            onSelectEvent={(ev) =>
+              setModal({
+                mode: "edit",
+                draft: {
+                  id: ev.id,
+                  title: ev.title === t("(Untitled)") ? "" : ev.title,
+                  start: ev.start,
+                  end: ev.end,
+                },
+              })
+            }
+            dayPropGetter={(d) =>
+              !workSet.has(d.getDay())
+                ? { style: { background: "var(--muted)" } }
+                : {}
+            }
+            slotPropGetter={slotPropGetter}
+            style={{ height: "100%" }}
+          />
+        </div>
       </div>
 
+      {modal?.mode === "edit" && (
+        <SidePanel label={t("Edit appointment")} onClose={meeting.onClose}>
+          <div className="grow overflow-y-auto px-[20px] pb-[24px]">
+            <h2 className="text-[18px] font-semibold mb-[8px]">
+              {t("Edit appointment")}
+            </h2>
+            <MeetingForm
+              key={modal.draft.id}
+              mode="edit"
+              draft={modal.draft}
+              {...meeting}
+            />
+          </div>
+        </SidePanel>
+      )}
       <MeetingModal
-        open={!!modal}
-        mode={modal?.mode ?? "new"}
+        open={modal?.mode === "new"}
+        mode="new"
         draft={modal?.draft ?? null}
-        saving={createAppointment.isPending || updateAppointment.isPending}
-        deleting={deleteAppointment.isPending}
-        onSave={saveMeeting}
-        onDelete={deleteMeeting}
-        onClose={() => setModal(null)}
+        {...meeting}
       />
 
       <ShareBookingLinkModal
@@ -347,6 +447,32 @@ export default function CalendarBoard({ calendarId }: { calendarId: string }) {
         open={syncing}
         calendarId={calendarId}
         onClose={() => setSyncing(false)}
+      />
+
+      <ConfirmModal
+        open={isDeleting}
+        onCancel={() => setIsDeleting(false)}
+        title={t("Delete calendar")}
+        confirmLabel={t("Delete")}
+        loading={deleteCalendar.isPending}
+        onConfirm={() =>
+          deleteCalendar.mutate(calendarId, {
+            onSuccess: () => void navigate({ to: "/calendars", replace: true }),
+          })
+        }
+        body={
+          <>
+            <p className="text-[15px] text-foreground">
+              {t("Delete this calendar?")}
+            </p>
+            <p className="text-[14px] font-medium text-foreground mt-1">
+              {calendar.name}
+            </p>
+            <p className="text-[13px] text-muted-foreground mt-2">
+              {t("This action cannot be undone.")}
+            </p>
+          </>
+        }
       />
     </div>
   );

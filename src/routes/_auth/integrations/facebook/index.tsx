@@ -8,6 +8,7 @@ import { FacebookFilled } from "@ant-design/icons";
 import { Link, Plus } from "lucide-react";
 import type { JSX } from "react";
 import type { FacebookOrganizationAddressExtra } from "@/supabase/client";
+import HeaderButton from "@/components/HeaderButton";
 
 export const Route = createFileRoute("/_auth/integrations/facebook/")({
   component: FacebookIndex,
@@ -29,17 +30,11 @@ function FacebookIndex() {
 
   return (
     <>
-      <SectionHeader title={t("Facebook Messenger & Leads")} />
-
-      <SectionBody className="gap-4">
-        <div className="flex flex-col">
-          <SectionItem
-            title={t("Connect Page")}
-            aside={
-              <div className="p-[8px] bg-primary/10 rounded-full">
-                <Plus className="w-[24px] h-[24px] text-primary" />
-              </div>
-            }
+      <SectionHeader
+        action={
+          <HeaderButton
+            icon={Plus}
+            label={t("Connect Page")}
             onClick={() =>
               navigate({
                 to: "/integrations/facebook/new",
@@ -47,6 +42,12 @@ function FacebookIndex() {
               })
             }
           />
+        }
+        title={t("Facebook Messenger & Leads")}
+      />
+
+      <SectionBody className="gap-4">
+        <div className="flex flex-col">
           <SectionItem
             title={t("Third-party invitations")}
             aside={

@@ -74,7 +74,7 @@ function Conversations() {
 
   return (
     <>
-      <Header /> {/* height: 59 px */}
+      <Header />
       {onboardingStep ? (
         <div className="pt-[10px] px-[10px]">
           {onboardingStep === "organization" ? (

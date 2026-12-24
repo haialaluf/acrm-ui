@@ -6,8 +6,7 @@ import useBoundStore from "@/stores/useBoundStore";
 import { useForm } from "react-hook-form";
 import SectionBody from "@/components/SectionBody";
 import type { OrganizationInsert } from "@/supabase/client";
-import SectionFooter from "@/components/SectionFooter";
-import Button from "@/components/Button";
+import HeaderButton from "@/components/HeaderButton";
 import NoOrganizationNotice from "@/components/NoOrganizationNotice";
 import ExistingOrganizationHint from "@/components/ExistingOrganizationHint";
 import { useOnboarding } from "@/hooks/useOnboarding";
@@ -33,6 +32,15 @@ function NewOrganization() {
   return (
     <>
       <SectionHeader
+        action={
+          <HeaderButton
+            form="create-organization-form"
+            type="submit"
+            invalid={!isValid}
+            loading={createOrg.isPending}
+            label={createOrg.isPending ? "..." : t("Create")}
+          />
+        }
         title={t("New organization")}
         closeButton={true}
         hideBackButton={hasNoOrganization}
@@ -92,18 +100,6 @@ function NewOrganization() {
 
         {hasNoOrganization && !hasInvitations && <ExistingOrganizationHint />}
       </SectionBody>
-
-      <SectionFooter>
-        <Button
-          form="create-organization-form"
-          type="submit"
-          invalid={!isValid}
-          loading={createOrg.isPending}
-          className="primary"
-        >
-          {createOrg.isPending ? "..." : t("Create")}
-        </Button>
-      </SectionFooter>
     </>
   );
 }

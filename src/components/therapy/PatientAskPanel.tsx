@@ -52,7 +52,7 @@ function PatientAsk({
 
   return (
     <>
-      <div className="h-[60px] shrink-0 px-[12px] md:px-[20px] flex items-center gap-[8px] md:gap-[10px] border-b border-border bg-background">
+      <div className="header gap-[8px] md:gap-[10px]">
         <span className="w-[30px] h-[30px] shrink-0 rounded-[10px] bg-accent text-primary flex items-center justify-center">
           {reportId ? (
             <SessionAiIcon className="w-[16px] h-[16px]" />

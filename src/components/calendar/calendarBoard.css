@@ -108,6 +108,19 @@
   padding: 2px 6px;
 }
 
+/* The library's own light grey lines, on whichever side the direction puts them. */
+.rbc-calendar.rbc-calendar
+  :is(
+    .rbc-header,
+    .rbc-day-bg,
+    .rbc-timeslot-group,
+    .rbc-events-container,
+    .rbc-time-header,
+    .rbc-time-header-content
+  ) {
+  border-color: var(--border);
+}
+
 /* RTL: the library flips most things; nudge time gutter borders */
 [dir="rtl"] .rbc-time-content > .rbc-time-gutter {
   border-inline-end: 1px solid var(--border);

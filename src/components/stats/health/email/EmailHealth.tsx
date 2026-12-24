@@ -99,11 +99,10 @@ export default function EmailHealth() {
   const hasNeverBeenChecked = !snapshotsLoading && !snapshots?.length;
 
   return (
-    <div className="@container flex flex-col gap-[14px] p-[24px] max-w-[1200px] mx-auto w-full">
-      <header className="flex items-end justify-between gap-[16px] flex-wrap">
+    <div className="@container flex flex-col gap-[14px] p-[24px] max-md:px-[14px] max-w-[1200px] mx-auto w-full">
+      <header className="flex items-center justify-between gap-[16px] flex-wrap">
         <div className="min-w-0">
-          <h2 className="text-[20px] font-medium">{t("Email health")}</h2>
-          <div className="flex items-center gap-[8px] text-[12.5px] mt-[4px] text-muted-foreground flex-wrap">
+          <div className="flex items-center gap-[8px] text-[13px] text-muted-foreground flex-wrap">
             <Ltr>{address}</Ltr>
             {state?.lastCheckedAt && (
               <>
@@ -194,7 +193,7 @@ export default function EmailHealth() {
 
 function Loading() {
   return (
-    <div className="flex justify-center p-[32px]">
+    <div className="flex justify-center p-[32px] appear-late">
       <LoaderCircle className="w-[24px] h-[24px] animate-spin text-muted-foreground" />
     </div>
   );

@@ -1,6 +1,7 @@
+import PageLoader from "@/components/PageLoader";
 import { useMemo, useState } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { ArrowLeft, ArrowRight, Check, LoaderCircle, Zap } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, Zap } from "lucide-react";
 import { useTranslation } from "@/hooks/useTranslation";
 import { useWorkspace } from "@/hooks/useWorkspace";
 import { useCurrentAgent } from "@/queries/useAgents";
@@ -78,19 +79,18 @@ function Wizard({ saved }: { saved: LeadFlow | null }) {
 
   return (
     <div className="h-full flex flex-col bg-sidebar">
-      <div className="flex items-center gap-[14px] px-[20px] min-h-[64px] shrink-0 flex-wrap border-b border-border bg-background">
+      <div className="header gap-[12px]">
         <Link
           to="/contacts"
           title={t("Back to the list")}
-          className="p-[8px] rounded-full hover:bg-muted"
+          className="p-[8px] rounded-full hover:bg-muted shrink-0 ms-[-8px]"
         >
-          <ArrowLeft className="w-[20px] h-[20px]" />
+          <ArrowLeft className="w-[24px] h-[24px]" />
         </Link>
-        <div className="text-[17px] font-semibold">
+        <div className="header-title">
           {saved ? t("Edit stages") : t("Set up stages")}
         </div>
-        <div className="grow" />
-        <div className="flex items-center gap-[6px] py-[10px]">
+        <div className="ms-auto flex items-center gap-[6px] shrink-0">
           {steps.map((s, j) => (
             <span key={s.id} className="inline-flex items-center gap-[6px]">
               {j > 0 && (
@@ -209,11 +209,7 @@ export default function LeadFlowSetup() {
   const { data: flow, isPending } = useLeadFlow();
 
   if (isPending || !me) {
-    return (
-      <div className="h-full flex items-center justify-center">
-        <LoaderCircle className="w-8 h-8 animate-spin text-primary" />
-      </div>
-    );
+    return <PageLoader />;
   }
 
   if (!isAdminRole(me.extra?.role)) {

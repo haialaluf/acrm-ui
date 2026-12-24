@@ -45,8 +45,8 @@ export default function StatsQuotas() {
   const visibleProducts = products?.filter((p) => tierMap.has(p.id));
 
   return (
-    <StatsPanel title={t("Quotas")}>
-      <div className="flex flex-col gap-[16px]">
+    <StatsPanel>
+      <div className="grid grid-cols-1 @min-[760px]:grid-cols-2 gap-[16px]">
         {visibleProducts?.map((product) => {
           const tier = tierMap.get(product.id)!;
           const plan = planMap.get(product.id);

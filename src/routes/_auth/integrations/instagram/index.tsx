@@ -8,6 +8,7 @@ import { InstagramOutlined } from "@ant-design/icons";
 import { Link, Plus } from "lucide-react";
 import type { JSX } from "react";
 import type { InstagramOrganizationAddressExtra } from "@/supabase/client";
+import HeaderButton from "@/components/HeaderButton";
 
 export const Route = createFileRoute("/_auth/integrations/instagram/")({
   component: InstagramIndex,
@@ -29,17 +30,11 @@ function InstagramIndex() {
 
   return (
     <>
-      <SectionHeader title="Instagram" />
-
-      <SectionBody className="gap-4">
-        <div className="flex flex-col">
-          <SectionItem
-            title={t("Connect account")}
-            aside={
-              <div className="p-[8px] bg-primary/10 rounded-full">
-                <Plus className="w-[24px] h-[24px] text-primary" />
-              </div>
-            }
+      <SectionHeader
+        action={
+          <HeaderButton
+            icon={Plus}
+            label={t("Connect account")}
             onClick={() =>
               navigate({
                 to: "/integrations/instagram/new",
@@ -47,6 +42,12 @@ function InstagramIndex() {
               })
             }
           />
+        }
+        title="Instagram"
+      />
+
+      <SectionBody className="gap-4">
+        <div className="flex flex-col">
           <SectionItem
             title={t("Third-party invitations")}
             aside={

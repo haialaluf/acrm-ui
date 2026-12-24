@@ -1,13 +1,10 @@
-import { useEffect, useState } from "react";
-import { ArrowLeft, Trash2 } from "lucide-react";
+import { useState } from "react";
 import { useTranslation } from "@/hooks/useTranslation";
 import { type TemplateData } from "@/supabase/client";
 import { useTemplates, useDeleteTemplate } from "@/queries/useTemplates";
+import SectionHeader from "@/components/SectionHeader";
 import TemplateEditor from "@/components/TemplateEditor";
-import LiveMessagePreview from "@/components/messagePreview/LiveMessagePreview";
 import TemplatesList from "@/components/templates/TemplatesList";
-import Spinner from "@/components/Spinner";
-import useBoundStore from "@/stores/useBoundStore";
 
 /**
  * Templates management (list / create / edit) rendered as an overlay ON TOP of
@@ -43,24 +40,6 @@ export default function ManageTemplatesOverlay({
     | { mode: "edit"; template: TemplateData }
   >(initialMode === "new" ? { mode: "new", root: true } : { mode: "list" });
 
-  // The editor form + its 320px preview column need far more room than the
-  // list does, so widen the host panel while a form is open and hand the width
-  // back when returning to the list or closing the overlay.
-  const toggle = useBoundStore((state) => state.ui.toggle);
-  const isEditing = view.mode !== "list";
-  useEffect(() => {
-    if (!isEditing) return;
-    toggle("panelExpanded", true);
-    return () => toggle("panelExpanded", false);
-  }, [isEditing, toggle]);
-
-  const title =
-    view.mode === "new"
-      ? t("Create template")
-      : view.mode === "edit"
-        ? t("Edit template")
-        : t("Templates");
-
   // Back arrow: from the list (or a form opened as the entry point) it closes
   // the overlay back to the wizard; from a form reached via the list it returns
   // to the list.
@@ -71,62 +50,37 @@ export default function ManageTemplatesOverlay({
 
   return (
     <div className="absolute inset-0 z-40 flex flex-col bg-background">
-      <div className="header items-center truncate">
-        <button
-          className="p-[8px] rounded-full text-muted-foreground hover:bg-muted me-[8px] ms-[-8px]"
-          title={t("Back")}
-          onClick={onBack}
-        >
-          <ArrowLeft className="w-[24px] h-[24px]" />
-        </button>
-        <div className="text-[16px]">{title}</div>
-        {view.mode === "edit" && (
-          <button
-            className="p-[8px] rounded-full hover:bg-muted ms-auto disabled:opacity-30 disabled:hover:bg-transparent"
-            title={t("Delete")}
-            onClick={() =>
-              deleteTemplate.mutate(
-                { template: view.template, organizationAddress },
-                { onSuccess: () => setView({ mode: "list" }) },
-              )
-            }
-            disabled={deleteTemplate.isPending}
-          >
-            {deleteTemplate.isPending ? (
-              <Spinner size={24} />
-            ) : (
-              <Trash2 className="w-[24px] h-[24px]" />
-            )}
-          </button>
-        )}
-      </div>
-
       {view.mode === "list" ? (
-        <TemplatesList
-          templates={templates}
-          isLoading={isLoading}
-          onCreate={() => setView({ mode: "new" })}
-          onSelect={(template) => setView({ mode: "edit", template })}
-        />
+        <>
+          <SectionHeader title={t("Templates")} onBack={onBack} />
+          <TemplatesList
+            templates={templates}
+            isLoading={isLoading}
+            onCreate={() => setView({ mode: "new" })}
+            onSelect={(template) => setView({ mode: "edit", template })}
+          />
+        </>
       ) : (
-        <div className="flex flex-1 min-h-0">
-          <div className="flex flex-col flex-1 min-w-0">
-            <TemplateEditor
-              key={view.mode === "edit" ? view.template.id : "new"}
-              existingTemplate={
-                view.mode === "edit" ? view.template : undefined
-              }
-              organizationAddress={organizationAddress}
-              onSaved={() => setView({ mode: "list" })}
-            />
-          </div>
-          {/* Desktop live preview - mirrors the standalone editor route, which
-              shows it in the app's center panel. TemplateEditor renders its own
-              stacked preview on mobile, so this column is desktop-only. */}
-          <div className="hidden md:flex items-center justify-center bg-muted w-[320px] shrink-0 overflow-auto">
-            <LiveMessagePreview variant="phone" />
-          </div>
-        </div>
+        <TemplateEditor
+          key={view.mode === "edit" ? view.template.id : "new"}
+          header={
+            view.mode === "edit"
+              ? {
+                  title: t("Edit template"),
+                  onBack,
+                  onDelete: () =>
+                    deleteTemplate.mutate(
+                      { template: view.template, organizationAddress },
+                      { onSuccess: () => setView({ mode: "list" }) },
+                    ),
+                  deleteLoading: deleteTemplate.isPending,
+                }
+              : { title: t("Create template"), onBack }
+          }
+          existingTemplate={view.mode === "edit" ? view.template : undefined}
+          organizationAddress={organizationAddress}
+          onSaved={() => setView({ mode: "list" })}
+        />
       )}
     </div>
   );

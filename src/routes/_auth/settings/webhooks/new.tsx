@@ -1,12 +1,11 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import SectionHeader from "@/components/SectionHeader";
-import SectionFooter from "@/components/SectionFooter";
 import { useTranslation } from "@/hooks/useTranslation";
 import { useCreateWebhook, type WebhookInsert } from "@/queries/useWebhooks";
 import { useCurrentAgent } from "@/queries/useAgents";
 import { useForm } from "react-hook-form";
 import SectionBody from "@/components/SectionBody";
-import Button from "@/components/Button";
+import HeaderButton from "@/components/HeaderButton";
 import SelectField from "@/components/SelectField";
 import { isAdminRole } from "@/utils/roles";
 
@@ -35,7 +34,20 @@ function AddWebhook() {
 
   return (
     <>
-      <SectionHeader title={t("Add webhook")} />
+      <SectionHeader
+        action={
+          <HeaderButton
+            form="create-webhook-form"
+            type="submit"
+            disabled={!isAdmin}
+            invalid={!isValid || !isDirty}
+            loading={createWebhook.isPending}
+            disabledReason={t("Requires administrator permissions")}
+            label={t("Create")}
+          />
+        }
+        title={t("Add webhook")}
+      />
 
       <SectionBody>
         <form
@@ -108,20 +120,6 @@ function AddWebhook() {
           </fieldset>
         </form>
       </SectionBody>
-
-      <SectionFooter>
-        <Button
-          form="create-webhook-form"
-          type="submit"
-          disabled={!isAdmin}
-          invalid={!isValid || !isDirty}
-          loading={createWebhook.isPending}
-          disabledReason={t("Requires administrator permissions")}
-          className="primary"
-        >
-          {t("Create")}
-        </Button>
-      </SectionFooter>
     </>
   );
 }

@@ -5,8 +5,7 @@ import { useCreateAgent, useCurrentAgent } from "@/queries/useAgents";
 import { type HumanAgentInsert } from "@/supabase/client";
 import { useForm } from "react-hook-form";
 import SectionBody from "@/components/SectionBody";
-import SectionFooter from "@/components/SectionFooter";
-import Button from "@/components/Button";
+import HeaderButton from "@/components/HeaderButton";
 import { useCurrentOrganization } from "@/queries/useOrganizations";
 import SelectField from "@/components/SelectField";
 import { isOwnerRole } from "@/utils/roles";
@@ -38,7 +37,20 @@ function AddMember() {
 
   return (
     <>
-      <SectionHeader title={t("Add member")} />
+      <SectionHeader
+        action={
+          <HeaderButton
+            form="create-member-form"
+            type="submit"
+            disabled={!isOwner}
+            invalid={!isValid || !isDirty}
+            loading={createAgent.isPending}
+            disabledReason={t("Requires owner permissions")}
+            label={t("Invite")}
+          />
+        }
+        title={t("Add member")}
+      />
 
       <SectionBody>
         <form
@@ -113,20 +125,6 @@ function AddMember() {
           </fieldset>
         </form>
       </SectionBody>
-
-      <SectionFooter>
-        <Button
-          form="create-member-form"
-          type="submit"
-          disabled={!isOwner}
-          invalid={!isValid || !isDirty}
-          loading={createAgent.isPending}
-          disabledReason={t("Requires owner permissions")}
-          className="primary"
-        >
-          {t("Invite")}
-        </Button>
-      </SectionFooter>
     </>
   );
 }

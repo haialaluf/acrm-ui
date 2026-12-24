@@ -1,6 +1,7 @@
+import PageLoader from "@/components/PageLoader";
 import { useContext, useState } from "react";
 import { Navigate } from "@tanstack/react-router";
-import { LoaderCircle, Workflow } from "lucide-react";
+import { Workflow } from "lucide-react";
 import { TickContext } from "@/contexts/useTick";
 import { useTranslation } from "@/hooks/useTranslation";
 import { useCurrentAgent } from "@/queries/useAgents";
@@ -43,11 +44,7 @@ export default function LeadsPage({
   });
 
   if (flowPending || leadsPending) {
-    return (
-      <div className="h-full flex items-center justify-center">
-        <LoaderCircle className="w-8 h-8 animate-spin text-primary" />
-      </div>
-    );
+    return <PageLoader />;
   }
 
   if (!flow) {

@@ -142,7 +142,7 @@ export default function RecordingBar() {
         </div>
       )}
       {notices.length > 0 && (
-        <div className="pointer-events-none fixed z-[90] bottom-[22px] inset-x-0 flex flex-col items-center gap-[8px] px-[12px]">
+        <div className="pointer-events-none fixed z-[90] bottom-[76px] md:bottom-[22px] inset-x-0 flex flex-col items-center gap-[8px] px-[12px]">
           {notices.map((report) => (
             <ReadyNotice
               key={report.recordingId}

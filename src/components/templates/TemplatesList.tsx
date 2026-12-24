@@ -12,6 +12,8 @@ import { useTranslation } from "@/hooks/useTranslation";
 import type { EmailTemplateSummary, TemplateData } from "@/supabase/client";
 import SectionBody from "@/components/SectionBody";
 import SectionItem from "@/components/SectionItem";
+import StatusBadge from "@/components/StatusBadge";
+import { CATEGORY_LABELS, templateStatus } from "./status";
 import { statusDot } from "@/components/emailTemplate/status";
 import type { OutboundChannel } from "@/hooks/useAccess";
 
@@ -22,49 +24,6 @@ import type { OutboundChannel } from "@/hooks/useAccess";
  *  An alias rather than its own union: it is the same set as what an
  *  organization can send on, and two independent spellings could drift. */
 export type TemplateChannel = OutboundChannel;
-
-/** Meta's review verdict as a colour, mirroring `statusDot` for email. Amber
- *  is a wait, red is something to fix, grey is switched off: a template still
- *  in review is not a failure, which is all the single destructive pill used
- *  to be able to say about it.
- *
- *  Local rather than a shared module like the email vocabulary, because
- *  nothing outside this list renders a WhatsApp status yet. */
-const WA_STATUS: Record<TemplateData["status"], { dot: string; pill: string }> =
-  {
-    APPROVED: { dot: "bg-success", pill: "" },
-    PENDING: { dot: "bg-warning", pill: "bg-warning/20 text-warning-strong" },
-    IN_APPEAL: { dot: "bg-warning", pill: "bg-warning/20 text-warning-strong" },
-    PENDING_DELETION: {
-      dot: "bg-warning",
-      pill: "bg-warning/20 text-warning-strong",
-    },
-    REJECTED: {
-      dot: "bg-destructive",
-      pill: "bg-destructive/20 text-destructive",
-    },
-    DISABLED: {
-      dot: "bg-destructive",
-      pill: "bg-destructive/20 text-destructive",
-    },
-    LIMIT_EXCEEDED: {
-      dot: "bg-destructive",
-      pill: "bg-destructive/20 text-destructive",
-    },
-    PAUSED: { dot: "bg-input", pill: "bg-muted text-muted-foreground" },
-    DELETED: { dot: "bg-input", pill: "bg-muted text-muted-foreground" },
-  };
-
-/** Meta adds statuses without asking us, so an unknown one gets a neutral
- *  treatment rather than crashing the row. */
-function waStatus(status: string) {
-  return (
-    WA_STATUS[status as TemplateData["status"]] ?? {
-      dot: "bg-muted-foreground",
-      pill: "bg-muted text-muted-foreground",
-    }
-  );
-}
 
 const segmentedTheme = {
   components: {
@@ -173,7 +132,7 @@ export default function TemplatesList({
       />
 
       {isLoading && (
-        <div className="flex justify-center p-4">
+        <div className="flex justify-center p-4 appear-late">
           <LoaderCircle className="w-6 h-6 animate-spin text-muted-foreground" />
         </div>
       )}
@@ -191,10 +150,7 @@ export default function TemplatesList({
       )}
 
       {templates?.map((template) => {
-        const status = waStatus(template.status);
-        // Meta's own spelling, made readable: PENDING_DELETION reads as
-        // "pending deletion". Untranslated, as the pill has always been.
-        const label = template.status.toLowerCase().replace(/_/g, " ");
+        const status = templateStatus(template.status);
 
         return (
           <SectionItem
@@ -209,17 +165,11 @@ export default function TemplatesList({
                   className={
                     "w-[7px] h-[7px] rounded-full shrink-0 " + status.dot
                   }
-                  title={label}
+                  title={t(status.label)}
                 />
-                <span className="capitalize">
-                  {template.category.toLowerCase()}
-                </span>
+                <span>{t(CATEGORY_LABELS[template.category])}</span>
                 {template.status !== "APPROVED" && (
-                  <span
-                    className={`text-xs px-2 py-0.5 rounded-full capitalize ${status.pill}`}
-                  >
-                    {label}
-                  </span>
+                  <StatusBadge label={t(status.label)} tone={status.tone} />
                 )}
                 {renderMeta?.(template)}
               </div>
@@ -278,7 +228,7 @@ export function EmailTemplatesList({
       />
 
       {isLoading && (
-        <div className="flex justify-center p-4">
+        <div className="flex justify-center p-4 appear-late">
           <LoaderCircle className="w-6 h-6 animate-spin text-muted-foreground" />
         </div>
       )}

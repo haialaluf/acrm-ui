@@ -54,6 +54,8 @@ const useBoundStore = create<AppState>()(
           tagsFilter: state.ui.tagsFilter,
           activeOrgId: state.ui.activeOrgId,
           language: state.ui.language,
+          menuCollapsed: state.ui.menuCollapsed,
+          calendarId: state.ui.calendarId,
         },
       }),
     },
@@ -70,6 +72,7 @@ export function reset() {
         ...state.ui,
         activeOrgId: null,
         activeThreadKey: null,
+        messagesThreadKey: null,
         initialized: false,
       },
       chat: {

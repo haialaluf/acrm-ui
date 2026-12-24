@@ -4,9 +4,11 @@ import { useTranslation } from "@/hooks/useTranslation";
 import { useApiKeys } from "@/queries/useApiKeys";
 import { useCurrentAgent } from "@/queries/useAgents";
 import SectionItem from "@/components/SectionItem";
+import Empty from "@/components/people/Empty";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { Key, Plus } from "lucide-react";
 import { isOwnerRole } from "@/utils/roles";
+import HeaderButton from "@/components/HeaderButton";
 
 export const Route = createFileRoute("/_auth/settings/api-keys/")({
   component: ListApiKeys,
@@ -27,25 +29,32 @@ function ListApiKeys() {
 
   return (
     <>
-      <SectionHeader title={t("API Keys")} />
+      <SectionHeader
+        hideBackButton
+        action={
+          <HeaderButton
+            icon={Plus}
+            label={t("Generate API Key")}
+            onClick={() =>
+              navigate({
+                to: "/settings/api-keys/new",
+                hash: (prevHash: string | undefined) => prevHash!,
+              })
+            }
+            disabled={!isOwner}
+            disabledReason={t("Requires owner permissions")}
+          />
+        }
+        title={t("API Keys")}
+      />
 
       <SectionBody>
-        <SectionItem
-          title={t("Generate API Key")}
-          aside={
-            <div className="p-[8px] bg-primary/10 rounded-full">
-              <Plus className="w-[24px] h-[24px] text-primary" />
-            </div>
-          }
-          onClick={() =>
-            navigate({
-              to: "/settings/api-keys/new",
-              hash: (prevHash: string | undefined) => prevHash!,
-            })
-          }
-          disabled={!isOwner}
-          disabledReason={t("Requires owner permissions")}
-        />
+        {apiKeys?.length === 0 && (
+          <Empty
+            icon={<Key className="w-[22px] h-[22px]" />}
+            title={t("No API keys yet")}
+          />
+        )}
         {apiKeys?.map((apiKey) => (
           <SectionItem
             key={apiKey.id}

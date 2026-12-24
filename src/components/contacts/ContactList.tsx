@@ -2,6 +2,7 @@ import { useEffect, useEffectEvent, useRef, type ReactNode } from "react";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import type { ContactWithAddressesRow } from "@/supabase/client";
 import Checkbox from "@/components/Checkbox";
+import ListRow from "@/components/ListRow";
 import { useTranslation } from "@/hooks/useTranslation";
 import ContactListItem from "./ContactListItem";
 
@@ -19,10 +20,20 @@ export type ContactRow = {
   disabledReason?: string;
 };
 
+/** An entry that is not a person: a broadcast, a template, an automation. */
+export type ItemRow = {
+  kind: "item";
+  key: string;
+  name: string;
+  subtitle: ReactNode;
+  aside: ReactNode;
+};
+
 export type ContactListRow =
   | { kind: "letter"; key: string; letter: string }
   | { kind: "heading"; key: string; height: number; content: ReactNode }
-  | ContactRow;
+  | ContactRow
+  | ItemRow;
 
 /** A column after the name. `className` sizes both its header and its cells. */
 export type ContactColumn = {
@@ -32,6 +43,9 @@ export type ContactColumn = {
   render: (key: string) => ReactNode;
 };
 
+/** How far down each list was left, by its `placeKey`. */
+const leftAt = new Map<string, number>();
+
 const TITLES_HEIGHT = 32;
 const LETTER_HEIGHT = 28;
 const ROW_GAP = 4;
@@ -39,7 +53,7 @@ const ROW_HEIGHT = 72 + ROW_GAP;
 const DENSE_ROW_HEIGHT = 52 + ROW_GAP;
 
 /**
- * The virtualized contact list, shared by the contacts page and the bulk-send
+ * The virtualized list every page with a list draws, and the bulk-send
  * recipients step. Only the rows in view are mounted - an org with thousands
  * of contacts used to render every row (and an `<Avatar>` image each) on every
  * keystroke in the filter.
@@ -55,6 +69,7 @@ export default function ContactList({
   empty,
   className,
   scrollResetKey,
+  placeKey,
   columns,
   nameLabel,
 }: {
@@ -74,6 +89,8 @@ export default function ContactList({
    *  from: a shrunken list otherwise keeps the old offset, leaving the user at
    *  the tail of their search results with the rest above them. */
   scrollResetKey?: unknown;
+  /** Present to come back to the same place after a visit to another page. */
+  placeKey?: string;
   columns?: ContactColumn[];
   /** Present to draw the row of column titles; this one is the name's. */
   nameLabel?: string;
@@ -97,6 +114,7 @@ export default function ContactList({
     overscan: 8,
     // The titles push every row down by their height.
     scrollPaddingEnd: nameLabel ? TITLES_HEIGHT : 0,
+    initialOffset: () => (placeKey && leftAt.get(placeKey)) || 0,
   });
 
   // Read out here, not inside the JSX: the React Compiler memoizes the list
@@ -105,9 +123,17 @@ export default function ContactList({
   // frozen at whatever it was on mount, so scrolling showed blank space.
   const virtualItems = virtualizer.getVirtualItems();
 
+  const lastResetKey = useRef(scrollResetKey);
   useEffect(() => {
+    if (lastResetKey.current === scrollResetKey) return;
+    lastResetKey.current = scrollResetKey;
     virtualizer.scrollToOffset(0);
   }, [scrollResetKey, virtualizer]);
+
+  useEffect(() => {
+    if (!placeKey) return;
+    return () => void leftAt.set(placeKey, virtualizer.scrollOffset ?? 0);
+  }, [placeKey, virtualizer]);
 
   const activeIndex = activeKey
     ? rows.findIndex((row) => row.key === activeKey)
@@ -154,6 +180,14 @@ export default function ContactList({
         >
           {virtualItems.map((virtualRow) => {
             const row = rows[virtualRow.index];
+            const cells =
+              row.kind === "contact" || row.kind === "item"
+                ? columns?.map((c) => (
+                    <div key={c.id} className={c.className}>
+                      {c.render(row.key)}
+                    </div>
+                  ))
+                : null;
             return (
               <div
                 key={virtualRow.key}
@@ -171,6 +205,19 @@ export default function ContactList({
                   </div>
                 ) : row.kind === "heading" ? (
                   row.content
+                ) : row.kind === "item" ? (
+                  <div style={{ height: virtualRow.size - ROW_GAP }}>
+                    <ListRow
+                      name={row.name}
+                      subtitle={row.subtitle}
+                      aside={row.aside}
+                      dense={dense}
+                      active={row.key === activeKey}
+                      onOpen={onOpen ? () => onOpen(row.key) : undefined}
+                    >
+                      {cells}
+                    </ListRow>
+                  </div>
                 ) : (
                   <div style={{ height: virtualRow.size - ROW_GAP }}>
                     <ContactListItem
@@ -187,11 +234,7 @@ export default function ContactList({
                       }
                       onOpen={onOpen ? () => onOpen(row.key) : undefined}
                     >
-                      {columns?.map((c) => (
-                        <div key={c.id} className={c.className}>
-                          {c.render(row.key)}
-                        </div>
-                      ))}
+                      {cells}
                     </ContactListItem>
                   </div>
                 )}

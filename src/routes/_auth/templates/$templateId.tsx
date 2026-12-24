@@ -1,6 +1,5 @@
+import PageLoader from "@/components/PageLoader";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { LoaderCircle } from "lucide-react";
-import SectionHeader from "@/components/SectionHeader";
 import TemplateEditor from "@/components/TemplateEditor";
 import IntegrationGate from "@/components/IntegrationGate";
 import { useTranslation } from "@/hooks/useTranslation";
@@ -33,11 +32,7 @@ function EditTemplateBody() {
   // flight `useTemplates` is disabled, so its own `isLoading` is false and we
   // would fall straight through to "Template not found" on every hard refresh.
   if (addressLoading || templatesLoading) {
-    return (
-      <div className="flex h-full items-center justify-center">
-        <LoaderCircle className="h-8 w-8 animate-spin text-primary" />
-      </div>
-    );
+    return <PageLoader />;
   }
 
   // Inside the gate a connected number is guaranteed; this only narrows the
@@ -53,10 +48,10 @@ function EditTemplateBody() {
   }
 
   return (
-    <>
-      <SectionHeader
-        title={t("Edit template")}
-        onDelete={() => {
+    <TemplateEditor
+      header={{
+        title: t("Edit template"),
+        onDelete: () => {
           deleteTemplate.mutate(
             { template, organizationAddress: address },
             {
@@ -64,13 +59,11 @@ function EditTemplateBody() {
                 navigate({ to: "..", hash: (prevHash) => prevHash! }),
             },
           );
-        }}
-        deleteLoading={deleteTemplate.isPending}
-      />
-      <TemplateEditor
-        existingTemplate={template}
-        organizationAddress={address}
-      />
-    </>
+        },
+        deleteLoading: deleteTemplate.isPending,
+      }}
+      existingTemplate={template}
+      organizationAddress={address}
+    />
   );
 }

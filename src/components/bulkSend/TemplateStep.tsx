@@ -8,6 +8,7 @@ import TemplatesList, {
 } from "@/components/templates/TemplatesList";
 
 import PillSearch from "./PillSearch";
+import WizardHeader, { type WizardPlace } from "./WizardHeader";
 import { type Channel, countVars } from "./types";
 
 /**
@@ -21,12 +22,14 @@ import { type Channel, countVars } from "./types";
  * Selecting a row advances the wizard; the parent handles that.
  */
 export default function TemplateStep({
+  place,
   channel,
   onChannel,
   available,
   whatsapp,
   email,
 }: {
+  place: WizardPlace;
   channel: Channel;
   onChannel: (channel: Channel) => void;
   /** Channels this organization can actually broadcast on. A single entry
@@ -62,20 +65,23 @@ export default function TemplateStep({
 
   return (
     <>
-      {/* Shown even with one channel available: the header says this step
+      <WizardHeader {...place} />
+      <div className="page-column shrink-0">
+        {/* Shown even with one channel available: the header says this step
           "decides who you can send to", so naming the channel is the point. */}
-      <ChannelToggle
-        channel={channel}
-        onChannel={onChannel}
-        channels={available}
-      />
-
-      <div className="px-[16px] pt-[10px] pb-[8px]">
-        <PillSearch
-          value={search}
-          onChange={setSearch}
-          placeholder={t("Search template")}
+        <ChannelToggle
+          channel={channel}
+          onChannel={onChannel}
+          channels={available}
         />
+
+        <div className="px-[16px] pt-[10px] pb-[8px]">
+          <PillSearch
+            value={search}
+            onChange={setSearch}
+            placeholder={t("Search template")}
+          />
+        </div>
       </div>
 
       {/* No `overflow-y-auto` here: `SectionBody` inside the lists is already a
@@ -131,7 +137,7 @@ export default function TemplateStep({
           scroller, so anything placed after it inside would only be reachable
           by scrolling past every template. */}
       {channel === "whatsapp" && (
-        <div className="shrink-0 px-[10px] pb-[10px] pt-[8px]">
+        <div className="page-column shrink-0 px-[10px] pb-[10px] pt-[8px]">
           {/* Only approved templates can be sent, so an org with drafts
               pending review sees an empty list and needs telling why. */}
           {!whatsapp.isLoading && whatsappTemplates.length === 0 && (

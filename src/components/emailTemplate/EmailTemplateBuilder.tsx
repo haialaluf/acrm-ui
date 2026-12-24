@@ -12,19 +12,17 @@
 import { useCallback, useRef, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import {
-  ArrowLeft,
   Braces,
-  Check,
   Eye,
   ImageIcon,
-  LoaderCircle,
   PauseCircle,
   Send,
   SlidersHorizontal,
-  Trash2,
 } from "lucide-react";
 import type { Editor, JSONContent } from "@tiptap/core";
-import Spinner from "@/components/Spinner";
+import HeaderButton from "@/components/HeaderButton";
+import SectionHeader from "@/components/SectionHeader";
+import { Btn } from "@/components/leads/LeadBits";
 import { useTranslation } from "@/hooks/useTranslation";
 import useBoundStore from "@/stores/useBoundStore";
 import { isRtl, type Language } from "@/stores/uiSlice";
@@ -304,143 +302,76 @@ export default function EmailTemplateBuilder({
     void saveRef.current();
   }, []);
 
+  const isLive = draft.status === "live";
+  const error = saveError ?? publishError;
+
   return (
     <div className="flex flex-col h-full min-h-0 bg-background">
-      {/* Topbar. Built from the same parts as SectionHeader - the `.header`
-          box, a round back button, a plain title, a trailing delete - so this
-          screen reads like the WhatsApp template editor rather than a second
-          kind of header. The action cluster is what SectionHeader has no room
-          for, which is why this is its own markup and not that component. */}
-      <header className="header items-center gap-[8px] border-b border-border bg-sidebar">
-        <button
-          type="button"
-          className="p-[8px] rounded-full hover:bg-muted shrink-0 ms-[-8px]"
-          title={t("Back")}
-          onClick={() =>
-            // Explicitly /templates, not "..": on the create screen the URL is
-            // /templates/email/new, whose parent is the pathless /templates/email.
-            navigate({ to: "/templates", hash: (prevHash) => prevHash! })
-          }
-        >
-          {/* No flip of our own: global.css already mirrors .lucide-arrow-* in
-              RTL. The `rtl:rotate-180` this used to carry composed with that
-              (rotate and transform are separate properties, so neither wins)
-              and turned the arrow back the wrong way in Hebrew. */}
-          <ArrowLeft className="w-[24px] h-[24px]" />
-        </button>
-
-        {/* The template's name is not up here: it is a Setup field, where it
-            can be marked required. This says which screen you are on, exactly
-            as the WhatsApp header does. */}
-        <div className="min-w-0 flex flex-col justify-center">
-          <div className="text-[16px] truncate">{title}</div>
-          {(saveError || publishError) && (
-            <div className="text-[11.5px] leading-[1.4] text-destructive-strong truncate max-w-[280px]">
-              {saveError ?? publishError}
-            </div>
-          )}
-        </div>
-
-        <div className="flex-1" />
-
-        <button
-          type="button"
-          className="inline-flex items-center gap-[6px] rounded-full px-[13px] py-[8px] text-[13.5px] text-secondary-foreground hover:bg-muted hover:text-foreground disabled:opacity-50"
-          disabled={!editor}
-          onClick={async () => setPreview({ html: await compile() })}
-        >
-          <Eye size={16} /> {t("Preview")}
-        </button>
-
-        {/* Where the template stands. A dot alone is what the templates list
-            shows, but in here the word is worth the space: this is the screen
-            where someone decides whether the design is finished. */}
-        <span
-          className="inline-flex items-center gap-[6px] rounded-full border border-border px-[10px] py-[6px] text-[12px] text-muted-foreground capitalize"
-          title={t("Only live templates can be sent to contacts.")}
-        >
-          <span
-            className={
-              "w-[7px] h-[7px] rounded-full shrink-0 " + statusDot(draft.status)
-            }
-          />
-          {t(draft.status)}
-        </span>
-
-        {draft.status === "live" ? (
-          <button
-            type="button"
-            className="inline-flex items-center gap-[6px] rounded-full px-[13px] py-[8px] text-[13.5px] text-secondary-foreground hover:bg-muted hover:text-foreground disabled:opacity-50"
-            disabled={saving || !editor}
-            onClick={() => void setStatus("paused")}
-          >
-            <PauseCircle size={16} /> {t("Unpublish")}
-          </button>
-        ) : (
-          <button
-            type="button"
-            className="inline-flex items-center gap-[6px] rounded-full border border-primary px-[13px] py-[8px] text-[13.5px] text-primary hover:bg-primary/10 disabled:opacity-50"
-            disabled={saving || !editor}
-            onClick={() => void setStatus("live")}
-          >
-            <Send size={15} /> {t("Publish")}
-          </button>
-        )}
-
-        {/* Save doubles as the save indicator: with nothing to write it states
-            so and has nothing to do, which is also why it goes quiet rather
-            than sitting there as a faded primary button. */}
-        <button
-          type="button"
-          className={
-            "inline-flex items-center gap-[7px] rounded-full px-[16px] py-[8px] text-[14px] " +
-            (dirty || saving
-              ? "bg-primary text-primary-foreground disabled:opacity-60"
-              : "bg-muted text-muted-foreground cursor-default")
-          }
-          disabled={saving || !editor || !dirty}
-          onClick={() => {
-            if (!requireName()) return;
-            void save();
-          }}
-        >
-          {saving ? (
-            <>
-              <LoaderCircle size={15} className="animate-spin" />
-              {t("Saving…")}
-            </>
-          ) : dirty ? (
-            t("Save template")
+      <SectionHeader
+        title={title}
+        subtitle={
+          error ? (
+            <span className="text-destructive-strong" title={error}>
+              {error}
+            </span>
           ) : (
-            <>
-              <Check size={15} />
-              {t("All changes saved")}
-            </>
-          )}
-        </button>
-
-        {/* Last in the row, where SectionHeader puts it. Icon-only and ghost,
-            so the filled Save pill next to it stays the obvious target. */}
-        {onDelete && (
-          <button
-            type="button"
-            className="p-[8px] rounded-full hover:bg-muted ms-[4px] shrink-0 disabled:opacity-30 disabled:hover:bg-transparent"
-            title={t("Delete")}
-            onClick={onDelete}
-            disabled={deleteLoading}
-          >
-            {deleteLoading ? (
-              <Spinner size={24} />
-            ) : (
-              <Trash2 className="w-[24px] h-[24px]" />
-            )}
-          </button>
-        )}
-      </header>
+            <span title={t("Only live templates can be sent to contacts.")}>
+              <span
+                className={
+                  "inline-block w-[7px] h-[7px] rounded-full me-[6px] " +
+                  statusDot(draft.status)
+                }
+              />
+              {t(draft.status)}
+              {!dirty && !saving && ` · ${t("All changes saved")}`}
+            </span>
+          )
+        }
+        onBack={() =>
+          // Explicitly /templates, not "..": on the create screen the URL is
+          // /templates/email/new, whose parent is the pathless /templates/email.
+          void navigate({ to: "/templates", search: { channel: "email" } })
+        }
+        onDelete={onDelete}
+        deleteLoading={deleteLoading}
+        action={
+          <>
+            <Btn
+              className="@max-[640px]:px-[9px]"
+              title={t("Preview")}
+              disabled={!editor}
+              onClick={async () => setPreview({ html: await compile() })}
+            >
+              <Eye size={16} />
+              <span className="@max-[640px]:sr-only">{t("Preview")}</span>
+            </Btn>
+            <Btn
+              className="@max-[640px]:px-[9px]"
+              title={isLive ? t("Unpublish") : t("Publish")}
+              disabled={saving || !editor}
+              onClick={() => void setStatus(isLive ? "paused" : "live")}
+            >
+              {isLive ? <PauseCircle size={16} /> : <Send size={15} />}
+              <span className="@max-[640px]:sr-only">
+                {isLive ? t("Unpublish") : t("Publish")}
+              </span>
+            </Btn>
+            <HeaderButton
+              label={t("Save")}
+              loading={saving}
+              invalid={!editor || !dirty}
+              onClick={() => {
+                if (!requireName()) return;
+                void save();
+              }}
+            />
+          </>
+        }
+      />
 
       {/* Work area */}
-      <div className="flex-1 min-h-0 flex relative">
-        <aside className="w-[334px] max-[1440px]:w-[300px] shrink-0 flex flex-col min-h-0 bg-sidebar border-e border-border">
+      <div className="flex-1 min-h-0 flex max-md:flex-col max-md:overflow-y-auto relative">
+        <aside className="w-[334px] max-[1440px]:w-[300px] max-md:w-full shrink-0 flex flex-col min-h-0 bg-sidebar border-e max-md:border-e-0 max-md:border-b border-border">
           <div className="flex gap-[2px] px-[8px] pt-[8px] shrink-0 border-b border-border">
             {(
               [
@@ -477,7 +408,7 @@ export default function EmailTemplateBuilder({
             ))}
           </div>
 
-          <div className="flex-1 min-h-0 overflow-y-auto p-[14px]">
+          <div className="flex-1 min-h-0 md:overflow-y-auto p-[14px]">
             {tab === "setup" && (
               <SetupTab
                 name={draft.name}

@@ -7,6 +7,7 @@ import Avatar from "@/components/Avatar";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { Plus } from "lucide-react";
 import { isOwnerRole } from "@/utils/roles";
+import HeaderButton from "@/components/HeaderButton";
 
 export const Route = createFileRoute("/_auth/settings/members/")({
   component: ListMembers,
@@ -28,25 +29,26 @@ function ListMembers() {
 
   return (
     <>
-      <SectionHeader title={t("Members")} />
+      <SectionHeader
+        hideBackButton
+        action={
+          <HeaderButton
+            icon={Plus}
+            label={t("Add member")}
+            onClick={() =>
+              navigate({
+                to: "/settings/members/new",
+                hash: (prevHash: string | undefined) => prevHash!,
+              })
+            }
+            disabled={!isOwner}
+            disabledReason={t("Requires owner permissions")}
+          />
+        }
+        title={t("Members")}
+      />
 
       <SectionBody>
-        <SectionItem
-          title={t("Add member")}
-          aside={
-            <div className="p-[8px] bg-primary/10 rounded-full">
-              <Plus className="w-[24px] h-[24px] text-primary" />
-            </div>
-          }
-          onClick={() =>
-            navigate({
-              to: "/settings/members/new",
-              hash: (prevHash: string | undefined) => prevHash!,
-            })
-          }
-          disabled={!isOwner}
-          disabledReason={t("Requires owner permissions")}
-        />
         {agents
           ?.filter((agent) => !agent.ai)
           .map((agent) => {

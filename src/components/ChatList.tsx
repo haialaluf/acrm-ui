@@ -1,3 +1,4 @@
+import PageLoader from "@/components/PageLoader";
 import { useEffect, useMemo, useRef } from "react";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import useBoundStore from "@/stores/useBoundStore";
@@ -177,9 +178,7 @@ const ChatList = () => {
           ))}
         </div>
       ) : isLoading ? (
-        <div className="h-full flex items-center justify-center">
-          <Spinner size={24} />
-        </div>
+        <PageLoader />
       ) : (
         <div className="h-full flex items-center justify-center flex-col text-foreground text-[15px] mt-[-24px]">
           {t("Nothing here")}

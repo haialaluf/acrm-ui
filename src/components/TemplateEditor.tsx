@@ -1,13 +1,14 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ComponentProps } from "react";
 import { Alert, ConfigProvider, Modal } from "antd";
 import { type TemplateData } from "@/supabase/client";
 import { useTranslation } from "@/hooks/useTranslation";
 import { useForm } from "react-hook-form";
 import { useNavigate } from "@tanstack/react-router";
 import { modalTokens } from "@/components/antdTokens";
-import SectionBody from "./SectionBody";
-import SectionFooter from "./SectionFooter";
+import SectionHeader from "./SectionHeader";
 import Button from "./Button";
+import HeaderButton from "./HeaderButton";
+import WithPreview from "./WithPreview";
 import SelectField from "./SelectField";
 import FieldError from "./FieldError";
 import TemplateButtonsField from "./TemplateButtonsField";
@@ -38,11 +39,16 @@ import { isRtl, type Language } from "@/stores/uiSlice";
 import useBoundStore from "@/stores/useBoundStore";
 
 export default function TemplateEditor({
+  header,
   existingTemplate,
   organizationAddress,
   onSaved,
   persistDraft,
 }: {
+  header: Pick<
+    ComponentProps<typeof SectionHeader>,
+    "title" | "onBack" | "onDelete" | "deleteLoading"
+  >;
   existingTemplate?: TemplateData;
   organizationAddress: string;
   /** Called after a successful save. When omitted, navigates up to the
@@ -310,13 +316,46 @@ export default function TemplateEditor({
 
   return (
     <>
-      <SectionBody>
-        {/* Mobile: the live preview stacks above the form (on desktop it lives
-            in the center panel - see _auth.tsx). */}
-        <div className="md:hidden mb-[12px] h-[320px] rounded-[16px] overflow-hidden border border-border flex flex-col">
-          <LiveMessagePreview variant="bubble" />
-        </div>
-
+      <SectionHeader
+        {...header}
+        action={
+          <HeaderButton
+            type="submit"
+            form="template-form"
+            invalid={
+              !isValid ||
+              !isDirty ||
+              !bodyVarsComplete ||
+              !headerVarComplete ||
+              !mediaHeaderComplete
+            }
+            loading={isPending}
+            label={t("Submit for review")}
+          />
+        }
+      />
+      <WithPreview
+        previewFirst
+        preview={
+          <>
+            <div className="@min-[760px]:hidden mx-[14px] mt-[14px] h-[320px] rounded-[16px] overflow-hidden border border-border flex flex-col">
+              <LiveMessagePreview variant="bubble" />
+            </div>
+            <div className="hidden @min-[760px]:flex min-h-full items-center justify-center">
+              <LiveMessagePreview variant="phone" />
+            </div>
+          </>
+        }
+      >
+        {submitError && (
+          <Alert
+            type="error"
+            showIcon
+            closable={{ afterClose: () => setSubmitError(null) }}
+            title={submitError}
+            className="mb-[16px]"
+          />
+        )}
         <form id="template-form" onSubmit={handleSubmit(onSubmit)}>
           <SelectField<TemplateFormData>
             name="category"
@@ -437,34 +476,7 @@ export default function TemplateEditor({
             category={category}
           />
         </form>
-      </SectionBody>
-
-      <SectionFooter>
-        {submitError && (
-          <Alert
-            type="error"
-            showIcon
-            closable={{ afterClose: () => setSubmitError(null) }}
-            title={submitError}
-            className="mb-[12px]"
-          />
-        )}
-        <Button
-          type="submit"
-          form="template-form"
-          invalid={
-            !isValid ||
-            !isDirty ||
-            !bodyVarsComplete ||
-            !headerVarComplete ||
-            !mediaHeaderComplete
-          }
-          loading={isPending}
-          className="primary"
-        >
-          {t("Submit for review")}
-        </Button>
-      </SectionFooter>
+      </WithPreview>
 
       <ConfigProvider
         theme={{

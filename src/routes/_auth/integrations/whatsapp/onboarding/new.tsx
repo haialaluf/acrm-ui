@@ -1,8 +1,7 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import SectionHeader from "@/components/SectionHeader";
 import SectionBody from "@/components/SectionBody";
-import SectionFooter from "@/components/SectionFooter";
-import Button from "@/components/Button";
+import HeaderButton from "@/components/HeaderButton";
 import SelectField from "@/components/SelectField";
 import { useTranslation } from "@/hooks/useTranslation";
 import { useCreateOnboardingToken } from "@/queries/useOnboardingTokens";
@@ -41,7 +40,19 @@ function NewOnboardingToken() {
 
   return (
     <>
-      <SectionHeader title={t("Generate link")} />
+      <SectionHeader
+        action={
+          <HeaderButton
+            form="create-onboarding-token-form"
+            type="submit"
+            disabled={!isOwner}
+            loading={createToken.isPending}
+            disabledReason={t("Requires owner permissions")}
+            label={t("Generate")}
+          />
+        }
+        title={t("Generate link")}
+      />
 
       <SectionBody>
         <form
@@ -122,19 +133,6 @@ function NewOnboardingToken() {
           </fieldset>
         </form>
       </SectionBody>
-
-      <SectionFooter>
-        <Button
-          form="create-onboarding-token-form"
-          type="submit"
-          disabled={!isOwner}
-          loading={createToken.isPending}
-          disabledReason={t("Requires owner permissions")}
-          className="primary"
-        >
-          {t("Generate")}
-        </Button>
-      </SectionFooter>
     </>
   );
 }

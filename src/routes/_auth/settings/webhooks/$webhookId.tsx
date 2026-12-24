@@ -9,9 +9,8 @@ import {
 } from "@/queries/useWebhooks";
 import { useForm } from "react-hook-form";
 import SectionBody from "@/components/SectionBody";
-import SectionFooter from "@/components/SectionFooter";
 import { useCurrentAgent } from "@/queries/useAgents";
-import Button from "@/components/Button";
+import HeaderButton from "@/components/HeaderButton";
 import SelectField from "@/components/SelectField";
 import { isAdminRole } from "@/utils/roles";
 
@@ -42,6 +41,17 @@ function EditWebhook() {
     webhook && (
       <>
         <SectionHeader
+          action={
+            <HeaderButton
+              form="webhook-form"
+              type="submit"
+              disabled={!isAdmin}
+              invalid={!isValid || !isDirty}
+              loading={updateWebhook.isPending}
+              disabledReason={t("Requires administrator permissions")}
+              label={t("Update")}
+            />
+          }
           title={t("Edit webhook")}
           onDelete={() =>
             deleteWebhook.mutate(webhookId, {
@@ -114,20 +124,6 @@ function EditWebhook() {
             </label>
           </form>
         </SectionBody>
-
-        <SectionFooter>
-          <Button
-            form="webhook-form"
-            type="submit"
-            disabled={!isAdmin}
-            invalid={!isValid || !isDirty}
-            loading={updateWebhook.isPending}
-            disabledReason={t("Requires administrator permissions")}
-            className="primary"
-          >
-            {t("Update")}
-          </Button>
-        </SectionFooter>
       </>
     )
   );

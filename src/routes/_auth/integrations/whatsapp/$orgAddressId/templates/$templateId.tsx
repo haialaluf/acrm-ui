@@ -1,9 +1,8 @@
+import PageLoader from "@/components/PageLoader";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import SectionHeader from "@/components/SectionHeader";
 import { useTranslation } from "@/hooks/useTranslation";
 import TemplateEditor from "@/components/TemplateEditor";
 import { useTemplates, useDeleteTemplate } from "@/queries/useTemplates";
-import { LoaderCircle } from "lucide-react";
 
 export const Route = createFileRoute(
   "/_auth/integrations/whatsapp/$orgAddressId/templates/$templateId",
@@ -20,11 +19,7 @@ function EditTemplate() {
   const deleteTemplate = useDeleteTemplate();
 
   if (isLoading) {
-    return (
-      <div className="flex h-full items-center justify-center">
-        <LoaderCircle className="h-8 w-8 animate-spin text-primary" />
-      </div>
-    );
+    return <PageLoader />;
   }
 
   const template = templates?.find((t) => t.id === templateId);
@@ -36,10 +31,10 @@ function EditTemplate() {
   }
 
   return (
-    <>
-      <SectionHeader
-        title={t("Edit template")}
-        onDelete={() => {
+    <TemplateEditor
+      header={{
+        title: t("Edit template"),
+        onDelete: () => {
           deleteTemplate.mutate(
             { template, organizationAddress: orgAddressId },
             {
@@ -47,13 +42,11 @@ function EditTemplate() {
                 navigate({ to: "..", hash: (prevHash) => prevHash! }),
             },
           );
-        }}
-        deleteLoading={deleteTemplate.isPending}
-      />
-      <TemplateEditor
-        existingTemplate={template}
-        organizationAddress={orgAddressId}
-      />
-    </>
+        },
+        deleteLoading: deleteTemplate.isPending,
+      }}
+      existingTemplate={template}
+      organizationAddress={orgAddressId}
+    />
   );
 }

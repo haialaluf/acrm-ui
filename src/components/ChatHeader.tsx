@@ -124,7 +124,7 @@ export default function ChatHeader({
   }
 
   return (
-    <div className="header border-b border-border bg-background z-30 shadow-md">
+    <div className="header z-30">
       {onBack ? (
         <button
           type="button"

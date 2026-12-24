@@ -1,3 +1,4 @@
+import type { StatusTone } from "@/components/StatusBadge";
 import type { EmailTemplateStatus } from "@/supabase/client";
 
 /**
@@ -19,4 +20,23 @@ const STATUS_DOT: Record<EmailTemplateStatus, string> = {
  *  real possibility - it gets a neutral dot rather than no dot at all. */
 export function statusDot(status: string): string {
   return STATUS_DOT[status as EmailTemplateStatus] ?? "bg-muted-foreground";
+}
+
+const STATUS_BADGE: Record<
+  EmailTemplateStatus,
+  { label: string; tone: StatusTone }
+> = {
+  live: { label: "Live", tone: "success" },
+  draft: { label: "Draft", tone: "warning" },
+  paused: { label: "Paused", tone: "neutral" },
+};
+
+/** The same vocabulary for a `StatusBadge`. */
+export function emailTemplateStatus(status: string) {
+  return (
+    STATUS_BADGE[status as EmailTemplateStatus] ?? {
+      label: status,
+      tone: "neutral" as const,
+    }
+  );
 }

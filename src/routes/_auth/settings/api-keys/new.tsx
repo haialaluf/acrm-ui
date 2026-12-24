@@ -1,12 +1,11 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import SectionHeader from "@/components/SectionHeader";
-import SectionFooter from "@/components/SectionFooter";
 import { useTranslation } from "@/hooks/useTranslation";
 import { useCreateApiKey } from "@/queries/useApiKeys";
 import { useCurrentAgent } from "@/queries/useAgents";
 import { useForm } from "react-hook-form";
 import SectionBody from "@/components/SectionBody";
-import Button from "@/components/Button";
+import HeaderButton from "@/components/HeaderButton";
 import type { ApiKeyInsert } from "@/supabase/client";
 import SelectField from "@/components/SelectField";
 import { isOwnerRole } from "@/utils/roles";
@@ -41,7 +40,20 @@ function AddApiKey() {
 
   return (
     <>
-      <SectionHeader title={t("Generate API Key")} />
+      <SectionHeader
+        action={
+          <HeaderButton
+            form="create-apikey-form"
+            type="submit"
+            disabled={!isOwner}
+            invalid={!isValid || !isDirty}
+            loading={createApiKey.isPending}
+            disabledReason={t("Requires owner permissions")}
+            label={t("Generate")}
+          />
+        }
+        title={t("Generate API Key")}
+      />
 
       <SectionBody>
         <form
@@ -86,20 +98,6 @@ function AddApiKey() {
           </fieldset>
         </form>
       </SectionBody>
-
-      <SectionFooter>
-        <Button
-          form="create-apikey-form"
-          type="submit"
-          disabled={!isOwner}
-          invalid={!isValid || !isDirty}
-          loading={createApiKey.isPending}
-          disabledReason={t("Requires owner permissions")}
-          className="primary"
-        >
-          {t("Generate")}
-        </Button>
-      </SectionFooter>
     </>
   );
 }

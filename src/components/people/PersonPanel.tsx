@@ -1,11 +1,12 @@
 import type { OutcomeSubmit } from "@/components/leads/OutcomeForm";
+import SidePanel, { type PanelPlace } from "@/components/SidePanel";
 import Spinner from "@/components/Spinner";
 import { useTranslation } from "@/hooks/useTranslation";
 import type { LeadFlow } from "@/supabase/client";
 import type { Person } from "@/utils/people";
 import Empty from "./Empty";
 import type { PatientScreen } from "./patientScreen";
-import PersonCard, { CardFrame, type CardPlace } from "./PersonCard";
+import PersonCard from "./PersonCard";
 import type { OpenOptions, PersonWork } from "./usePersonWork";
 
 /** The card at the side of the screen, beside a list or a chat. */
@@ -28,7 +29,7 @@ export default function PersonPanel({
   flow: LeadFlow | null;
   isTherapy: boolean;
   work: PersonWork;
-  place?: CardPlace | null;
+  place?: PanelPlace | null;
   canFollow?: boolean;
   onSave?: (
     person: Person,
@@ -43,7 +44,8 @@ export default function PersonPanel({
   const { translate: t } = useTranslation();
 
   return (
-    <CardFrame
+    <SidePanel
+      label={t("Contact card")}
       place={place}
       onGo={(id) => onOpen(id)}
       onClose={screen ? undefined : () => onOpen(null)}
@@ -64,7 +66,7 @@ export default function PersonPanel({
           onDeleted={() => onOpen(null, { force: true, thread: null })}
         />
       ) : isPending ? (
-        <div className="flex justify-center py-[64px]">
+        <div className="flex justify-center py-[64px] appear-late">
           <Spinner size={24} />
         </div>
       ) : (
@@ -73,6 +75,6 @@ export default function PersonPanel({
           body={t("They may have been deleted, or belong to another business.")}
         />
       )}
-    </CardFrame>
+    </SidePanel>
   );
 }

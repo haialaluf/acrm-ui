@@ -1,14 +1,23 @@
-import { AlertTriangle, Check, MessageSquare, RotateCcw } from "lucide-react";
+import {
+  AlertTriangle,
+  Check,
+  Megaphone,
+  MessageSquare,
+  RotateCcw,
+} from "lucide-react";
 
-import Button from "@/components/Button";
-import SectionFooter from "@/components/SectionFooter";
+import HeaderButton from "@/components/HeaderButton";
+import { Btn } from "@/components/leads/LeadBits";
+import SectionBody from "@/components/SectionBody";
 import StatTile from "@/components/StatTile";
 import { useTranslation } from "@/hooks/useTranslation";
 
 import ActionRow from "./ActionRow";
+import WizardHeader, { type WizardPlace } from "./WizardHeader";
 
 /** Step 6 - result screen: success, or the failure that actually happened. */
 export default function DoneStep({
+  place,
   progress,
   total,
   scheduled = 0,
@@ -16,7 +25,9 @@ export default function DoneStep({
   onReset,
   onRetry,
   onClose,
+  onOpenBroadcasts,
 }: {
+  place: WizardPlace;
   progress: { sent: number; failed: number };
   total: number;
   /** Messages queued for later days (split sends). */
@@ -29,8 +40,10 @@ export default function DoneStep({
    *  all-or-nothing, so there is never a partial broadcast to duplicate. */
   onRetry?: () => void;
   onClose: () => void;
+  onOpenBroadcasts: () => void;
 }) {
   const { translate: t } = useTranslation();
+  const isAllScheduled = scheduled > 0 && progress.sent === 0;
 
   // A failed broadcast used to render the green success screen reading
   // "0 mensajes enviados", with the real error only in the console - the user
@@ -39,7 +52,16 @@ export default function DoneStep({
   if (error) {
     return (
       <>
-        <div className="grow overflow-y-auto px-[16px] pt-[24px] pb-[16px]">
+        <WizardHeader
+          {...place}
+          action={
+            <>
+              <Btn onClick={onClose}>{t("Close")}</Btn>
+              <HeaderButton label={t("Retry")} onClick={onRetry ?? onReset} />
+            </>
+          }
+        />
+        <SectionBody>
           <div className="flex flex-col items-center mb-[20px]">
             <div
               className="rounded-full flex items-center justify-center"
@@ -89,28 +111,23 @@ export default function DoneStep({
             />
             <StatTile label={t("Sent")} value={0} color="var(--destructive)" />
           </div>
-        </div>
-
-        <SectionFooter>
-          <div className="grid grid-cols-2 gap-[8px]">
-            <Button
-              className="bg-transparent border border-border hover:bg-muted rounded-full text-[14px] py-[8px]"
-              onClick={onClose}
-            >
-              {t("Close")}
-            </Button>
-            <Button className="primary" onClick={onRetry ?? onReset}>
-              {t("Retry")}
-            </Button>
-          </div>
-        </SectionFooter>
+        </SectionBody>
       </>
     );
   }
 
   return (
     <>
-      <div className="grow overflow-y-auto px-[16px] pt-[24px] pb-[16px]">
+      <WizardHeader
+        {...place}
+        action={
+          <>
+            <Btn onClick={onReset}>{t("Another send")}</Btn>
+            <HeaderButton label={t("Done")} onClick={onClose} />
+          </>
+        }
+      />
+      <SectionBody>
         <div className="flex flex-col items-center mb-[20px]">
           <div
             className="rounded-full flex items-center justify-center"
@@ -127,12 +144,16 @@ export default function DoneStep({
             />
           </div>
           <div className="text-[18px] mt-[16px]">
-            {progress.sent} {t("messages sent")}
+            {isAllScheduled
+              ? `${scheduled} ${t("messages scheduled")}`
+              : `${progress.sent} ${t("messages sent")}`}
           </div>
           <div className="text-[13px] mt-[4px] text-muted-foreground">
-            {t("Track deliveries in the created conversations")}
+            {isAllScheduled
+              ? t("They will go out at the time you chose")
+              : t("Track deliveries in the created conversations")}
           </div>
-          {scheduled > 0 && (
+          {scheduled > 0 && !isAllScheduled && (
             <div
               className="text-[12px] mt-[10px] rounded-full px-[14px] py-[6px]"
               style={{
@@ -147,8 +168,8 @@ export default function DoneStep({
 
         <div className="grid grid-cols-3 gap-[8px] mb-[16px]">
           <StatTile
-            label={t("Sent")}
-            value={progress.sent}
+            label={isAllScheduled ? t("Scheduled messages") : t("Sent")}
+            value={isAllScheduled ? scheduled : progress.sent}
             color="var(--foreground)"
           />
           <StatTile
@@ -173,12 +194,23 @@ export default function DoneStep({
           <div className="text-[14px] mb-[10px] font-medium">
             {t("Next steps")}
           </div>
-          <ActionRow
-            icon={<MessageSquare className="w-[14px] h-[14px] text-primary" />}
-            title={t("Open created conversations")}
-            subtitle={`${progress.sent} ${t("new conversations in the list")}`}
-            onClick={onClose}
-          />
+          {isAllScheduled ? (
+            <ActionRow
+              icon={<Megaphone className="w-[14px] h-[14px] text-primary" />}
+              title={t("Open Broadcasts")}
+              subtitle={t("See, pause or cancel the scheduled broadcast")}
+              onClick={onOpenBroadcasts}
+            />
+          ) : (
+            <ActionRow
+              icon={
+                <MessageSquare className="w-[14px] h-[14px] text-primary" />
+              }
+              title={t("Open created conversations")}
+              subtitle={`${progress.sent} ${t("new conversations in the list")}`}
+              onClick={onClose}
+            />
+          )}
           <ActionRow
             icon={<RotateCcw className="w-[14px] h-[14px] text-primary" />}
             title={t("Retry with failed")}
@@ -186,21 +218,7 @@ export default function DoneStep({
             disabled={progress.failed === 0}
           />
         </div>
-      </div>
-
-      <SectionFooter>
-        <div className="grid grid-cols-2 gap-[8px]">
-          <Button
-            className="bg-transparent border border-border hover:bg-muted rounded-full text-[14px] py-[8px]"
-            onClick={onReset}
-          >
-            {t("Another send")}
-          </Button>
-          <Button className="primary" onClick={onClose}>
-            {t("Done")}
-          </Button>
-        </div>
-      </SectionFooter>
+      </SectionBody>
     </>
   );
 }

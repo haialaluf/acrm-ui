@@ -14,7 +14,7 @@ import { detectDefaultLanguage, isRtl, type Language } from "./stores/uiSlice";
 import { routeTree } from "./routeTree.gen";
 
 // Create a new router instance
-const router = createRouter({ routeTree });
+const router = createRouter({ routeTree, defaultPreload: "intent" });
 
 // Register the router instance for type safety
 declare module "@tanstack/react-router" {
@@ -31,7 +31,10 @@ declare module "@tanstack/react-router" {
   }
 }
 
-const queryClient = new QueryClient();
+const queryClient = new QueryClient({
+  // Coming back to a page shows what it had, and refreshes it in place.
+  defaultOptions: { queries: { gcTime: 30 * 60 * 1000 } },
+});
 
 // Dark mode detection
 const darkModeMediaQuery = window.matchMedia("(prefers-color-scheme: dark)");

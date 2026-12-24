@@ -886,7 +886,7 @@ export default function AiChat({
             setComposing(false);
           }}
         >
-          <ArrowLeft className="w-[17px] h-[17px] rtl:rotate-180" />
+          <ArrowLeft className="w-[17px] h-[17px]" />
         </button>
         <div className="grow min-w-0 text-[14px] font-semibold text-card-foreground truncate">
           {active?.title ?? t("New chat")}

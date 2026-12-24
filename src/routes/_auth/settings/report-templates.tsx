@@ -22,6 +22,7 @@ import type {
   SectionType,
   TemplateSection,
 } from "@/components/therapy/templates";
+import HeaderButton from "@/components/HeaderButton";
 
 export const Route = createFileRoute("/_auth/settings/report-templates")({
   component: ReportTemplates,
@@ -72,7 +73,7 @@ function SectionEditor({
         <ChevronRight
           className={
             "w-[16px] h-[16px] text-muted-foreground transition-transform " +
-            (open ? "rotate-90" : "rtl:rotate-180")
+            (open ? "rotate-90 rtl:-rotate-90" : "")
           }
         />
       </button>
@@ -324,7 +325,29 @@ function ReportTemplates() {
 
   return (
     <>
-      <SectionHeader title={t("Report templates")} />
+      <SectionHeader
+        title={t("Report templates")}
+        hideBackButton
+        action={
+          <HeaderButton
+            icon={Plus}
+            label={t("New template")}
+            loading={saveTemplate.isPending}
+            onClick={() =>
+              saveTemplate.mutate(
+                {
+                  name: t("New template"),
+                  description: t("Custom"),
+                  sections: [
+                    { id: newId(), title: t("Summary"), type: "text" },
+                  ],
+                },
+                { onSuccess: (created) => setEditing(created.id) },
+              )
+            }
+          />
+        }
+      />
       <SectionBody className="gap-[10px] px-[10px]">
         <p className="text-[13px] text-muted-foreground">
           {t(
@@ -349,27 +372,9 @@ function ReportTemplates() {
                 {tpl.description} · {tpl.sections.length} {t("sections")}
               </div>
             </div>
-            <ChevronRight className="w-[16px] h-[16px] text-muted-foreground rtl:rotate-180" />
+            <ChevronRight className="w-[16px] h-[16px] text-muted-foreground" />
           </button>
         ))}
-        <button
-          type="button"
-          className="flex items-center justify-center gap-[8px] h-[42px] rounded-[12px] border border-dashed border-primary text-primary text-[14px]"
-          disabled={saveTemplate.isPending}
-          onClick={() =>
-            saveTemplate.mutate(
-              {
-                name: t("New template"),
-                description: t("Custom"),
-                sections: [{ id: newId(), title: t("Summary"), type: "text" }],
-              },
-              { onSuccess: (created) => setEditing(created.id) },
-            )
-          }
-        >
-          <Plus className="w-[16px] h-[16px]" />
-          {t("New template")}
-        </button>
       </SectionBody>
     </>
   );

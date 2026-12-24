@@ -1,13 +1,20 @@
 import { useState } from "react";
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import {
+  createFileRoute,
+  Link,
+  useNavigate,
+  useRouter,
+} from "@tanstack/react-router";
+import useBoundStore from "@/stores/useBoundStore";
 import SectionHeader from "@/components/SectionHeader";
 import { useTranslation } from "@/hooks/useTranslation";
 import { useWorkspace } from "@/hooks/useWorkspace";
 import { useCreateContact } from "@/queries/useContacts";
 import { useForm, useFieldArray, Controller } from "react-hook-form";
+import ChatPane from "@/components/ChatPane";
+import SidePanel from "@/components/SidePanel";
 import SectionBody from "@/components/SectionBody";
-import SectionFooter from "@/components/SectionFooter";
-import Button from "@/components/Button";
+import HeaderButton from "@/components/HeaderButton";
 import ContactTagSelect from "@/components/ContactTagSelect";
 import ConfirmModal from "@/components/ConfirmModal";
 import { Plus, X } from "lucide-react";
@@ -84,6 +91,8 @@ function ContactNew() {
   const { translate: t } = useTranslation();
   const { isTherapy, terms } = useWorkspace();
   const navigate = useNavigate();
+  const router = useRouter();
+  const isBesideChat = useBoundStore((state) => !!state.ui.activeThreadKey);
   const createContact = useCreateContact();
   const { conflictsByAddress, checkOnBlur, findConflictBeforeSubmit } =
     useAddressConflicts();
@@ -173,208 +182,217 @@ function ContactNew() {
   });
 
   return (
-    <>
-      <SectionHeader title={terms.newPerson} />
+    <div className="relative h-full flex flex-col">
+      <SectionHeader
+        action={
+          <HeaderButton
+            form="contact-form"
+            type="submit"
+            invalid={!isValid || !isDirty}
+            loading={createContact.isPending}
+            label={t("Create")}
+          />
+        }
+        title={terms.newPerson}
+        onBack={isBesideChat ? () => router.history.back() : undefined}
+      />
 
-      <SectionBody>
-        <form id="contact-form" onSubmit={handleSubmit(onValidSubmit)}>
-          <label>
-            <div className="label">{t("Name")}</div>
-            <input
-              type="text"
-              className="text"
-              placeholder={t("Contact name")}
-              {...register("name")}
-            />
-          </label>
+      <div className="grow min-h-0 flex">
+        <SectionBody>
+          <form id="contact-form" onSubmit={handleSubmit(onValidSubmit)}>
+            <label>
+              <div className="label">{t("Name")}</div>
+              <input
+                type="text"
+                className="text"
+                placeholder={t("Contact name")}
+                {...register("name")}
+              />
+            </label>
 
-          <label>
-            <div className="label">{t("First name")}</div>
-            <input
-              type="text"
-              className="text"
-              placeholder={t("Contact first name")}
-              {...register("firstname")}
-            />
-          </label>
+            <label>
+              <div className="label">{t("First name")}</div>
+              <input
+                type="text"
+                className="text"
+                placeholder={t("Contact first name")}
+                {...register("firstname")}
+              />
+            </label>
 
-          <label>
-            <div className="label">{t("Last name")}</div>
-            <input
-              type="text"
-              className="text"
-              placeholder={t("Contact last name")}
-              {...register("surname")}
-            />
-          </label>
+            <label>
+              <div className="label">{t("Last name")}</div>
+              <input
+                type="text"
+                className="text"
+                placeholder={t("Contact last name")}
+                {...register("surname")}
+              />
+            </label>
 
-          <label>
-            <div className="label">{t("Email")}</div>
-            <input
-              type="email"
-              className="text"
-              placeholder={t("email@example.com")}
-              {...emailReg}
-              onBlur={(e) => {
-                emailReg.onBlur(e);
-                const value = e.target.value.trim().toLowerCase();
-                if (value && validateEmailField(value) === true) {
-                  checkOnBlur("email", value);
-                }
-              }}
-            />
-            <FieldError error={errors.email} />
-            <EmailSuggestion value={watch("email")} />
-            {watch("email") &&
-              conflictsByAddress[watch("email")!.trim().toLowerCase()] && (
-                <ConflictWarning
-                  conflict={
-                    conflictsByAddress[watch("email")!.trim().toLowerCase()]
+            <label>
+              <div className="label">{t("Email")}</div>
+              <input
+                type="email"
+                className="text"
+                placeholder={t("email@example.com")}
+                {...emailReg}
+                onBlur={(e) => {
+                  emailReg.onBlur(e);
+                  const value = e.target.value.trim().toLowerCase();
+                  if (value && validateEmailField(value) === true) {
+                    checkOnBlur("email", value);
                   }
-                  t={t}
-                />
-              )}
-          </label>
+                }}
+              />
+              <FieldError error={errors.email} />
+              <EmailSuggestion value={watch("email")} />
+              {watch("email") &&
+                conflictsByAddress[watch("email")!.trim().toLowerCase()] && (
+                  <ConflictWarning
+                    conflict={
+                      conflictsByAddress[watch("email")!.trim().toLowerCase()]
+                    }
+                    t={t}
+                  />
+                )}
+            </label>
 
-          {/* Saved as the contact's first note, which the AI agents read. */}
-          <label>
-            <div className="label">{t("Notes")}</div>
-            <textarea
-              className="text"
-              rows={3}
-              placeholder={
-                isTherapy
-                  ? terms.addNote
-                  : t("Anything worth knowing about this contact")
+            {/* Saved as the contact's first note, which the AI agents read. */}
+            <label>
+              <div className="label">{t("Notes")}</div>
+              <textarea
+                className="text"
+                rows={3}
+                placeholder={
+                  isTherapy
+                    ? terms.addNote
+                    : t("Anything worth knowing about this contact")
+                }
+                {...register("notes")}
+              />
+            </label>
+
+            <div>
+              <div className="label">{t("Tags")}</div>
+              <Controller
+                control={control}
+                name="tags"
+                render={({ field }) => (
+                  <ContactTagSelect
+                    value={field.value}
+                    onChange={field.onChange}
+                    onBlur={field.onBlur}
+                  />
+                )}
+              />
+            </div>
+
+            {fields.map((field, idx) => {
+              // Instagram/Facebook addresses are platform ids, not numbers: show
+              // the handle read-only rather than running an igsid through the
+              // phone formatter (which turned it into a bogus "+1 05158…").
+              if (field.service && field.service !== "whatsapp") {
+                return (
+                  <label key={field.id}>
+                    <div className="label">
+                      {field.service === "instagram" ? "Instagram" : "Facebook"}
+                    </div>
+                    <input
+                      type="text"
+                      className="text"
+                      value={
+                        prefill.username
+                          ? `@${prefill.username}`
+                          : (field.address ?? "")
+                      }
+                      readOnly
+                    />
+                  </label>
+                );
               }
-              {...register("notes")}
-            />
-          </label>
 
-          <div>
-            <div className="label">{t("Tags")}</div>
-            <Controller
-              control={control}
-              name="tags"
-              render={({ field }) => (
-                <ContactTagSelect
-                  value={field.value}
-                  onChange={field.onChange}
-                  onBlur={field.onBlur}
-                />
-              )}
-            />
-          </div>
+              const reg = register(`addresses.${idx}.address`, {
+                validate: (value) =>
+                  !value || isValidPhoneNumber(value) || "Invalid number",
+              });
+              const rawValue = watch(`addresses.${idx}.address`);
+              const conflict =
+                rawValue && isValidPhoneNumber(rawValue)
+                  ? conflictsByAddress[normalizePhoneNumber(rawValue)]
+                  : undefined;
 
-          {fields.map((field, idx) => {
-            // Instagram/Facebook addresses are platform ids, not numbers: show
-            // the handle read-only rather than running an igsid through the
-            // phone formatter (which turned it into a bogus "+1 05158…").
-            if (field.service && field.service !== "whatsapp") {
               return (
                 <label key={field.id}>
                   <div className="label">
-                    {field.service === "instagram" ? "Instagram" : "Facebook"}
+                    {t("Phone")} {idx + 1}
                   </div>
-                  <input
-                    type="text"
-                    className="text"
-                    value={
-                      prefill.username
-                        ? `@${prefill.username}`
-                        : (field.address ?? "")
-                    }
-                    readOnly
-                  />
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="tel"
+                      className={`text ${errors.addresses?.[idx]?.address ? "border-destructive" : ""}`}
+                      placeholder={t("+54 9 11 1234 5678")}
+                      {...reg}
+                      onBlur={(e) => {
+                        reg.onBlur(e);
+                        if (
+                          e.target.value &&
+                          isValidPhoneNumber(e.target.value)
+                        ) {
+                          checkOnBlur(
+                            "whatsapp",
+                            normalizePhoneNumber(e.target.value),
+                          );
+                        }
+                      }}
+                    />
+                    <button
+                      type="button"
+                      className="p-[8px] rounded-full hover:bg-muted transition-colors"
+                      onClick={() => remove(idx)}
+                      title={t("Delete")}
+                    >
+                      <X className="w-5 h-5" />
+                    </button>
+                  </div>
+                  <FieldError error={errors.addresses?.[idx]?.address} />
+                  {conflict && <ConflictWarning conflict={conflict} t={t} />}
                 </label>
               );
-            }
+            })}
 
-            const reg = register(`addresses.${idx}.address`, {
-              validate: (value) =>
-                !value || isValidPhoneNumber(value) || "Invalid number",
-            });
-            const rawValue = watch(`addresses.${idx}.address`);
-            const conflict =
-              rawValue && isValidPhoneNumber(rawValue)
-                ? conflictsByAddress[normalizePhoneNumber(rawValue)]
-                : undefined;
+            {/* Add phone number button */}
+            <button
+              type="button"
+              className="bg-secondary text-secondary-foreground hover:bg-secondary/80 px-4 py-2 rounded-full font-medium transition-colors w-fit text-[14px] flex items-center gap-2"
+              onClick={() => append({ address: "" })}
+            >
+              <Plus className="w-4 h-4" />
+              {t("Add phone")}
+            </button>
 
-            return (
-              <label key={field.id}>
-                <div className="label">
-                  {t("Phone")} {idx + 1}
-                </div>
-                <div className="flex items-center gap-2">
-                  <input
-                    type="tel"
-                    className={`text ${errors.addresses?.[idx]?.address ? "border-destructive" : ""}`}
-                    placeholder={t("+54 9 11 1234 5678")}
-                    {...reg}
-                    onBlur={(e) => {
-                      reg.onBlur(e);
-                      if (
-                        e.target.value &&
-                        isValidPhoneNumber(e.target.value)
-                      ) {
-                        checkOnBlur(
-                          "whatsapp",
-                          normalizePhoneNumber(e.target.value),
-                        );
-                      }
-                    }}
-                  />
-                  <button
-                    type="button"
-                    className="p-[8px] rounded-full hover:bg-muted transition-colors"
-                    onClick={() => remove(idx)}
-                    title={t("Delete")}
-                  >
-                    <X className="w-5 h-5" />
-                  </button>
-                </div>
-                <FieldError error={errors.addresses?.[idx]?.address} />
-                {conflict && <ConflictWarning conflict={conflict} t={t} />}
-              </label>
-            );
-          })}
-
-          {/* Add phone number button */}
-          <button
-            type="button"
-            className="bg-secondary text-secondary-foreground hover:bg-secondary/80 px-4 py-2 rounded-full font-medium transition-colors w-fit text-[14px] flex items-center gap-2"
-            onClick={() => append({ address: "" })}
-          >
-            <Plus className="w-4 h-4" />
-            {t("Add phone")}
-          </button>
-
-          {createContact.error && (
-            <p className="text-destructive text-[13px]">
-              {t("Could not save the contact. Please try again.")}
-            </p>
-          )}
-          {createContact.data?.action === "skipped" && (
-            <p className="text-destructive text-[13px]">
-              {t(
-                "This address now belongs to another contact. Refresh and try again.",
-              )}
-            </p>
-          )}
-        </form>
-      </SectionBody>
-
-      <SectionFooter>
-        <Button
-          form="contact-form"
-          type="submit"
-          invalid={!isValid || !isDirty}
-          loading={createContact.isPending}
-          className="primary"
-        >
-          {t("Create")}
-        </Button>
-      </SectionFooter>
+            {createContact.error && (
+              <p className="text-destructive text-[13px]">
+                {t("Could not save the contact. Please try again.")}
+              </p>
+            )}
+            {createContact.data?.action === "skipped" && (
+              <p className="text-destructive text-[13px]">
+                {t(
+                  "This address now belongs to another contact. Refresh and try again.",
+                )}
+              </p>
+            )}
+          </form>
+        </SectionBody>
+        {isBesideChat && (
+          <div className="hidden lg:contents">
+            <SidePanel label={t("Messages")} isFlush>
+              <ChatPane />
+            </SidePanel>
+          </div>
+        )}
+      </div>
 
       {pendingConflict && (
         <ConfirmModal
@@ -393,7 +411,7 @@ function ContactNew() {
           onCancel={() => setPendingConflict(null)}
         />
       )}
-    </>
+    </div>
   );
 }
 

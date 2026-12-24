@@ -1,12 +1,16 @@
 import { ArrowLeft, Trash2, X } from "lucide-react";
 import type { ReactNode } from "react";
 import { useTranslation } from "@/hooks/useTranslation";
-import { useLocation, useRouter } from "@tanstack/react-router";
+import { useShownLocation } from "@/hooks/useShownLocation";
+import { useRouter } from "@tanstack/react-router";
 import { LinkButton } from "./LinkButton";
 import Spinner from "./Spinner";
 
+/** The top line of every page: one height, one title size, and the main action
+ *  at its end. */
 export default function SectionHeader({
   title,
+  subtitle,
   closeButton,
   onDelete,
   deleteDisabled,
@@ -18,6 +22,7 @@ export default function SectionHeader({
   mobileOnlyBack,
 }: {
   title: string;
+  subtitle?: ReactNode;
   closeButton?: boolean;
   onDelete?: () => void;
   deleteDisabled?: boolean;
@@ -38,7 +43,7 @@ export default function SectionHeader({
   mobileOnlyBack?: boolean;
 }) {
   const { translate: t } = useTranslation();
-  const location = useLocation();
+  const location = useShownLocation();
   const router = useRouter();
 
   const showBackButton =
@@ -46,11 +51,11 @@ export default function SectionHeader({
     (!!onBack || location.pathname.split("/").filter(Boolean).length >= 2);
 
   return (
-    <div className="header items-center truncate">
+    <div className="@container header gap-[12px]">
       {showBackButton &&
         (onBack ? (
           <button
-            className={`p-[8px] rounded-full hover:bg-muted me-[8px] ms-[-8px]${
+            className={`p-[8px] rounded-full hover:bg-muted shrink-0 ms-[-8px]${
               mobileOnlyBack ? " md:hidden" : ""
             }`}
             title={t("Back")}
@@ -60,49 +65,49 @@ export default function SectionHeader({
           </button>
         ) : closeButton ? (
           <button
-            className="p-[8px] rounded-full hover:bg-muted me-[8px] ms-[-8px]"
+            className="p-[8px] rounded-full hover:bg-muted shrink-0 ms-[-8px]"
             title={t("Close")}
             onClick={() => router.history.back()}
           >
             <X className="w-[24px] h-[24px]" />
           </button>
         ) : (
-          <LinkButton to=".." className="me-[8px] ms-[-8px]" title={t("Back")}>
+          <LinkButton to=".." className="shrink-0 ms-[-8px]" title={t("Back")}>
             <ArrowLeft className="w-[24px] h-[24px]" />
           </LinkButton>
         ))}
 
-      <div
-        className={
-          !showBackButton
-            ? "text-[22px]"
-            : mobileOnlyBack
-              ? "text-[16px] md:text-[22px]"
-              : "text-[16px]"
-        }
-      >
-        {t(title)}
+      <div className="min-w-0">
+        <h1 className="header-title">{t(title)}</h1>
+        {subtitle && (
+          <div className="text-[13px] leading-[17px] text-muted-foreground truncate">
+            {subtitle}
+          </div>
+        )}
       </div>
 
-      {action && !onDelete && <div className="ms-auto">{action}</div>}
-
-      {onDelete && (
-        <button
-          className="p-[8px] rounded-full hover:bg-muted ms-auto disabled:opacity-30 disabled:hover:bg-transparent"
-          title={
-            deleteDisabled && deleteDisabledReason
-              ? `${t("Delete")} - ${deleteDisabledReason}`
-              : t("Delete")
-          }
-          onClick={onDelete}
-          disabled={deleteDisabled || deleteLoading}
-        >
-          {deleteLoading ? (
-            <Spinner size={24} />
-          ) : (
-            <Trash2 className="w-[24px] h-[24px]" />
+      {(action || onDelete) && (
+        <div className="ms-auto shrink-0 flex items-center gap-[8px]">
+          {onDelete && (
+            <button
+              className="p-[8px] rounded-full hover:bg-muted disabled:opacity-30 disabled:hover:bg-transparent"
+              title={
+                deleteDisabled && deleteDisabledReason
+                  ? `${t("Delete")} - ${deleteDisabledReason}`
+                  : t("Delete")
+              }
+              onClick={onDelete}
+              disabled={deleteDisabled || deleteLoading}
+            >
+              {deleteLoading ? (
+                <Spinner size={24} />
+              ) : (
+                <Trash2 className="w-[24px] h-[24px]" />
+              )}
+            </button>
           )}
-        </button>
+          {action}
+        </div>
       )}
     </div>
   );

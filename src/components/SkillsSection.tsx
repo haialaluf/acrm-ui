@@ -9,18 +9,11 @@ import {
   type UseFormSetValue,
   useWatch,
 } from "react-hook-form";
-import {
-  ArrowLeft,
-  Calendar,
-  Check,
-  ChevronRight,
-  Database,
-  UserPen,
-} from "lucide-react";
+import { Calendar, Check, ChevronRight, Database, UserPen } from "lucide-react";
 import { Link } from "@tanstack/react-router";
 import { useTranslation } from "@/hooks/useTranslation";
 import SectionField from "@/components/SectionField";
-import SectionBody from "@/components/SectionBody";
+import DrillIn from "@/components/DrillIn";
 import SelectField, { type SelectOption } from "@/components/SelectField";
 import TextAreaField from "@/components/TextAreaField";
 import Switch from "@/components/Switch";
@@ -158,7 +151,7 @@ export default function SkillsSection<T extends FieldValues>({
 
             <button
               type="button"
-              className="flex flex-col text-left grow min-w-0"
+              className="flex flex-col text-start grow min-w-0"
               onClick={() => enabled && setEditingId(entry.id)}
               disabled={!enabled}
             >
@@ -183,55 +176,39 @@ export default function SkillsSection<T extends FieldValues>({
       })}
 
       {editingEntry && editingIndex > -1 && (
-        <div className="absolute inset-0 bottom-[80px] z-[60] bg-background flex flex-col">
-          <div className="header items-center truncate shrink-0">
-            <button
-              type="button"
-              className="p-[8px] rounded-full hover:bg-muted me-[8px] ms-[-8px]"
-              title={t("Back")}
-              onClick={() => setEditingId(null)}
-            >
-              <ArrowLeft className="w-[24px] h-[24px]" />
-            </button>
-            <div className="text-[16px]">{t(editingEntry.title)}</div>
-          </div>
+        <DrillIn
+          title={t(editingEntry.title)}
+          onBack={() => setEditingId(null)}
+        >
+          {editingEntry.configSpec.map((field) => (
+            <SkillConfigFieldInput
+              key={field.key}
+              field={field}
+              index={editingIndex}
+              control={control}
+              register={register}
+              setValue={setValue}
+              disabled={disabled}
+            />
+          ))}
 
-          <SectionBody className="gap-[24px] pl-[10px]">
-            {editingEntry.configSpec.map((field) => (
-              <SkillConfigFieldInput
-                key={field.key}
-                field={field}
-                index={editingIndex}
-                control={control}
-                register={register}
-                setValue={setValue}
-                disabled={disabled}
-              />
-            ))}
-
-            {/* Mirrors the root agent's Advanced section (see
+          {/* Mirrors the root agent's Advanced section (see
                 routes/_auth/agents/$agentId.tsx). The skill runs as a nested
                 sub-agent on its own model, independent of the root agent's;
                 leaving it unset ("") keeps the instance on the platform
                 default, so it tracks future changes instead of freezing
                 today's value. */}
-            <SectionField
-              label={t("Advanced")}
+          <SectionField label={t("Advanced")} disabled={disabled}>
+            <SelectField
+              name={`extra.skills.${editingIndex}.model` as Path<T>}
+              control={control}
+              label={t("Model")}
+              options={skillModelOptions}
+              placeholder={defaultSkillModelLabel}
               disabled={disabled}
-              modalClassName="bottom-0"
-            >
-              <SelectField
-                name={`extra.skills.${editingIndex}.model` as Path<T>}
-                control={control}
-                label={t("Model")}
-                options={skillModelOptions}
-                placeholder={defaultSkillModelLabel}
-                disabled={disabled}
-                modalClassName="bottom-0"
-              />
-            </SectionField>
-          </SectionBody>
-        </div>
+            />
+          </SectionField>
+        </DrillIn>
       )}
     </SectionField>
   );
@@ -315,7 +292,6 @@ function SkillConfigFieldInput<T extends FieldValues>({
           label={t(field.label)}
           placeholder={field.placeholder ? t(field.placeholder) : undefined}
           disabled={disabled}
-          modalClassName="bottom-0"
         />
       );
 
@@ -360,7 +336,6 @@ function SkillConfigFieldInput<T extends FieldValues>({
               }))}
               required={field.required}
               disabled={disabled}
-              modalClassName="bottom-0"
             />
           ) : (
             <>

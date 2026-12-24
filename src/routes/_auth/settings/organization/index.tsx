@@ -1,6 +1,5 @@
 import SectionBody from "@/components/SectionBody";
 import SectionHeader from "@/components/SectionHeader";
-import SectionFooter from "@/components/SectionFooter";
 import { useTranslation } from "@/hooks/useTranslation";
 import {
   useCurrentOrganization,
@@ -13,7 +12,7 @@ import { Controller, useForm, useWatch } from "react-hook-form";
 import { useMemo } from "react";
 import useBoundStore from "@/stores/useBoundStore";
 import { LANGUAGE_LABELS, SUPPORTED_LANGUAGES } from "@/stores/uiSlice";
-import Button from "@/components/Button";
+import HeaderButton from "@/components/HeaderButton";
 import CallRecordingSetting from "@/components/calls/CallRecordingSetting";
 import SelectField from "@/components/SelectField";
 import Switch from "@/components/Switch";
@@ -165,7 +164,21 @@ function EditOrganization() {
 
   return (
     <>
-      <SectionHeader title={t("Edit organization")} />
+      <SectionHeader
+        hideBackButton
+        action={
+          <HeaderButton
+            form="org-form"
+            type="submit"
+            disabled={!isOwner}
+            invalid={!isValid || !isDirty || hoursInvalid}
+            loading={updateOrg.isPending}
+            disabledReason={t("Requires owner permissions")}
+            label={t("Update")}
+          />
+        }
+        title={t("Organization")}
+      />
 
       <SectionBody>
         <form
@@ -618,20 +631,6 @@ function EditOrganization() {
           }
         />
       </SectionBody>
-
-      <SectionFooter>
-        <Button
-          form="org-form"
-          type="submit"
-          disabled={!isOwner}
-          invalid={!isValid || !isDirty || hoursInvalid}
-          loading={updateOrg.isPending}
-          disabledReason={t("Requires owner permissions")}
-          className="primary"
-        >
-          {t("Update")}
-        </Button>
-      </SectionFooter>
     </>
   );
 }

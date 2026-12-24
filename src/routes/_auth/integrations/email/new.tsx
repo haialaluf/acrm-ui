@@ -1,8 +1,7 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import SectionHeader from "@/components/SectionHeader";
 import SectionBody from "@/components/SectionBody";
-import SectionFooter from "@/components/SectionFooter";
-import Button from "@/components/Button";
+import HeaderButton from "@/components/HeaderButton";
 import { useTranslation } from "@/hooks/useTranslation";
 import { useCurrentAgent } from "@/queries/useAgents";
 import { useConnectEmailDomain } from "@/queries/useEmailDomain";
@@ -35,7 +34,19 @@ function EmailNew() {
 
   return (
     <>
-      <SectionHeader title={t("Connect domain")} />
+      <SectionHeader
+        action={
+          <HeaderButton
+            form="connect-email-domain-form"
+            type="submit"
+            disabled={!isOwner}
+            loading={connect.isPending}
+            disabledReason={t("Requires owner permissions")}
+            label={t("Connect")}
+          />
+        }
+        title={t("Connect domain")}
+      />
 
       <SectionBody>
         <form
@@ -101,19 +112,6 @@ function EmailNew() {
           </div>
         </form>
       </SectionBody>
-
-      <SectionFooter>
-        <Button
-          form="connect-email-domain-form"
-          type="submit"
-          disabled={!isOwner}
-          loading={connect.isPending}
-          disabledReason={t("Requires owner permissions")}
-          className="primary w-full"
-        >
-          {t("Connect")}
-        </Button>
-      </SectionFooter>
     </>
   );
 }

@@ -1,6 +1,6 @@
+import PageLoader from "@/components/PageLoader";
 import type { ReactNode } from "react";
 import { Navigate } from "@tanstack/react-router";
-import { LoaderCircle } from "lucide-react";
 import { useAccess, type Surface } from "@/hooks/useAccess";
 import useBoundStore from "@/stores/useBoundStore";
 
@@ -29,17 +29,9 @@ import useBoundStore from "@/stores/useBoundStore";
  */
 export default function IntegrationGate({
   surface,
-  to = "/integrations",
   children,
 }: {
   surface: Surface;
-  /**
-   * Where a blocked visit lands. Defaults to `/integrations` - the section that
-   * is never itself gated, because it is where you connect. The stats tabs
-   * override it so a typed `/stats/email` lands on the stats list rather than
-   * leaving the section.
-   */
-  to?: "/integrations" | "/conversations" | "/stats";
   children: ReactNode;
 }) {
   const orgId = useBoundStore((state) => state.ui.activeOrgId);
@@ -48,18 +40,14 @@ export default function IntegrationGate({
   if (allows(surface)) return <>{children}</>;
 
   if (!isResolved) {
-    return (
-      <div className="flex h-full items-center justify-center">
-        <LoaderCircle className="h-8 w-8 animate-spin text-primary" />
-      </div>
-    );
+    return <PageLoader />;
   }
 
   return (
     <Navigate
       // With no organization there is nothing to connect yet, so land on the
       // app's home, whose center panel already offers "Create organization".
-      to={orgId ? to : "/conversations"}
+      to={orgId ? "/integrations" : "/conversations"}
       // The hash carries the open conversation; dropping it would silently
       // close whatever chat is on screen.
       hash={(prevHash) => prevHash!}

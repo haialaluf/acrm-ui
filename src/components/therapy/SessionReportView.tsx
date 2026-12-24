@@ -227,13 +227,13 @@ export default function SessionReportView({
 
   return (
     <div className="@container flex flex-col grow min-h-0 min-w-0 relative bg-background text-foreground">
-      <div className="flex items-center gap-[10px] min-h-[60px] px-[16px] py-[8px] border-b border-border shrink-0">
+      <div className="header gap-[10px]">
         {onBack && <BackToList onClick={onBack} />}
         <div className="grow min-w-0">
           <div className="text-[16px] font-semibold truncate">
             {contact.name || t("No name")}
           </div>
-          <div className="text-[13px] leading-[1.3] text-muted-foreground line-clamp-2">
+          <div className="text-[13px] leading-[17px] text-muted-foreground truncate">
             {subtitle}
           </div>
         </div>

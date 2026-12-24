@@ -47,12 +47,7 @@ function IntegrationsIndex() {
 
   return (
     <>
-      <SectionHeader
-        title={t("Integrations")}
-        onBack={() =>
-          navigate({ to: "/settings", hash: (prevHash) => prevHash! })
-        }
-      />
+      <SectionHeader title={t("Integrations")} hideBackButton />
       <SectionBody className="gap-4">
         {onboardingStep === "integration" && (
           <NoIntegrationNotice invitationLink={hasInvitations} />

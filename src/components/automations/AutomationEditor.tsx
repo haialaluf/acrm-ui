@@ -262,18 +262,18 @@ export default function AutomationEditor({ id }: { id: string }) {
   return (
     <div className="flex min-h-0 flex-1">
       <div className="flex min-w-0 flex-1 flex-col">
-        <div className="flex h-14 shrink-0 items-center gap-3 border-b border-border bg-card ps-3 pe-4 max-md:gap-2 max-md:pe-3">
+        <div className="header gap-3 max-md:gap-2 max-md:px-3">
           <button
             type="button"
             aria-label={t("Back to automations")}
-            className="rounded-lg border border-border bg-card p-[6px] hover:bg-muted max-md:border-0 max-md:p-2"
+            className="shrink-0 ms-[-8px] rounded-full p-[8px] hover:bg-muted"
             onClick={() => navigate({ to: "/automations" })}
           >
-            <ArrowLeft className="h-[17px] w-[17px] max-md:h-5 max-md:w-5" />
+            <ArrowLeft className="h-[24px] w-[24px]" />
           </button>
 
           <input
-            className="min-w-0 flex-[0_1_280px] rounded-[7px] border border-transparent bg-transparent px-[7px] py-1 text-[15px] font-semibold text-card-foreground outline-none hover:border-border focus:border-primary focus:bg-background max-md:flex-1 max-md:text-base md:min-w-[90px]"
+            className="min-w-0 flex-[0_1_280px] rounded-[7px] border border-transparent bg-transparent px-[7px] py-1 text-[20px] font-semibold text-card-foreground outline-none hover:border-border focus:border-primary focus:bg-background max-md:flex-1 md:min-w-[90px]"
             value={name}
             aria-label={t("Automation name")}
             onChange={(e) => {

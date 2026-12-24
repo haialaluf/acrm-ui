@@ -1,5 +1,5 @@
+import PageLoader from "@/components/PageLoader";
 import { createFileRoute, Navigate } from "@tanstack/react-router";
-import { LoaderCircle } from "lucide-react";
 import { useLeads } from "@/queries/useLeads";
 
 type LeadsSearch = { view?: "board"; lead?: string };
@@ -19,11 +19,7 @@ function LeadsRedirect() {
   const { data: leads, isPending } = useLeads();
 
   if (leadId && isPending) {
-    return (
-      <div className="h-full flex items-center justify-center">
-        <LoaderCircle className="w-8 h-8 animate-spin text-primary" />
-      </div>
-    );
+    return <PageLoader />;
   }
 
   const contactId =

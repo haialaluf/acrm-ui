@@ -1,6 +1,6 @@
+import PageLoader from "@/components/PageLoader";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useCallback, useState } from "react";
-import { LoaderCircle } from "lucide-react";
 import SectionHeader from "@/components/SectionHeader";
 import IntegrationGate from "@/components/IntegrationGate";
 import EmailTemplateBuilder, {
@@ -120,13 +120,15 @@ function NewEmailTemplateBody() {
     [templateId, draft, address, create, update, navigate, onDraft, t],
   );
 
+  // Not "..": the parent, /templates/email, is not a page.
+  const goBack = () =>
+    void navigate({ to: "/templates", search: { channel: "email" } });
+
   if (isLoading) {
     return (
       <>
-        <SectionHeader title={t("Create template")} />
-        <div className="flex h-full items-center justify-center">
-          <LoaderCircle className="h-8 w-8 animate-spin text-primary" />
-        </div>
+        <SectionHeader title={t("Create template")} onBack={goBack} />
+        <PageLoader />
       </>
     );
   }
@@ -136,7 +138,12 @@ function NewEmailTemplateBody() {
   if (!address) return null;
 
   if (!starter) {
-    return <StarterGallery onPick={setStarter} />;
+    return (
+      <>
+        <SectionHeader title={t("Start a new email")} onBack={goBack} />
+        <StarterGallery onPick={setStarter} />
+      </>
+    );
   }
 
   return (

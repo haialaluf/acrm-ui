@@ -1,5 +1,4 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import SectionHeader from "@/components/SectionHeader";
 import { useTranslation } from "@/hooks/useTranslation";
 import TemplateEditor from "@/components/TemplateEditor";
 import { clearFormDraft } from "@/hooks/useFormDraft";
@@ -22,9 +21,10 @@ function NewTemplate() {
   };
 
   return (
-    <>
-      <SectionHeader title={t("Create template")} onBack={discardAndGoBack} />
-      <TemplateEditor organizationAddress={orgAddressId} persistDraft />
-    </>
+    <TemplateEditor
+      header={{ title: t("Create template"), onBack: discardAndGoBack }}
+      organizationAddress={orgAddressId}
+      persistDraft
+    />
   );
 }

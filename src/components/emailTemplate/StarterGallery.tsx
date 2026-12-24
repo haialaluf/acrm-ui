@@ -65,10 +65,7 @@ export default function StarterGallery({
 
   return (
     <div className="flex-1 min-w-0 overflow-y-auto p-[26px_30px_40px] bg-muted">
-      <h2 className="m-0 text-[22px] font-semibold">
-        {t("Start a new email")}
-      </h2>
-      <p className="mt-[5px] mb-[20px] text-[13.5px] text-muted-foreground max-w-[56ch]">
+      <p className="mb-[20px] text-[13.5px] text-muted-foreground max-w-[56ch]">
         {t(
           "Every layout is responsive and works right-to-left. The unsubscribe footer is added automatically to every send.",
         )}

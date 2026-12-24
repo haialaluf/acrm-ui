@@ -1,12 +1,16 @@
-import { ArrowLeft } from "lucide-react";
-
-import Button from "@/components/Button";
-import SectionFooter from "@/components/SectionFooter";
+import HeaderButton from "@/components/HeaderButton";
+import WithPreview from "@/components/WithPreview";
+import EmailPreviewFrame from "@/components/emailTemplate/EmailPreviewFrame";
 import EmailVarsEditor from "@/components/templateFill/EmailVarsEditor";
 import { useTranslation } from "@/hooks/useTranslation";
-import type { EmailTemplateRow } from "@/supabase/client";
+import type { EmailTemplateExtra, EmailTemplateRow } from "@/supabase/client";
 
-import { type EmailVarOverrides, unfilledEmailVars } from "./types";
+import WizardHeader, { type WizardPlace } from "./WizardHeader";
+import {
+  applyEmailOverrides,
+  type EmailVarOverrides,
+  unfilledEmailVars,
+} from "./types";
 
 /**
  * Step 3, email - confirm the template's variable bindings and set this send's
@@ -19,11 +23,13 @@ import { type EmailVarOverrides, unfilledEmailVars } from "./types";
  * automation editor's send-email step.
  */
 export default function EmailVariablesStep({
+  place,
   template,
   overrides,
   setOverrides,
   onNext,
 }: {
+  place: WizardPlace;
   template: EmailTemplateRow;
   overrides: EmailVarOverrides;
   setOverrides: (next: EmailVarOverrides) => void;
@@ -35,7 +41,30 @@ export default function EmailVariablesStep({
 
   return (
     <>
-      <div className="grow overflow-y-auto px-[16px] pt-[8px] pb-[12px]">
+      <WizardHeader
+        {...place}
+        action={
+          <HeaderButton
+            label={t("Continue")}
+            onClick={onNext}
+            invalid={unfilled.length > 0}
+          />
+        }
+      />
+      <WithPreview
+        preview={
+          <div className="p-[14px]">
+            <EmailPreviewFrame
+              html={template.html ?? ""}
+              subject={template.subject}
+              preheader={template.preheader}
+              variables={applyEmailOverrides(template.variables, overrides)}
+              dir={(template.extra as EmailTemplateExtra | null)?.dir ?? "ltr"}
+              className="h-[60vh]"
+            />
+          </div>
+        }
+      >
         <EmailVarsEditor
           variables={template.variables}
           html={template.html ?? ""}
@@ -43,26 +72,13 @@ export default function EmailVariablesStep({
           setOverrides={setOverrides}
           emptyLabel={t("This template has no variables - nothing to fill in.")}
         />
-      </div>
-
-      <SectionFooter>
         {unfilled.length > 0 && (
-          <div className="mb-[8px] text-[12px] text-destructive-strong">
+          <div className="mt-[12px] text-[13px] text-destructive-strong">
             {t("Fill in")} {unfilled.map((n) => `{{${n}}}`).join(", ")} -{" "}
             {t("a custom slot left empty is a gap in every copy.")}
           </div>
         )}
-        <Button
-          className="primary"
-          onClick={onNext}
-          invalid={unfilled.length > 0}
-        >
-          <span className="inline-flex items-center justify-center gap-[8px]">
-            {t("Preview and send")}
-            <ArrowLeft className="w-[16px] h-[16px] rotate-180" />
-          </span>
-        </Button>
-      </SectionFooter>
+      </WithPreview>
     </>
   );
 }

@@ -4,7 +4,8 @@ import { useNavigate } from "@tanstack/react-router";
 import Button from "@/components/Button";
 import ConfirmModal from "@/components/ConfirmModal";
 import HideIfNotPermitted from "@/components/HideIfNotPermitted";
-import SectionHeader from "@/components/SectionHeader";
+import Empty from "@/components/people/Empty";
+import SidePanel, { type PanelPlace } from "@/components/SidePanel";
 import StatTile from "@/components/StatTile";
 import StatusBadge from "@/components/StatusBadge";
 import { useTranslation } from "@/hooks/useTranslation";
@@ -41,14 +42,17 @@ type StatTileSpec = {
   color: string;
 };
 
-// One batch's stats + recipient list + pause/resume/cancel actions. Fills the center panel
-// (see BroadcastCenter, wired from _auth.tsx like CalendarCenter/StatsCenter).
+/** One batch beside the list: its numbers, who got it, and stopping it. */
 export default function BroadcastBatchDetail({
   createdAt,
   scheduledDate,
+  ...panel
 }: {
   createdAt: string;
   scheduledDate: string;
+  place: PanelPlace;
+  onGo: (batchKey: string) => void;
+  onClose: () => void;
 }) {
   const { translate: t, currentLanguage } = useTranslation();
   const navigate = useNavigate();
@@ -59,9 +63,7 @@ export default function BroadcastBatchDetail({
     null,
   );
 
-  // Batch-level stats already come aggregated from the same list query the
-  // left panel uses - no separate stats fetch needed.
-  const { data: batches } = useBroadcastBatches();
+  const { data: batches, isLoading } = useBroadcastBatches();
   const batch = batches?.find(
     (b) => b.created_at === createdAt && b.scheduled_date === scheduledDate,
   );
@@ -80,7 +82,19 @@ export default function BroadcastBatchDetail({
   const pauseBatch = usePauseBroadcastBatch();
   const resumeBatch = useResumeBroadcastBatch();
 
-  if (!batch) return null;
+  if (!batch) {
+    return (
+      <SidePanel label={t("Broadcast")} {...panel}>
+        {isLoading ? (
+          <div className="flex justify-center py-[64px] appear-late">
+            <LoaderCircle className="w-6 h-6 animate-spin text-muted-foreground" />
+          </div>
+        ) : (
+          <Empty title={t("This broadcast is not here anymore")} />
+        )}
+      </SidePanel>
+    );
+  }
 
   const status = batchStatus({
     scheduled_date: batch.scheduled_date ?? scheduledDate,
@@ -120,7 +134,7 @@ export default function BroadcastBatchDetail({
     void navigate({
       to: "/conversations/bulk-send",
       search: { resendBatch: encodeBatchKey(createdAt, scheduledDate) },
-      hash: (prevHash: string | undefined) => prevHash!,
+      state: { goesBack: true },
     });
   }
 
@@ -129,7 +143,6 @@ export default function BroadcastBatchDetail({
     void navigate({
       to: "/contacts/$contactId",
       params: { contactId },
-      hash: (prevHash: string | undefined) => prevHash!,
     });
   }
 
@@ -234,38 +247,34 @@ export default function BroadcastBatchDetail({
   const tiles = [...coreTiles, ...emailTiles];
 
   return (
-    <div className="flex flex-col h-full overflow-hidden bg-muted">
-      {/* The back button is mobile-only: the list panel and menu rail are
-          hidden while a batch is open full-screen, so without it the detail is
-          a dead end. The hash is dropped on purpose - keeping it would re-open
-          the active conversation's center panel instead of the list. */}
-      <SectionHeader
-        title={batch.template_name ?? t("Broadcast")}
-        onBack={() => navigate({ to: "/broadcasts", hash: undefined })}
-        mobileOnlyBack
-        action={
-          <StatusBadge
-            label={batchStatusLabel(status, t)}
-            tone={batchStatusTone(status)}
-          />
-        }
-      />
-
-      <div className="overflow-y-auto grow p-[24px] max-w-[900px] mx-auto w-full flex flex-col gap-[20px]">
-        <div className="text-[14px] text-muted-foreground">
-          <span className="text-foreground">
+    <SidePanel label={batch.template_name ?? t("Broadcast")} {...panel}>
+      <div className="overflow-y-auto grow px-[20px] pb-[24px] flex flex-col gap-[16px]">
+        <div>
+          <div className="flex items-start gap-[10px]">
+            <h2 className="grow min-w-0 text-[18px] font-semibold break-words">
+              {batch.template_name ?? t("Broadcast")}
+            </h2>
+            <span className="shrink-0 pt-[3px]">
+              <StatusBadge
+                label={batchStatusLabel(status, t)}
+                tone={batchStatusTone(status)}
+              />
+            </span>
+          </div>
+          <div className="mt-[4px] text-[14px] text-muted-foreground">
             {formatBatchDayLong(schedule, t, currentLanguage)}
             {sendTime && ` ${sendTime}`}
-          </span>{" "}
-          · {t("Batch")} {(batch.batch_index ?? 0) + 1}/{batch.batches_total}
+            {(batch.batches_total ?? 1) > 1 &&
+              ` · ${t("Batch")} ${(batch.batch_index ?? 0) + 1}/${batch.batches_total}`}
+          </div>
         </div>
 
         {paused && (
-          <div className="flex items-center gap-[14px] rounded-xl border border-border bg-card px-[16px] py-[14px]">
+          <div className="flex flex-wrap items-center gap-x-[14px] gap-y-[12px] rounded-xl border border-border bg-card px-[16px] py-[14px]">
             <div className="flex items-center justify-center shrink-0 w-[36px] h-[36px] rounded-full bg-muted">
               <Pause className="w-[16px] h-[16px] text-muted-foreground" />
             </div>
-            <div className="min-w-0 grow">
+            <div className="min-w-0 flex-1 basis-[200px]">
               <div className="text-[14px] font-semibold">
                 {t("This batch is paused")}
               </div>
@@ -287,11 +296,11 @@ export default function BroadcastBatchDetail({
 
         {failedCount > 0 && (
           <HideIfNotPermitted surface="broadcasts.create">
-            <div className="flex items-center gap-[14px] rounded-xl border border-destructive/30 bg-card px-[16px] py-[14px]">
+            <div className="flex flex-wrap items-center gap-x-[14px] gap-y-[12px] rounded-xl border border-destructive/30 bg-card px-[16px] py-[14px]">
               <div className="flex items-center justify-center shrink-0 w-[36px] h-[36px] rounded-full bg-destructive/10">
                 <RotateCcw className="w-[16px] h-[16px] text-destructive" />
               </div>
-              <div className="min-w-0 grow">
+              <div className="min-w-0 flex-1 basis-[200px]">
                 <div className="text-[14px] font-semibold">
                   {failedCount} {t("messages failed to send")}
                 </div>
@@ -310,6 +319,31 @@ export default function BroadcastBatchDetail({
               </Button>
             </div>
           </HideIfNotPermitted>
+        )}
+
+        {canCancel && (
+          <div className="flex flex-wrap gap-[8px]">
+            {!paused && (
+              <Button
+                className="flex items-center gap-[6px] rounded-full border border-border bg-card px-4 py-2 text-[14px] hover:bg-accent"
+                loading={pauseBatch.isPending}
+                title={t(
+                  "Stops the messages that have not gone out yet. You can resume at any time.",
+                )}
+                onClick={() => pauseBatch.mutate({ createdAt, scheduledDate })}
+              >
+                <Pause className="w-[14px] h-[14px]" />
+                {t("Pause sending")}
+              </Button>
+            )}
+            <Button
+              className="rounded-full border border-destructive/30 text-destructive px-4 py-2 text-[14px]"
+              loading={cancelBatch.isPending}
+              onClick={() => setConfirming(true)}
+            >
+              {t("Cancel this batch")}
+            </Button>
+          </div>
         )}
 
         <div className="grid grid-cols-3 gap-[8px]">
@@ -345,7 +379,7 @@ export default function BroadcastBatchDetail({
           </div>
 
           {messagesLoading && (
-            <div className="flex justify-center p-4">
+            <div className="flex justify-center p-4 appear-late">
               <LoaderCircle className="w-6 h-6 animate-spin text-muted-foreground" />
             </div>
           )}
@@ -411,31 +445,6 @@ export default function BroadcastBatchDetail({
             })}
           </div>
         </div>
-
-        {canCancel && (
-          <div className="flex flex-wrap gap-[8px]">
-            {!paused && (
-              <Button
-                className="flex items-center gap-[6px] rounded-full border border-border bg-card px-4 py-2 text-[14px] hover:bg-accent"
-                loading={pauseBatch.isPending}
-                title={t(
-                  "Stops the messages that have not gone out yet. You can resume at any time.",
-                )}
-                onClick={() => pauseBatch.mutate({ createdAt, scheduledDate })}
-              >
-                <Pause className="w-[14px] h-[14px]" />
-                {t("Pause sending")}
-              </Button>
-            )}
-            <Button
-              className="rounded-full border border-destructive/30 text-destructive px-4 py-2 text-[14px]"
-              loading={cancelBatch.isPending}
-              onClick={() => setConfirming(true)}
-            >
-              {t("Cancel this batch")}
-            </Button>
-          </div>
-        )}
       </div>
 
       <ConfirmModal
@@ -456,6 +465,6 @@ export default function BroadcastBatchDetail({
           </>
         }
       />
-    </div>
+    </SidePanel>
   );
 }

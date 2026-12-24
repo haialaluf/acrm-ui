@@ -27,7 +27,7 @@ function Header({
 }) {
   const { translate: t } = useTranslation();
   return (
-    <div className="flex items-center gap-[10px] min-h-[60px] px-[16px] py-[8px] border-b border-border shrink-0">
+    <div className="header gap-[10px]">
       <BackToList onClick={onBack} />
       <div className="min-w-0">
         <div className="text-[16px] font-semibold truncate">
@@ -65,7 +65,7 @@ function Report({
       <>
         <Header person={person} title={t("Session report")} onBack={onBack} />
         {report.isPending ? (
-          <div className="flex justify-center py-[64px]">
+          <div className="flex justify-center py-[64px] appear-late">
             <Spinner size={24} />
           </div>
         ) : report.isError ? (

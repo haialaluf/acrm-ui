@@ -1,7 +1,14 @@
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { useNavigate } from "@tanstack/react-router";
-import { ArrowLeft, MoreHorizontal, Plus, Search } from "lucide-react";
-import { Dropdown, Switch } from "antd";
+import { MoreHorizontal, Plus, Workflow } from "lucide-react";
+import { Dropdown } from "antd";
+import type { ContactColumn } from "@/components/contacts/ContactList";
+import ListPage, { RowIcon } from "@/components/ListPage";
+import Empty from "@/components/people/Empty";
+import Switch from "@/components/Switch";
+import StatusBadge, { type StatusTone } from "@/components/StatusBadge";
+import Tabs, { Tab } from "@/components/Tabs";
+import { useIsMobile } from "@/hooks/useIsMobile";
 import { useTranslation } from "@/hooks/useTranslation";
 import { useCurrentAgents } from "@/queries/useAgents";
 import { useCalendars } from "@/queries/useCalendars";
@@ -17,26 +24,34 @@ import {
 import { countSteps } from "./tree";
 import { type Lookups, triggerInfo } from "./summaries";
 import RecipeGallery, { type Recipe } from "./RecipeGallery";
-import { inputClass } from "./Fields";
 
-/**
- * The automations list: everything the org has built, and the entry point to
- * building another.
- */
+export type AutomationsTab = "live" | "paused" | "draft";
 
-type Tab = "all" | "live" | "paused" | "draft";
-
-const STATUS_DOT: Record<string, string> = {
-  live: "bg-success",
-  paused: "bg-warning",
-  draft: "bg-input",
+const TAB_LABELS: Record<AutomationsTab, string> = {
+  live: "Live",
+  paused: "Paused",
+  draft: "Drafts",
 };
 
-export default function AutomationsList() {
+const STATUSES: Record<string, { label: string; tone: StatusTone }> = {
+  live: { label: "Live", tone: "success" },
+  paused: { label: "Paused", tone: "warning" },
+  draft: { label: "Draft", tone: "neutral" },
+};
+
+/** Everything the business has built, and the way to building another. */
+export default function AutomationsList({
+  tab,
+  onTab,
+}: {
+  tab?: AutomationsTab;
+  onTab: (tab?: AutomationsTab) => void;
+}) {
   const { translate: t } = useTranslation();
   const navigate = useNavigate();
 
-  const { data: automations, isLoading } = useAutomations();
+  const { data: automations, isLoading, error } = useAutomations();
+  const isMobile = useIsMobile();
   const { data: stats } = useAutomationStats();
   const { data: agents } = useCurrentAgents();
   const { data: templates } = useApprovedTemplates();
@@ -47,7 +62,6 @@ export default function AutomationsList() {
   const updateAutomation = useUpdateAutomation();
   const deleteAutomation = useDeleteAutomation();
 
-  const [tab, setTab] = useState<Tab>("all");
   const [search, setSearch] = useState("");
   const [galleryOpen, setGalleryOpen] = useState(false);
 
@@ -64,21 +78,12 @@ export default function AutomationsList() {
     [agents, templates, emailTemplates, calendars],
   );
 
-  const counts = useMemo(
-    () => ({
-      all: automations?.length ?? 0,
-      live: automations?.filter((a) => a.status === "live").length ?? 0,
-      paused: automations?.filter((a) => a.status === "paused").length ?? 0,
-      draft: automations?.filter((a) => a.status === "draft").length ?? 0,
-    }),
-    [automations],
+  const words = search.trim().toLowerCase();
+  const found = (automations ?? []).filter((automation) =>
+    automation.name.toLowerCase().includes(words),
   );
-
-  const shown = (automations ?? []).filter(
-    (automation) =>
-      (tab === "all" || automation.status === tab) &&
-      automation.name.toLowerCase().includes(search.toLowerCase()),
-  );
+  const shown = found.filter((a) => !tab || a.status === tab);
+  const byId = new Map(shown.map((a) => [a.id, a]));
 
   const pickRecipe = async (recipe: Recipe) => {
     setGalleryOpen(false);
@@ -95,219 +100,184 @@ export default function AutomationsList() {
     });
   };
 
-  const TAB_LABELS: Record<Tab, string> = {
-    all: t("All"),
-    live: t("Live"),
-    paused: t("Paused"),
-    draft: t("Drafts"),
-  };
+  const column = (
+    id: string,
+    label: string,
+    className: string,
+    cell: (automation: (typeof shown)[number]) => ReactNode,
+  ): ContactColumn => ({
+    id,
+    label,
+    className,
+    render: (key) => {
+      const automation = byId.get(key);
+      return automation ? cell(automation) : null;
+    },
+  });
+  const number = (
+    id: string,
+    label: string,
+    fits: string,
+    value: (automation: (typeof shown)[number]) => number,
+  ) =>
+    column(
+      id,
+      label,
+      `w-[110px] shrink-0 ${fits} text-[14px] text-muted-foreground truncate`,
+      (a) => value(a).toLocaleString(),
+    );
+
+  const status = column(
+    "status",
+    t("Status"),
+    "w-[90px] shrink-0 @max-[480px]:hidden",
+    ({ status: at }) => {
+      const { label, tone } = STATUSES[at] ?? STATUSES.draft;
+      return <StatusBadge label={t(label)} tone={tone} />;
+    },
+  );
+  const controls = column("controls", "", "w-[80px] shrink-0", (automation) => (
+    <div
+      className="flex items-center justify-end gap-[6px]"
+      onClick={(e) => e.stopPropagation()}
+    >
+      <Switch
+        aria-label={`${t("Live")}: ${automation.name}`}
+        checked={automation.status === "live"}
+        // A draft has never been reviewed as a whole; turning it on is a
+        // decision made in the editor, not from a list row.
+        disabled={automation.status === "draft"}
+        onCheckedChange={(checked) =>
+          updateAutomation.mutate({
+            id: automation.id,
+            version: automation.version,
+            definitionChanged: false,
+            status: checked ? "live" : "paused",
+          })
+        }
+      />
+      <Dropdown
+        trigger={["click"]}
+        menu={{
+          items: [
+            {
+              key: "delete",
+              danger: true,
+              label: t("Delete"),
+              onClick: () => deleteAutomation.mutate(automation.id),
+            },
+          ],
+        }}
+      >
+        <button
+          type="button"
+          aria-label={t("More options")}
+          className="rounded-md p-1 text-muted-foreground hover:bg-muted pointer-coarse:p-2"
+        >
+          <MoreHorizontal className="h-4 w-4" />
+        </button>
+      </Dropdown>
+    </div>
+  ));
+  const columns = isMobile
+    ? [controls]
+    : [
+        status,
+        number("steps", t("Steps"), "@max-[860px]:hidden", (a) =>
+          countSteps(a.steps),
+        ),
+        number(
+          "entered",
+          t("Entered (30 days)"),
+          "@max-[620px]:hidden",
+          (a) => stats?.get(a.id)?.entered ?? 0,
+        ),
+        number(
+          "completed",
+          t("Completed (30 days)"),
+          "@max-[740px]:hidden",
+          (a) => stats?.get(a.id)?.completed ?? 0,
+        ),
+        controls,
+      ];
+
+  const newButton = (
+    <button
+      type="button"
+      title={t("New automation")}
+      className="btn-gradient header-action"
+      onClick={() => setGalleryOpen(true)}
+    >
+      <Plus className="h-[17px] w-[17px]" />
+      <span className="@max-[360px]:sr-only">{t("New automation")}</span>
+    </button>
+  );
 
   return (
-    <div className="flex h-full min-h-0 flex-col">
-      {/* Header. Title block, then search and the new-automation button on
-          their own row - side by side they would fight over a panel that is
-          often only ~350px wide, which is what squeezed the search field down
-          to its icon. */}
-      <div className="shrink-0 px-[18px] pt-[18px]">
-        <div className="flex items-center">
-          <button
-            type="button"
-            className="p-[8px] rounded-full hover:bg-muted me-[8px] ms-[-8px]"
-            title={t("Back")}
-            onClick={() =>
-              void navigate({ to: "/settings", hash: (prevHash) => prevHash! })
-            }
-          >
-            <ArrowLeft className="w-[24px] h-[24px]" />
-          </button>
-          <h1 className="m-0 text-[21px] font-semibold text-card-foreground">
-            {t("Automations")}
-          </h1>
-        </div>
-        <p className="mt-[5px] text-[13px] text-muted-foreground">
-          {t(
-            "Flows that run on their own - when something happens, before a date, or on a schedule.",
-          )}
-        </p>
-
-        <div className="mt-3 flex gap-2">
-          <div className="relative min-w-0 flex-1">
-            <Search className="pointer-events-none absolute start-[10px] top-[9px] h-4 w-4 text-muted-foreground" />
-            <input
-              className={inputClass + " ps-8"}
-              placeholder={t("Search")}
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-            />
-          </div>
-          <button
-            type="button"
-            className="inline-flex shrink-0 items-center gap-[7px] whitespace-nowrap rounded-[9px] border border-primary bg-primary px-[13px] py-[7px] text-[13.5px] text-white hover:opacity-90 max-md:text-[14px]"
-            onClick={() => setGalleryOpen(true)}
-          >
-            <Plus className="h-[15px] w-[15px]" />
-            {t("New automation")}
-          </button>
-        </div>
-
-        {/* The four tabs plus their counts do not fit a narrow panel either,
-            so the strip scrolls sideways rather than wrapping onto a second
-            row and pushing the list down. */}
-        <div className="mt-[14px] flex gap-[2px] overflow-x-auto border-b border-border [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-          {(Object.keys(TAB_LABELS) as Tab[]).map((key) => (
-            <button
-              key={key}
-              type="button"
-              onClick={() => setTab(key)}
-              className={
-                "-mb-px flex shrink-0 items-center gap-[7px] border-b-2 px-3 py-[9px] text-[13.5px] " +
-                (tab === key
-                  ? "border-primary font-semibold text-card-foreground"
-                  : "border-transparent text-muted-foreground hover:text-foreground")
-              }
-            >
-              {TAB_LABELS[key]}
-              <span className="rounded-[5px] bg-muted px-[5px] py-px text-[11.5px] text-muted-foreground">
-                {counts[key]}
-              </span>
-            </button>
-          ))}
-        </div>
-      </div>
-
-      <div className="min-h-0 flex-1 overflow-auto px-[18px] pb-10">
-        {isLoading ? null : shown.length === 0 ? (
-          <div className="px-5 py-[70px] text-center text-muted-foreground">
-            {t("No automations here yet.")}
-          </div>
-        ) : (
-          shown.map((automation) => {
-            const info = triggerInfo(automation.trigger, lookups, t);
-            const stat = stats?.get(automation.id);
-            const steps = countSteps(automation.steps);
-            const Icon = info.icon;
-
-            return (
-              <div
-                key={automation.id}
-                role="button"
-                tabIndex={0}
-                onClick={() =>
-                  navigate({
-                    to: "/automations/$automationId",
-                    params: { automationId: automation.id },
-                  })
-                }
-                onKeyDown={(e) => {
-                  if (e.key !== "Enter") return;
-                  void navigate({
-                    to: "/automations/$automationId",
-                    params: { automationId: automation.id },
-                  });
-                }}
-                className="cursor-pointer border-b border-border px-1 py-[13px] hover:bg-primary/5 active:bg-primary/5"
+    <>
+      <ListPage
+        title={t("Automations")}
+        search={search}
+        onSearch={setSearch}
+        searchLabel={t("Search automations")}
+        action={newButton}
+        tabs={
+          <Tabs label={t("Status")}>
+            <Tab active={!tab} count={found.length} onClick={() => onTab()}>
+              {t("All")}
+            </Tab>
+            {(Object.keys(TAB_LABELS) as AutomationsTab[]).map((key) => (
+              <Tab
+                key={key}
+                active={tab === key}
+                count={found.filter((a) => a.status === key).length}
+                onClick={() => onTab(key)}
               >
-                {/* Name and the controls share the first line; everything else
-                    stacks under it.
-
-                    The design lays this out as a four-column table, which it
-                    can afford at full page width. Here the list lives in the
-                    resizable left panel - often ~350px - so fixed column
-                    tracks do not fit, and viewport breakpoints cannot tell:
-                    `md:` is true on a wide screen even when this panel is
-                    narrow. Stacking is the only shape that holds at every
-                    panel width, and it is what the neighbouring broadcasts
-                    list does for the same reason. */}
-                <div className="flex items-center gap-[9px]">
-                  <span
-                    className={
-                      "h-[7px] w-[7px] shrink-0 rounded-full " +
-                      (STATUS_DOT[automation.status] ?? "bg-input")
-                    }
-                  />
-                  <span className="min-w-0 flex-1 truncate text-[15px] font-semibold text-card-foreground">
-                    {automation.name}
-                  </span>
-
-                  <div
-                    className="flex shrink-0 items-center gap-[6px]"
-                    onClick={(e) => e.stopPropagation()}
-                  >
-                    <Switch
-                      size="small"
-                      checked={automation.status === "live"}
-                      // A draft has never been reviewed as a whole; turning it on
-                      // is a decision made in the editor, not from a list row.
-                      disabled={automation.status === "draft"}
-                      onChange={(checked) =>
-                        updateAutomation.mutate({
-                          id: automation.id,
-                          version: automation.version,
-                          definitionChanged: false,
-                          status: checked ? "live" : "paused",
-                        })
-                      }
-                    />
-                    <Dropdown
-                      trigger={["click"]}
-                      menu={{
-                        items: [
-                          {
-                            key: "delete",
-                            danger: true,
-                            label: t("Delete"),
-                            onClick: () =>
-                              deleteAutomation.mutate(automation.id),
-                          },
-                        ],
-                      }}
-                    >
-                      <button
-                        type="button"
-                        aria-label={t("More options")}
-                        className="rounded-md p-1 text-muted-foreground hover:bg-muted pointer-coarse:p-2"
-                      >
-                        <MoreHorizontal className="h-4 w-4" />
-                      </button>
-                    </Dropdown>
-                  </div>
-                </div>
-
-                {/* Two lines of detail, each free to use the full width. The
-                    trigger sentence is the long one, so it gets two lines
-                    before it clips rather than truncating at the first word. */}
-                <div className="mt-[6px] flex items-start gap-[6px] ps-4 text-[13px] text-muted-foreground">
-                  <Icon className="mt-[3px] h-[13px] w-[13px] shrink-0" />
-                  <span className="line-clamp-2">{info.title}</span>
-                </div>
-
-                <div className="mt-[3px] ps-4 text-xs tabular-nums text-muted-foreground">
-                  {steps === 1
-                    ? t("1 step")
-                    : t("{{1}} steps").replace("{{1}}", String(steps))}
-                  {" · "}
-                  {t("{{1}} entered").replace(
-                    "{{1}}",
-                    (stat?.entered ?? 0).toLocaleString(),
-                  )}
-                  {" · "}
-                  {t("{{1}} completed · last 30d").replace(
-                    "{{1}}",
-                    (stat?.completed ?? 0).toLocaleString(),
-                  )}
-                </div>
-              </div>
-            );
+                {t(TAB_LABELS[key])}
+              </Tab>
+            ))}
+          </Tabs>
+        }
+        isLoading={isLoading}
+        error={error}
+        rows={shown.map(({ id, name, trigger, status: at }) => {
+          const { title, icon } = triggerInfo(trigger, lookups, t);
+          return {
+            kind: "item",
+            key: id,
+            name,
+            subtitle:
+              isMobile && at === "draft" ? `${t("Draft")} · ${title}` : title,
+            aside: <RowIcon icon={icon} />,
+          };
+        })}
+        columns={columns}
+        nameLabel={t("Automation")}
+        scrollResetKey={`${tab} ${search}`}
+        onOpen={(id) =>
+          void navigate({
+            to: "/automations/$automationId",
+            params: { automationId: id },
           })
-        )}
-      </div>
-
+        }
+        empty={
+          <Empty
+            icon={<Workflow className="w-[24px] h-[24px]" />}
+            title={t("No automations here yet.")}
+            body={t(
+              "Flows that run on their own - when something happens, before a date, or on a schedule.",
+            )}
+          >
+            {newButton}
+          </Empty>
+        }
+      />
       {galleryOpen && (
         <RecipeGallery
           onPick={(recipe) => void pickRecipe(recipe)}
           onClose={() => setGalleryOpen(false)}
         />
       )}
-    </div>
+    </>
   );
 }

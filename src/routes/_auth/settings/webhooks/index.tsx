@@ -4,9 +4,11 @@ import { useTranslation } from "@/hooks/useTranslation";
 import { useWebhooks } from "@/queries/useWebhooks";
 import { useCurrentAgent } from "@/queries/useAgents";
 import SectionItem from "@/components/SectionItem";
+import Empty from "@/components/people/Empty";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { Plus, Webhook } from "lucide-react";
 import { isAdminRole } from "@/utils/roles";
+import HeaderButton from "@/components/HeaderButton";
 
 export const Route = createFileRoute("/_auth/settings/webhooks/")({
   component: ListWebhooks,
@@ -21,25 +23,32 @@ function ListWebhooks() {
 
   return (
     <>
-      <SectionHeader title={t("Webhooks")} />
+      <SectionHeader
+        hideBackButton
+        action={
+          <HeaderButton
+            icon={Plus}
+            label={t("Add webhook")}
+            onClick={() =>
+              navigate({
+                to: "/settings/webhooks/new",
+                hash: (prevHash: string | undefined) => prevHash!,
+              })
+            }
+            disabled={!isAdmin}
+            disabledReason={t("Requires administrator permissions")}
+          />
+        }
+        title={t("Webhooks")}
+      />
 
       <SectionBody>
-        <SectionItem
-          title={t("Add webhook")}
-          aside={
-            <div className="p-[8px] bg-primary/10 rounded-full">
-              <Plus className="w-[24px] h-[24px] text-primary" />
-            </div>
-          }
-          onClick={() =>
-            navigate({
-              to: "/settings/webhooks/new",
-              hash: (prevHash: string | undefined) => prevHash!,
-            })
-          }
-          disabled={!isAdmin}
-          disabledReason={t("Requires administrator permissions")}
-        />
+        {webhooks?.length === 0 && (
+          <Empty
+            icon={<Webhook className="w-[22px] h-[22px]" />}
+            title={t("No webhooks yet")}
+          />
+        )}
         {webhooks?.map((webhook) => (
           <SectionItem
             key={webhook.id}
