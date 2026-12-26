@@ -19,6 +19,8 @@ type CallState = {
   answeredAt: number | null;
   endedAt: number | null;
   muted: boolean;
+  /** The browser is taking long to hand over the microphone. */
+  waitingForMicrophone: boolean;
   error: "microphone" | "failed" | null;
   start: (target: CallTarget) => Promise<void>;
   hangUp: () => void;
@@ -27,6 +29,7 @@ type CallState = {
 };
 
 const MICROPHONE_ERRORS = [31401, 31402];
+const SLOW_MICROPHONE_MS = 5000;
 
 const IDLE = {
   phase: "idle" as const,
@@ -37,6 +40,7 @@ const IDLE = {
   answeredAt: null,
   endedAt: null,
   muted: false,
+  waitingForMicrophone: false,
   error: null,
 };
 
@@ -92,7 +96,20 @@ const useCallStore = create<CallState>()((set, get) => {
           recorded: setup.recorded,
         });
 
-        device = new Device(setup.token);
+        const getUserMedia = async (constraints: MediaStreamConstraints) => {
+          const setWaiting = (waitingForMicrophone: boolean) => {
+            if (isCurrent()) set({ waitingForMicrophone });
+          };
+          const timer = setTimeout(() => setWaiting(true), SLOW_MICROPHONE_MS);
+          try {
+            return await navigator.mediaDevices.getUserMedia(constraints);
+          } finally {
+            clearTimeout(timer);
+            setWaiting(false);
+          }
+        };
+
+        device = new Device(setup.token, { getUserMedia } as object);
         const outgoing = await device.connect({
           params: { call_id: setup.call_id },
         });

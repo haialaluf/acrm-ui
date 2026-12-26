@@ -2190,6 +2190,7 @@
   "Contacts tagged {{1}}": "אנשי קשר עם התגית {{1}}",
   "Includes contacts who never had a conversation. Contacts who opted out or have no WhatsApp number are skipped. Messages go out gradually, about 700 an hour, and pausing the automation does not stop a send that already started.": "כולל אנשי קשר שמעולם לא הייתה איתם שיחה. מי שביקש הסרה או שאין לו מספר WhatsApp לא ייכלל. ההודעות נשלחות בהדרגה, כ-700 בשעה, והשהיית האוטומציה לא עוצרת שליחה שכבר התחילה.",
   "Connecting…": "מתחבר…",
+  "Waiting for your microphone…": "ממתין למיקרופון שלך…",
   "Ringing…": "מצלצל…",
   "Call ended": "השיחה הסתיימה",
   "Mute": "השתקה",

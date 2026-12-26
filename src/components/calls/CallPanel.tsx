@@ -32,6 +32,7 @@ export default function CallPanel() {
     answeredAt,
     endedAt,
     muted,
+    waitingForMicrophone,
     error,
     hangUp,
     toggleMute,
@@ -67,7 +68,9 @@ export default function CallPanel() {
   if (phase === "idle" || !target) return null;
 
   const status = {
-    connecting: t("Connecting…"),
+    connecting: waitingForMicrophone
+      ? t("Waiting for your microphone…")
+      : t("Connecting…"),
     ringing: t("Ringing…"),
     active: formatCallDuration(seconds),
     ended: answeredAt
