@@ -126,7 +126,7 @@ export default function PersonCard({
   const openScreen = useOpenPatientScreen();
   const formId = useId();
   const { hasFileStorage, terms, money } = useWorkspace();
-  const canCall = useCanCall();
+  const isCallable = useCanCall() && !isTherapy;
   const { contact, stage, inCare } = person;
   const name = contact.name || t("No name");
 
@@ -237,30 +237,33 @@ export default function PersonCard({
         </div>
 
         <div className="flex items-center gap-[8px] flex-wrap empty:hidden">
+          {phone && isCallable && (
+            <CallButton
+              contactId={contact.id}
+              address={phone}
+              name={contact.name || ltrIsolate(formatPhoneNumber(phone))}
+              labelled
+            />
+          )}
           {thread && !isTalking && (
-            <Btn kind="primary" onClick={() => onOpenThread(thread)}>
+            <Btn
+              kind={phone && isCallable ? "tonal" : "primary"}
+              onClick={() => onOpenThread(thread)}
+            >
               <MessageSquare className="w-[16px] h-[16px]" />
               {t("Message")}
             </Btn>
           )}
-          {phone &&
-            (canCall && !isTherapy ? (
-              <CallButton
-                contactId={contact.id}
-                address={phone}
-                name={contact.name || ltrIsolate(formatPhoneNumber(phone))}
-                className="!w-[36px] !h-[36px] border border-border hover:bg-muted"
-              />
-            ) : (
-              <a
-                href={`tel:+${phone}`}
-                title={t("Call")}
-                aria-label={t("Call")}
-                className="w-[36px] h-[36px] rounded-full inline-flex items-center justify-center border border-border hover:bg-muted"
-              >
-                <Phone className="w-[17px] h-[17px]" />
-              </a>
-            ))}
+          {phone && !isCallable && (
+            <a
+              href={`tel:+${phone}`}
+              title={t("Call")}
+              aria-label={t("Call")}
+              className="w-[36px] h-[36px] rounded-full inline-flex items-center justify-center border border-border hover:bg-muted"
+            >
+              <Phone className="w-[17px] h-[17px]" />
+            </a>
+          )}
           {flow && !contact.archived_at && (
             <StagePicker
               flow={flow}

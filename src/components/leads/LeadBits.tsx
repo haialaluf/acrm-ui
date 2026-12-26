@@ -229,6 +229,7 @@ export const maxAttemptsOf = (flow: LeadFlow | null | undefined) =>
 
 const BTN_KINDS = {
   primary: "bg-primary text-primary-foreground hover:bg-primary/90",
+  tonal: "bg-accent text-tonal-foreground hover:bg-accent/70",
   outline: "border border-border bg-background hover:bg-muted",
   ghost: "hover:bg-muted",
 };
