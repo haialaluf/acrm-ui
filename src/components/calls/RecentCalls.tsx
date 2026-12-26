@@ -9,7 +9,7 @@ import useCallStore from "@/stores/useCallStore";
 import { CALL_STATUS_LABELS, formatCallDuration } from "@/utils/calls";
 import { formatPhoneNumber, ltrIsolate } from "@/utils/FormatUtils";
 
-const MISSED = ["busy", "no_answer", "failed", "canceled"];
+const MISSED = ["busy", "no_answer", "failed", "canceled", "not_connected"];
 
 type RecentCall = NonNullable<
   ReturnType<typeof useRecentCalls>["data"]

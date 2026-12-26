@@ -3,6 +3,7 @@ import { supabase } from "@/supabase/client";
 import type { Database } from "@/supabase/types/database_types";
 import useBoundStore from "@/stores/useBoundStore";
 import { CONFIG_STALE_TIME } from "./cacheConfig";
+import { withConnectionResult } from "@/utils/calls";
 import { queryKeys } from "./queryKeys";
 import { throwFunctionError } from "./throwFunctionError";
 
@@ -67,7 +68,7 @@ function isAwaitingRecording(call: CallRow) {
   );
 }
 
-/** Calls that reached the phone network, newest first. */
+/** Newest first. */
 export function useContactCalls(contactId: string) {
   const orgId = useBoundStore((state) => state.ui.activeOrgId);
 
@@ -79,11 +80,10 @@ export function useContactCalls(contactId: string) {
         .select()
         .eq("organization_id", orgId!)
         .eq("contact_id", contactId)
-        .neq("status", "created")
         .order("created_at", { ascending: false })
         .limit(50)
         .throwOnError();
-      return data ?? [];
+      return withConnectionResult(data ?? []);
     },
     enabled: !!orgId && !!contactId,
     refetchInterval: (query) =>
@@ -91,7 +91,7 @@ export function useContactCalls(contactId: string) {
   });
 }
 
-/** The whole workspace's latest calls that reached the phone network. */
+/** The whole workspace's latest calls. */
 export function useRecentCalls() {
   const orgId = useBoundStore((state) => state.ui.activeOrgId);
 
@@ -104,11 +104,10 @@ export function useRecentCalls() {
           "*, contact:contacts!calls_contact_id_fkey(name, addresses:contacts_addresses(address, extra, service))",
         )
         .eq("organization_id", orgId!)
-        .neq("status", "created")
         .order("created_at", { ascending: false })
         .limit(50)
         .throwOnError();
-      return data ?? [];
+      return withConnectionResult(data ?? []);
     },
     enabled: !!orgId,
   });

@@ -210,7 +210,15 @@ export default function PersonHistory({
               ? formatCallDuration(call.duration_seconds)
               : null,
           ]}
-          title={t(CALL_STATUS_LABELS[call.status] ?? "Call")}
+          title={
+            <span
+              className={
+                call.status === "not_connected" ? "text-destructive" : undefined
+              }
+            >
+              {t(CALL_STATUS_LABELS[call.status] ?? "Call")}
+            </span>
+          }
         >
           {call.recording_sid && (
             <CallRecording
