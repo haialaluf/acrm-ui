@@ -80,6 +80,21 @@ async function runPool<T, R>(
   await Promise.all(workers);
 }
 
+/**
+ * Holds a row back until earlier rows with one of its addresses are saved.
+ * Saved together, both would try to create the same contact and one would fail.
+ */
+function takeTurns() {
+  const lastByAddress = new Map<string, Promise<unknown>>();
+
+  return <R>(addresses: string[], save: () => Promise<R>): Promise<R> => {
+    const earlier = addresses.flatMap((a) => lastByAddress.get(a) ?? []);
+    const saved = Promise.all(earlier).then(save);
+    for (const a of addresses) lastByAddress.set(a, saved);
+    return saved;
+  };
+}
+
 type RowOutcome =
   | { action: string; lead?: "opened" | "failed" }
   | { error: true };
@@ -139,44 +154,54 @@ export function useImportContacts() {
         }
       }
 
+      const inTurn = takeTurns();
+
+      async function saveRow(
+        c: ImportContactInput,
+        p_addresses: { service: string; address: string }[],
+      ): Promise<RowOutcome> {
+        try {
+          const contactTags = [...new Set([...tags, ...c.tags])];
+          const { data, error } = await supabase.rpc("upsert_contact", {
+            p_organization_id: orgId!,
+            p_strategy: strategy,
+            p_contact: {
+              name: c.name,
+              firstname: c.firstname,
+              surname: c.surname,
+              tags: contactTags,
+            },
+            p_addresses,
+          });
+
+          if (error) throw error;
+          const { action, contact_id } = data as unknown as UpsertContactResult;
+          return {
+            action,
+            lead: action === "skipped" ? undefined : await openLead(contact_id),
+          };
+        } catch {
+          // A single row's failure (network blip, RPC validation error)
+          // must not abort the rest of the file - count it and move on.
+          return { error: true };
+        }
+      }
+
       await runPool<ImportContactInput, RowOutcome>(
         contacts,
-        async (c): Promise<RowOutcome> => {
-          try {
-            const contactTags = [...new Set([...tags, ...c.tags])];
-            const p_addresses = [
-              {
-                service: "whatsapp",
-                address: normalizePhoneNumber(c.phone),
-              },
-              ...(c.email ? [{ service: "email", address: c.email }] : []),
-            ];
+        (c) => {
+          const p_addresses = [
+            {
+              service: "whatsapp",
+              address: normalizePhoneNumber(c.phone),
+            },
+            ...(c.email ? [{ service: "email", address: c.email }] : []),
+          ];
 
-            const { data, error } = await supabase.rpc("upsert_contact", {
-              p_organization_id: orgId,
-              p_strategy: strategy,
-              p_contact: {
-                name: c.name,
-                firstname: c.firstname,
-                surname: c.surname,
-                tags: contactTags,
-              },
-              p_addresses,
-            });
-
-            if (error) throw error;
-            const { action, contact_id } =
-              data as unknown as UpsertContactResult;
-            return {
-              action,
-              lead:
-                action === "skipped" ? undefined : await openLead(contact_id),
-            };
-          } catch {
-            // A single row's failure (network blip, RPC validation error)
-            // must not abort the rest of the file - count it and move on.
-            return { error: true };
-          }
+          return inTurn(
+            p_addresses.map((a) => a.address),
+            () => saveRow(c, p_addresses),
+          );
         },
         (outcome) => {
           if ("error" in outcome) result.failed++;
