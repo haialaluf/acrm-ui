@@ -3,6 +3,9 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/supabase/client";
 import useBoundStore from "@/stores/useBoundStore";
 import { normalizePhoneNumber } from "@/utils/FormatUtils";
+import { queryKeys } from "./queryKeys";
+import type { UpsertContactResult } from "./useContacts";
+import { startLead, type LeadStart } from "./useLeads";
 
 /** A single row already resolved against the chosen column mapping. */
 export type ImportContactInput = {
@@ -22,6 +25,8 @@ export type ImportContactsArgs = {
   contacts: ImportContactInput[];
   /** Tags applied to every imported / merged contact. */
   tags: string[];
+  /** Null leaves everyone out of the process. */
+  lead: LeadStart | null;
 };
 
 export type ImportContactsResult = {
@@ -32,6 +37,9 @@ export type ImportContactsResult = {
   skipped: number;
   /** Rows whose `upsert_contact` call itself failed (network/validation). */
   failed: number;
+  leadsOpened: number;
+  /** People who were saved, but whose lead was not. */
+  leadsFailed: number;
 };
 
 /** Live progress, updated as each individual row resolves. */
@@ -72,7 +80,9 @@ async function runPool<T, R>(
   await Promise.all(workers);
 }
 
-type RowOutcome = { action: string } | { error: true };
+type RowOutcome =
+  | { action: string; lead?: "opened" | "failed" }
+  | { error: true };
 
 /**
  * Bulk-import contacts from a parsed file through `upsert_contact` - the same
@@ -99,6 +109,7 @@ export function useImportContacts() {
       strategy,
       contacts,
       tags,
+      lead,
     }: ImportContactsArgs): Promise<ImportContactsResult> => {
       if (!orgId) throw new Error("No active organization");
 
@@ -109,7 +120,24 @@ export function useImportContacts() {
         updated: 0,
         skipped: 0,
         failed: 0,
+        leadsOpened: 0,
+        leadsFailed: 0,
       };
+
+      // The same person can be in the file twice.
+      const started = new Set<string>();
+
+      async function openLead(contactId: string | null) {
+        if (!lead || !contactId || started.has(contactId)) return;
+        started.add(contactId);
+        try {
+          return (await startLead(orgId!, contactId, lead))
+            ? "opened"
+            : undefined;
+        } catch {
+          return "failed";
+        }
+      }
 
       await runPool<ImportContactInput, RowOutcome>(
         contacts,
@@ -137,7 +165,13 @@ export function useImportContacts() {
             });
 
             if (error) throw error;
-            return data as unknown as { action: string };
+            const { action, contact_id } =
+              data as unknown as UpsertContactResult;
+            return {
+              action,
+              lead:
+                action === "skipped" ? undefined : await openLead(contact_id),
+            };
           } catch {
             // A single row's failure (network blip, RPC validation error)
             // must not abort the rest of the file - count it and move on.
@@ -149,6 +183,11 @@ export function useImportContacts() {
           else if (outcome.action === "skipped") result.skipped++;
           else if (outcome.action === "created") result.added++;
           else result.updated++; // 'updated' or 'merged'
+
+          if ("lead" in outcome) {
+            if (outcome.lead === "opened") result.leadsOpened++;
+            if (outcome.lead === "failed") result.leadsFailed++;
+          }
 
           setProgress((p) => ({ ...p, processed: p.processed + 1 }));
         },
@@ -163,6 +202,9 @@ export function useImportContacts() {
       void queryClient.invalidateQueries({ queryKey: [orgId, "contacts"] });
       void queryClient.invalidateQueries({
         queryKey: [orgId, "contacts_addresses"],
+      });
+      void queryClient.invalidateQueries({
+        queryKey: queryKeys.leads.pipeline(orgId),
       });
     },
   });

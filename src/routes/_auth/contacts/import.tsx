@@ -14,7 +14,10 @@ import DataTable from "@/components/table/DataTable";
 import HeaderButton from "@/components/HeaderButton";
 import { Btn } from "@/components/leads/LeadBits";
 import ContactTagSelect from "@/components/ContactTagSelect";
+import NewLeadFields from "@/components/leads/NewLeadFields";
+import { useNewLead } from "@/components/leads/useNewLead";
 import { useTranslation } from "@/hooks/useTranslation";
+import { useWorkspace } from "@/hooks/useWorkspace";
 import { useContacts } from "@/queries/useContacts";
 import {
   useImportContacts,
@@ -112,6 +115,8 @@ function ImportContacts() {
   const navigate = useNavigate();
   const { data: contacts } = useContacts();
   const importContacts = useImportContacts();
+  const { isTherapy } = useWorkspace();
+  const lead = useNewLead();
 
   const [state, setState] = useState<ImportState>("pick");
   const [file, setFile] = useState<ParsedFile | null>(null);
@@ -263,6 +268,7 @@ function ImportContacts() {
   function resetToPick() {
     setFile(null);
     setTags([]);
+    lead.reset();
     setResult(null);
     setParseError(null);
     setImportError(null);
@@ -304,6 +310,9 @@ function ImportContacts() {
   }
 
   function startImport() {
+    const start = lead.collect();
+    if (start === undefined) return;
+
     // Every "ok" row always goes through upsert_contact. A known "dup" row
     // is only sent when strategy is 'merge' - under 'skip' it would just be
     // a wasted round trip guaranteed to come back skipped, so it's excluded
@@ -328,6 +337,7 @@ function ImportContacts() {
           tags: r.tags,
         })),
         tags,
+        lead: start,
       },
       {
         onSuccess: (res) => {
@@ -558,6 +568,16 @@ function ImportContacts() {
                 </div>
               </div>
 
+              {lead.stage && (
+                <div className="h-px" style={{ background: "var(--border)" }} />
+              )}
+
+              <NewLeadFields
+                lead={lead}
+                label={isTherapy ? t("Open inquiries") : t("Add as leads")}
+                hint={`${t("They start in the stage you choose")}. ${t("Anyone already in the process stays in their stage")}.`}
+              />
+
               <div className="h-px" style={{ background: "var(--border)" }} />
 
               {/* Options */}
@@ -705,6 +725,22 @@ function ImportContacts() {
                   accent="ok"
                   value={result?.added ?? 0}
                 />
+                {(result?.leadsOpened ?? 0) > 0 && (
+                  <SummaryRow
+                    label={fill(t, "Added to {stage}", {
+                      stage: lead.stage?.name ?? "",
+                    })}
+                    accent="ok"
+                    value={result?.leadsOpened ?? 0}
+                  />
+                )}
+                {(result?.leadsFailed ?? 0) > 0 && (
+                  <SummaryRow
+                    label={t("Saved, but not added to the process")}
+                    accent="err"
+                    value={result?.leadsFailed ?? 0}
+                  />
+                )}
                 {handledDuplicates > 0 && (
                   <SummaryRow
                     label={

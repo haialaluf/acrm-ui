@@ -104,7 +104,7 @@ export function FieldInput({
   );
 }
 
-function NextPicker({
+export function NextPicker({
   type,
   onType,
   value,

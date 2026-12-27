@@ -2764,5 +2764,13 @@
   "Declined": "Refusé",
   "Not verified": "Non vérifié",
   "Pending review": "En attente d'examen",
-  "Available without review": "Disponible sans examen"
+  "Available without review": "Disponible sans examen",
+  "They start in the stage you choose": "Le suivi commence à l'étape choisie",
+  "Anyone already in the process stays in their stage": "Les personnes déjà dans le parcours restent à leur étape",
+  "Add as leads": "Ajouter comme prospects",
+  "Open inquiries": "Ouvrir des demandes",
+  "Added to {stage}": "Ajoutés à {stage}",
+  "Saved, but not added to the process": "Enregistrés, mais pas ajoutés au parcours",
+  "The details were saved, but the lead was not opened": "Les informations sont enregistrées, mais le prospect n'a pas été créé",
+  "Try again, or cancel and add them later from their card.": "Réessayez, ou annulez et faites-le plus tard depuis la fiche."
 }

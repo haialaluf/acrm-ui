@@ -2789,5 +2789,13 @@
   "Declined": "Rechazado",
   "Not verified": "Sin verificar",
   "Pending review": "Pendiente de revisión",
-  "Available without review": "Disponible sin revisión"
+  "Available without review": "Disponible sin revisión",
+  "They start in the stage you choose": "Empiezan en la etapa que elijas",
+  "Anyone already in the process stays in their stage": "Quien ya está en el proceso se queda en su etapa",
+  "Add as leads": "Agregar como leads",
+  "Open inquiries": "Abrir consultas",
+  "Added to {stage}": "Agregados a {stage}",
+  "Saved, but not added to the process": "Guardados, pero no agregados al proceso",
+  "The details were saved, but the lead was not opened": "Los datos se guardaron, pero el lead no se abrió",
+  "Try again, or cancel and add them later from their card.": "Inténtalo de nuevo, o cancela y agrégalo más tarde desde su ficha."
 }

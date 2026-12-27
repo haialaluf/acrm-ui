@@ -167,10 +167,28 @@ function useLeadMutationHelpers() {
     });
   }
 
+  async function showOpened(leadId: string, contactId: string) {
+    const lead = await fetchLead(orgId!, leadId).catch(() => null);
+    if (lead) {
+      await updateCachedLeads(queryClient, orgId, (leads) => [
+        lead,
+        ...leads.filter((l) => l.leadgen_id !== leadId),
+      ]);
+    } else {
+      void queryClient.invalidateQueries({
+        queryKey: queryKeys.leads.pipeline(orgId),
+      });
+    }
+    void queryClient.invalidateQueries({
+      queryKey: queryKeys.contacts.lead(orgId, contactId),
+    });
+  }
+
   return {
     orgId,
     queryClient,
     settleAll,
+    showOpened,
     settle: (leadId: string, pipeline: LeadPipeline) =>
       settleAll(new Map([[leadId, pipeline]])),
   };
@@ -446,7 +464,7 @@ export function useRestoreLeads() {
 }
 
 export function useCreateLead() {
-  const { orgId, queryClient } = useLeadMutationHelpers();
+  const { orgId, showOpened } = useLeadMutationHelpers();
 
   return useMutation({
     mutationFn: async (contactId: string) => {
@@ -458,21 +476,66 @@ export function useCreateLead() {
         .throwOnError();
       return data;
     },
-    onSuccess: async (leadId, contactId) => {
-      const lead = await fetchLead(orgId!, leadId).catch(() => null);
-      if (lead) {
-        await updateCachedLeads(queryClient, orgId, (leads) => [
-          lead,
-          ...leads.filter((l) => l.leadgen_id !== leadId),
-        ]);
-      } else {
-        void queryClient.invalidateQueries({
-          queryKey: queryKeys.leads.pipeline(orgId),
-        });
-      }
-      void queryClient.invalidateQueries({
-        queryKey: queryKeys.contacts.lead(orgId, contactId),
-      });
+    onSuccess: showOpened,
+  });
+}
+
+/** How someone who was just added starts. Without `toStage`, in the first
+ *  stage, waiting to be contacted. */
+export type LeadStart = Pick<BulkUpdateInput, "toStage" | "fields" | "next">;
+
+/** Returns null for someone who has a lead already: it stays where it is. */
+export async function startLead(
+  orgId: string,
+  contactId: string,
+  { toStage, fields, next }: LeadStart,
+): Promise<string | null> {
+  const { data: current } = await supabase
+    .from("leads")
+    .select("leadgen_id")
+    .eq("organization_id", orgId)
+    .eq("contact_id", contactId)
+    .is("merged_into", null)
+    .not("pipeline", "is", null)
+    .limit(1)
+    .throwOnError();
+  if (current.length) return null;
+
+  if (!toStage) {
+    const { data } = await supabase
+      .rpc("create_lead", {
+        p_organization_id: orgId,
+        p_contact_id: contactId,
+      })
+      .throwOnError();
+    return data;
+  }
+
+  const { data } = await supabase
+    .rpc("bulk_update_leads", {
+      p_organization_id: orgId,
+      p_contact_ids: [contactId],
+      p_to_stage: toStage,
+      p_fields: fields as Json,
+      p_next: (next ?? undefined) as Json,
+    })
+    .throwOnError();
+  return (data as unknown as BulkLeadResult).changes[0].leadgen_id;
+}
+
+export function useStartLead() {
+  const { orgId, showOpened } = useLeadMutationHelpers();
+
+  return useMutation({
+    mutationFn: ({
+      contactId,
+      start,
+    }: {
+      contactId: string;
+      start: LeadStart;
+    }) => startLead(orgId!, contactId, start),
+    onSuccess: async (leadId, { contactId }) => {
+      if (leadId) await showOpened(leadId, contactId);
     },
   });
 }

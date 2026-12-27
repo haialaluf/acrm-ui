@@ -2820,5 +2820,13 @@
   "Hi {name}, a friendly reminder that the session from {date} is still open{amount}. You can pay at our next meeting or by bank transfer. Thanks!": "היי {name}, תזכורת קטנה שהפגישה מתאריך {date} עדיין לא שולמה{amount}. אפשר לשלם בפגישה הבאה או בהעברה בנקאית. תודה!",
   "Hi {name}, a friendly reminder that {n} sessions since {date} are still open{amount}. You can pay at our next meeting or by bank transfer. Thanks!": "היי {name}, תזכורת קטנה ש-{n} פגישות מאז {date} עדיין לא שולמו{amount}. אפשר לשלם בפגישה הבאה או בהעברה בנקאית. תודה!",
   "Here's a WhatsApp draft. Nothing has been sent; open the patient to review and send.": "הנה טיוטה לוואטסאפ. שום דבר לא נשלח; פתחו את המטופל כדי לבדוק ולשלוח.",
-  "Here are {n} WhatsApp drafts. Nothing has been sent; open the patient to review and send.": "הנה {n} טיוטות לוואטסאפ. שום דבר לא נשלח; פתחו את המטופל כדי לבדוק ולשלוח."
+  "Here are {n} WhatsApp drafts. Nothing has been sent; open the patient to review and send.": "הנה {n} טיוטות לוואטסאפ. שום דבר לא נשלח; פתחו את המטופל כדי לבדוק ולשלוח.",
+  "They start in the stage you choose": "כניסה לתהליך בשלב שתבחרו",
+  "Anyone already in the process stays in their stage": "מי שכבר בתהליך יישאר בשלב שלו",
+  "Add as leads": "הוספה כלידים",
+  "Open inquiries": "פתיחת פניות",
+  "Added to {stage}": "נכנסו לשלב {stage}",
+  "Saved, but not added to the process": "נשמרו, אבל לא נכנסו לתהליך",
+  "The details were saved, but the lead was not opened": "הפרטים נשמרו, אבל הליד לא נפתח",
+  "Try again, or cancel and add them later from their card.": "אפשר לנסות שוב, או לבטל ולהוסיף מאוחר יותר מהכרטיס."
 }

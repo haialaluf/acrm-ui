@@ -1,4 +1,4 @@
-import { useId } from "react";
+import { useId, type ReactNode } from "react";
 import { ConfigProvider, Select } from "antd";
 import {
   Controller,
@@ -18,6 +18,8 @@ type FieldProps = {
   label: string;
   placeholder?: string;
   options: SelectOption[];
+  /** Shows an option as more than its label. */
+  renderOption?: (value: string) => ReactNode;
   disabled?: boolean;
 };
 
@@ -37,6 +39,7 @@ function SelectInput({
   label,
   placeholder,
   options,
+  renderOption,
   disabled,
   multiple,
   value,
@@ -68,6 +71,12 @@ function SelectInput({
           className="text-select w-full"
           placeholder={placeholder || `${t("Select")}...`}
           options={options}
+          optionRender={
+            renderOption && (({ value }) => renderOption(String(value)))
+          }
+          labelRender={
+            renderOption && (({ value }) => renderOption(String(value)))
+          }
           optionFilterProp="label"
           showSearch={options.length > 8}
           disabled={disabled}

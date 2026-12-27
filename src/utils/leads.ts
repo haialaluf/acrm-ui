@@ -64,6 +64,10 @@ export const isOpenPhase = (phase: LeadPhase | undefined) =>
 export const stageOf = (flow: LeadFlow | null | undefined, id: string | null) =>
   flow?.stages.find((s) => s.id === id);
 
+/** Where a new lead starts. Mirrors acrm-api `new_lead_pipeline`. */
+export const firstStage = (flow: LeadFlow | null | undefined) =>
+  flow?.stages.find((s) => s.phase === "new");
+
 export const fieldOf = (flow: LeadFlow, id: string) =>
   flow.fields.find((f) => f.id === id);
 

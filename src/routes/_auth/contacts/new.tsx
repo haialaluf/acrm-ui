@@ -9,7 +9,10 @@ import useBoundStore from "@/stores/useBoundStore";
 import SectionHeader from "@/components/SectionHeader";
 import { useTranslation } from "@/hooks/useTranslation";
 import { useWorkspace } from "@/hooks/useWorkspace";
+import NewLeadFields from "@/components/leads/NewLeadFields";
+import { useNewLead } from "@/components/leads/useNewLead";
 import { useCreateContact } from "@/queries/useContacts";
+import { useStartLead, type LeadStart } from "@/queries/useLeads";
 import { useForm, useFieldArray, Controller } from "react-hook-form";
 import ChatPane from "@/components/ChatPane";
 import SidePanel from "@/components/SidePanel";
@@ -94,11 +97,14 @@ function ContactNew() {
   const router = useRouter();
   const isBesideChat = useBoundStore((state) => !!state.ui.activeThreadKey);
   const createContact = useCreateContact();
+  const startLead = useStartLead();
+  const lead = useNewLead();
   const { conflictsByAddress, checkOnBlur, findConflictBeforeSubmit } =
     useAddressConflicts();
   const [pendingConflict, setPendingConflict] = useState<{
     data: ContactFormValues;
     conflict: AddressConflict;
+    start: LeadStart | null;
   } | null>(null);
 
   // An address handed over from a conversation (see NewContactSearch): a phone
@@ -156,25 +162,39 @@ function ContactNew() {
     });
   }
 
-  function submit(data: ContactFormValues, strategy: "skip" | "merge") {
+  const openLead = (contactId: string, start: LeadStart) =>
+    startLead.mutate(
+      { contactId, start },
+      { onSuccess: () => goToNewContact(contactId) },
+    );
+
+  function submit(
+    data: ContactFormValues,
+    strategy: "skip" | "merge",
+    start: LeadStart | null,
+  ) {
     createContact.mutate(
       { ...data, strategy },
       {
-        onSuccess: (result) => {
+        onSuccess: ({ action, contact_id }) => {
           setPendingConflict(null);
-          if (result.contact_id) goToNewContact(result.contact_id);
+          if (!contact_id) return;
+          if (start && action !== "skipped") openLead(contact_id, start);
+          else goToNewContact(contact_id);
         },
       },
     );
   }
 
   async function onValidSubmit(data: ContactFormValues) {
+    const start = lead.collect();
+    if (start === undefined) return;
     const conflict = await findConflictBeforeSubmit(buildAddresses(data));
     if (conflict) {
-      setPendingConflict({ data, conflict });
+      setPendingConflict({ data, conflict, start });
       return;
     }
-    submit(data, "skip");
+    submit(data, "skip", start);
   }
 
   const emailReg = register("email", {
@@ -189,7 +209,7 @@ function ContactNew() {
             form="contact-form"
             type="submit"
             invalid={!isValid || !isDirty}
-            loading={createContact.isPending}
+            loading={createContact.isPending || startLead.isPending}
             label={t("Create")}
           />
         }
@@ -372,6 +392,12 @@ function ContactNew() {
               {t("Add phone")}
             </button>
 
+            <NewLeadFields
+              lead={lead}
+              label={isTherapy ? t("Open an inquiry") : t("Add as lead")}
+              hint={t("They start in the stage you choose")}
+            />
+
             {createContact.error && (
               <p className="text-destructive text-[13px]">
                 {t("Could not save the contact. Please try again.")}
@@ -400,16 +426,39 @@ function ContactNew() {
           open
           title={t("Merge contacts?")}
           body={
-            <span>
-              {ltrIsolate(pendingConflict.conflict.address)}{" "}
-              {fillOwner(t, pendingConflict.conflict)}
-            </span>
+            <>
+              <span>
+                {ltrIsolate(pendingConflict.conflict.address)}{" "}
+                {fillOwner(t, pendingConflict.conflict)}
+              </span>
+              {pendingConflict.start && (
+                <div className="mt-[8px] text-[13px] text-muted-foreground">
+                  {t("Anyone already in the process stays in their stage")}
+                </div>
+              )}
+            </>
           }
           confirmLabel={t("Merge")}
           danger
           loading={createContact.isPending}
-          onConfirm={() => submit(pendingConflict.data, "merge")}
+          onConfirm={() =>
+            submit(pendingConflict.data, "merge", pendingConflict.start)
+          }
           onCancel={() => setPendingConflict(null)}
+        />
+      )}
+
+      {startLead.variables && (
+        <ConfirmModal
+          open={startLead.isError}
+          title={t("The details were saved, but the lead was not opened")}
+          body={t("Try again, or cancel and add them later from their card.")}
+          confirmLabel={t("Try again")}
+          danger={false}
+          onConfirm={() =>
+            openLead(startLead.variables.contactId, startLead.variables.start)
+          }
+          onCancel={() => goToNewContact(startLead.variables.contactId)}
         />
       )}
     </div>
