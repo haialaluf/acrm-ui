@@ -1209,7 +1209,6 @@
   "Audience": "Público",
   "Automation name": "Nombre de la automatización",
   "Automations": "Automatizaciones",
-  "Back to automations": "Volver a automatizaciones",
   "Before a date": "Antes de una fecha",
   "But none of these tags": "Pero ninguna de estas",
   "CRM": "CRM",
@@ -2861,5 +2860,10 @@
   "What is recorded when someone buys: what they bought, how they pay, and what is left to do until it is paid and delivered.": "Lo que se registra cuando alguien compra: qué compró, cómo paga y qué falta hasta que esté pagado y entregado.",
   "Handed over": "Entregado",
   "New option": "Nueva opción",
-  "New status": "Nuevo estado"
+  "New status": "Nuevo estado",
+  "Your changes to the stages were not saved.": "Los cambios en las etapas no se han guardado.",
+  "The broadcast was not sent, and what you chose is not saved.": "La difusión no se ha enviado y lo que elegiste no se guarda.",
+  "Choose who gets this broadcast.": "Elige quién recibe esta difusión.",
+  "Choose when to send it.": "Elige cuándo enviarla.",
+  "Choose a calendar for the booking link.": "Elige un calendario para el enlace de reserva."
 }

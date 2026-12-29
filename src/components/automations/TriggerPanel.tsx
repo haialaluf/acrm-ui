@@ -22,8 +22,8 @@ import {
   Field,
   inputClass,
   Segmented,
-  selectClass,
-} from "./Fields";
+  Select,
+} from "@/components/builder/Fields";
 import { isMissingAudienceTags } from "./audience";
 
 // antd has no separate "TimePicker" theme key - it reuses DatePicker's.
@@ -155,8 +155,7 @@ export default function TriggerPanel({
       {trigger.kind === "event" && (
         <>
           <Field label={t("Event")}>
-            <select
-              className={selectClass}
+            <Select
               value={trigger.event}
               onChange={(e) =>
                 onChange({
@@ -171,7 +170,7 @@ export default function TriggerPanel({
               </option>
               <option value="tag_added">{t("Tag added to contact")}</option>
               <option value="appointment_booked">{t("Meeting booked")}</option>
-            </select>
+            </Select>
           </Field>
 
           {trigger.event === "tag_added" ? (
@@ -220,8 +219,7 @@ export default function TriggerPanel({
       {trigger.kind === "date" && (
         <>
           <Field label={t("Relative to")}>
-            <select
-              className={selectClass}
+            <Select
               value={trigger.anchor}
               onChange={(e) =>
                 onChange({
@@ -239,7 +237,7 @@ export default function TriggerPanel({
               <option value="contact_field">
                 {t("A date field on the contact")}
               </option>
-            </select>
+            </Select>
           </Field>
 
           <Field label={t("Offset")}>
@@ -256,8 +254,7 @@ export default function TriggerPanel({
                   onChange({ ...trigger, offsetAmount: Number(e.target.value) })
                 }
               />
-              <select
-                className={selectClass}
+              <Select
                 value={trigger.offsetUnit}
                 onChange={(e) =>
                   onChange({
@@ -269,9 +266,8 @@ export default function TriggerPanel({
                 <option value="minutes">{t("minutes")}</option>
                 <option value="hours">{t("hours")}</option>
                 <option value="days">{t("days")}</option>
-              </select>
-              <select
-                className={selectClass}
+              </Select>
+              <Select
                 value={trigger.offsetDir}
                 onChange={(e) =>
                   onChange({
@@ -282,7 +278,7 @@ export default function TriggerPanel({
               >
                 <option value="before">{t("before")}</option>
                 <option value="after">{t("after")}</option>
-              </select>
+              </Select>
             </div>
           </Field>
 
@@ -400,8 +396,7 @@ export default function TriggerPanel({
           </Field>
 
           <Field label={t("Time zone")}>
-            <select
-              className={selectClass}
+            <Select
               value={trigger.tz}
               onChange={(e) => onChange({ ...trigger, tz: e.target.value })}
             >
@@ -410,7 +405,7 @@ export default function TriggerPanel({
                   {tz}
                 </option>
               ))}
-            </select>
+            </Select>
           </Field>
 
           <Divider />

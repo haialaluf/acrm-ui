@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Ellipsis } from "lucide-react";
-import BottomSheet from "@/components/automations/BottomSheet";
+import BottomSheet from "@/components/BottomSheet";
 import { useMenuSections } from "@/hooks/useMenuSections";
 import { useTranslation } from "@/hooks/useTranslation";
 import AccountMenu from "./AccountMenu";

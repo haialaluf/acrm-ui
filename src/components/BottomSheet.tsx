@@ -4,22 +4,25 @@ import { X } from "lucide-react";
 import { useTranslation } from "@/hooks/useTranslation";
 
 /**
- * The phone-sized stand-in for the editor's floating menus and side drawer.
+ * The phone-sized stand-in for floating menus and side panels.
  *
  * Portalled to <body> because the app grid hides and resizes its columns
- * around the editor; a fixed element left inside it is at the mercy of that.
+ * around the page; a fixed element left inside it is at the mercy of that.
  */
 export default function BottomSheet({
   title,
   header,
   footer,
   onClose,
+  isShort = false,
   children,
 }: {
   title?: string;
   header?: ReactNode;
   footer?: ReactNode;
   onClose: () => void;
+  /** Leaves the page behind it in view. */
+  isShort?: boolean;
   children: ReactNode;
 }) {
   const { translate: t } = useTranslation();
@@ -35,14 +38,14 @@ export default function BottomSheet({
   return createPortal(
     <div className="fixed inset-0 z-[70] flex flex-col justify-end">
       <div
-        className="sheet-backdrop-in absolute inset-0 bg-foreground/40"
+        className={`sheet-backdrop-in absolute inset-0 ${isShort ? "bg-foreground/10" : "bg-foreground/40"}`}
         onClick={onClose}
       />
       <div
         role="dialog"
         aria-modal="true"
         aria-label={title}
-        className="sheet-slide-up relative flex max-h-[88dvh] flex-col overflow-hidden rounded-t-[20px] bg-card pb-[env(safe-area-inset-bottom)] shadow-lg"
+        className={`sheet-slide-up relative flex ${isShort ? "max-h-[55dvh]" : "max-h-[88dvh]"} flex-col overflow-hidden rounded-t-[20px] bg-card pb-[env(safe-area-inset-bottom)] shadow-lg`}
       >
         <div className="flex shrink-0 justify-center pb-1 pt-2">
           <span className="h-1 w-9 rounded-full bg-border" />

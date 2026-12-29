@@ -1,7 +1,13 @@
 import PageLoader from "@/components/PageLoader";
-import { useMemo, useState } from "react";
-import { Link, useNavigate } from "@tanstack/react-router";
-import { ArrowLeft, ArrowRight, Check, Zap } from "lucide-react";
+import { type MouseEvent, useMemo, useState } from "react";
+import { useNavigate } from "@tanstack/react-router";
+import { ArrowLeft, ArrowRight, Zap } from "lucide-react";
+import HeaderButton from "@/components/HeaderButton";
+import WithPreview from "@/components/WithPreview";
+import LeaveGuard from "@/components/builder/LeaveGuard";
+import MissingList, { type Missing } from "@/components/builder/MissingList";
+import StepsHeader from "@/components/builder/StepsHeader";
+import { useIsMobile } from "@/hooks/useIsMobile";
 import { useTranslation } from "@/hooks/useTranslation";
 import { useWorkspace } from "@/hooks/useWorkspace";
 import { useCurrentAgent } from "@/queries/useAgents";
@@ -45,10 +51,12 @@ function Wizard({ saved }: { saved: LeadFlow | null }) {
   const [starter, setStarter] = useState<StarterId>(
     isTherapy ? "clinic" : "service",
   );
-  const [flow, setFlow] = useState<LeadFlow>(
+  const [initial, setInitial] = useState<LeadFlow>(
     () => saved ?? starterFlow(starter, t),
   );
+  const [flow, setFlow] = useState(initial);
   const [remap, setRemap] = useState<Record<string, string>>({});
+  const isMobile = useIsMobile();
   const index = steps.findIndex((s) => s.id === step);
 
   const removedWithLeads = useMemo(() => {
@@ -64,146 +72,174 @@ function Wizard({ saved }: { saved: LeadFlow | null }) {
       .filter((s) => s.count > 0);
   }, [saved, flow, leads]);
 
-  const problems = [
-    ...flowProblems(flow, t),
+  const problems: Missing[] = [
+    ...flowProblems(flow, t).map((problem) => ({
+      text: problem.text,
+      onGo: steps.some((s) => s.id === problem.step)
+        ? () => setStep(problem.step)
+        : undefined,
+    })),
     ...removedWithLeads
       .filter((r) => !flow.stages.some((s) => s.id === remap[r.id]))
-      .map((r) => `${t("Choose where to move the leads of")} ${r.name}`),
+      .map((r) => ({
+        text: `${t("Choose where to move the leads of")} ${r.name}`,
+      })),
   ];
 
-  function activate() {
-    if (problems.length) return;
+  const isLast = index === steps.length - 1;
+  const isDirty =
+    JSON.stringify(flow) !== JSON.stringify(initial) ||
+    Object.keys(remap).length > 0;
+
+  const back = () => setStep(steps[index - 1].id);
+  const next = () => setStep(steps[index + 1].id);
+
+  function finish(e: MouseEvent) {
+    // It stands where Continue was, so the second click of a double click there
+    // would save before anything was reviewed.
+    if (e.detail > 1) return;
+    if (problems.length) {
+      setStep("review");
+      return;
+    }
     save.mutate(
       { flow, stageRemap: remap },
-      { onSuccess: () => navigate({ to: "/contacts" }) },
+      {
+        onSuccess: () => navigate({ to: "/contacts", ignoreBlocker: true }),
+        onError: () => setStep("review"),
+      },
     );
   }
 
-  const showPreview = step === "stages" || step === "outcomes";
+  const finishProps = {
+    onClick: finish,
+    disabled: (isLast && problems.length > 0) || (!!saved && !isDirty),
+  };
+
+  const headerAction = (
+    <>
+      {!isMobile && saved && !isLast && (
+        <Btn onClick={next}>{t("Continue")}</Btn>
+      )}
+      {!isMobile && !saved && !isLast && (
+        <HeaderButton label={t("Continue")} onClick={next} />
+      )}
+      {(isMobile ? saved && !isLast : saved || isLast) && (
+        <HeaderButton
+          {...finishProps}
+          icon={saved ? undefined : Zap}
+          label={saved ? t("Save") : t("Activate flow")}
+          loading={save.isPending}
+        />
+      )}
+    </>
+  );
+
+  const fields = (
+    <>
+      {step === "start" && (
+        <StepStart
+          starter={starter}
+          onStarter={(id) => {
+            const next = starterFlow(id, t);
+            setStarter(id);
+            setInitial(next);
+            setFlow(next);
+          }}
+        />
+      )}
+      {step === "stages" && <StepStages flow={flow} setFlow={setFlow} />}
+      {step === "outcomes" && <StepOutcomes flow={flow} setFlow={setFlow} />}
+      {step === "fields" && <StepFields flow={flow} setFlow={setFlow} />}
+      {step === "deal" && <StepDeal flow={flow} setFlow={setFlow} />}
+      {step === "review" && (
+        <>
+          <MissingList
+            className="mb-[18px]"
+            items={
+              save.error
+                ? [...problems, { text: save.error.message }]
+                : problems
+            }
+          />
+          <StepReview
+            flow={flow}
+            removedWithLeads={removedWithLeads}
+            remap={remap}
+            setRemap={setRemap}
+          />
+        </>
+      )}
+    </>
+  );
 
   return (
     <div className="h-full flex flex-col bg-sidebar">
-      <div className="header gap-[12px]">
-        <Link
-          to="/contacts"
-          title={t("Back to the list")}
-          className="p-[8px] rounded-full hover:bg-muted shrink-0 ms-[-8px]"
-        >
-          <ArrowLeft className="w-[24px] h-[24px]" />
-        </Link>
-        <div className="header-title">
-          {saved ? t("Edit stages") : t("Set up stages")}
-        </div>
-        <div className="ms-auto flex items-center gap-[6px] shrink-0">
-          {steps.map((s, j) => (
-            <span key={s.id} className="inline-flex items-center gap-[6px]">
-              {j > 0 && (
-                <span
-                  className={`h-[2px] w-[8px] md:w-[18px] rounded ${j <= index ? "bg-primary" : "bg-border"}`}
-                />
-              )}
-              <button
-                type="button"
-                onClick={() => setStep(s.id)}
-                className="inline-flex items-center gap-[6px]"
-              >
-                <span
-                  className={`w-[22px] h-[22px] rounded-full text-[12px] inline-flex items-center justify-center ${
-                    j === index
-                      ? "bg-primary text-primary-foreground"
-                      : j < index
-                        ? "bg-primary/15 text-primary"
-                        : "bg-muted text-muted-foreground"
-                  }`}
-                >
-                  {j < index ? <Check className="w-[13px] h-[13px]" /> : j + 1}
-                </span>
-                <span
-                  className={`hidden lg:inline text-[13px] ${
-                    j === index ? "font-semibold" : "text-muted-foreground"
-                  }`}
-                >
-                  {t(s.label)}
-                </span>
-              </button>
-            </span>
-          ))}
-        </div>
-      </div>
+      <StepsHeader
+        title={saved ? t("Edit stages") : t("Set up stages")}
+        onBack={
+          index > 0 && !isMobile
+            ? back
+            : () => void navigate({ to: "/contacts" })
+        }
+        steps={steps.map(({ id, label }) => ({ id, label: t(label) }))}
+        current={step}
+        onStep={(id) => setStep(id as StepId)}
+        isFree
+        action={headerAction}
+      />
 
-      <div className="grow overflow-y-auto">
-        <div
-          className={`mx-auto flex gap-[32px] px-[20px] py-[20px] md:py-[24px] ${
-            showPreview ? "max-w-[1320px]" : "max-w-[860px]"
-          }`}
-        >
-          <div className="grow min-w-0">
-            {step === "start" && (
-              <StepStart
-                starter={starter}
-                onStarter={(id) => {
-                  setStarter(id);
-                  setFlow(starterFlow(id, t));
-                }}
-              />
-            )}
-            {step === "stages" && <StepStages flow={flow} setFlow={setFlow} />}
-            {step === "outcomes" && (
-              <StepOutcomes flow={flow} setFlow={setFlow} />
-            )}
-            {step === "fields" && <StepFields flow={flow} setFlow={setFlow} />}
-            {step === "deal" && <StepDeal flow={flow} setFlow={setFlow} />}
-            {step === "review" && (
-              <StepReview
-                flow={flow}
-                removedWithLeads={removedWithLeads}
-                remap={remap}
-                setRemap={setRemap}
-              />
-            )}
-            {step === "review" && (problems.length > 0 || save.error) && (
-              <div className="mt-[14px] text-[13px] text-destructive flex flex-col gap-[4px]">
-                {problems.map((p) => (
-                  <div key={p}>{p}</div>
-                ))}
-                {save.error && <div>{save.error.message}</div>}
-              </div>
-            )}
-          </div>
-          {showPreview && (
-            <div className="hidden xl:block w-[340px] shrink-0">
-              <div className="sticky top-0">
-                <SetupPreview flow={flow} />
-              </div>
+      {step === "stages" || step === "outcomes" ? (
+        <WithPreview
+          key={step}
+          layout="wideForm"
+          preview={
+            <div className="p-[16px] max-md:hidden">
+              <SetupPreview flow={flow} />
             </div>
+          }
+        >
+          {fields}
+        </WithPreview>
+      ) : (
+        <div key={step} className="grow min-h-0 overflow-y-auto">
+          <div className="mx-auto max-w-[860px] px-[20px] pt-[20px] pb-[24px]">
+            {fields}
+          </div>
+        </div>
+      )}
+
+      {isMobile && (
+        <div className="flex items-center gap-[8px] px-[20px] h-[64px] shrink-0 border-t border-border bg-background">
+          {index > 0 && (
+            <Btn onClick={back}>
+              <ArrowLeft className="w-[15px] h-[15px]" />
+              {t("Previous")}
+            </Btn>
+          )}
+          <div className="grow" />
+          {isLast ? (
+            <Btn
+              {...finishProps}
+              kind="primary"
+              disabled={finishProps.disabled || save.isPending}
+            >
+              <Zap className="w-[15px] h-[15px]" />
+              {saved ? t("Save flow") : t("Activate flow")}
+            </Btn>
+          ) : (
+            <Btn kind="primary" onClick={next}>
+              {t("Next")}
+              <ArrowRight className="w-[15px] h-[15px]" />
+            </Btn>
           )}
         </div>
-      </div>
+      )}
 
-      <div className="flex items-center gap-[8px] px-[20px] h-[64px] shrink-0 border-t border-border bg-background">
-        {index > 0 && (
-          <Btn onClick={() => setStep(steps[index - 1].id)}>
-            <ArrowLeft className="w-[15px] h-[15px]" />
-            {t("Previous")}
-          </Btn>
-        )}
-        <div className="grow" />
-        {index < steps.length - 1 ? (
-          <Btn kind="primary" onClick={() => setStep(steps[index + 1].id)}>
-            {t("Next")}
-            <ArrowRight className="w-[15px] h-[15px]" />
-          </Btn>
-        ) : (
-          <Btn
-            kind="primary"
-            onClick={activate}
-            disabled={problems.length > 0 || save.isPending}
-          >
-            <Zap className="w-[15px] h-[15px]" />
-            {saved ? t("Save flow") : t("Activate flow")}
-          </Btn>
-        )}
-      </div>
+      <LeaveGuard
+        isDirty={isDirty}
+        body={t("Your changes to the stages were not saved.")}
+      />
     </div>
   );
 }

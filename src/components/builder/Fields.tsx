@@ -1,12 +1,7 @@
-import type { ReactNode } from "react";
+import type { ComponentProps, ReactNode } from "react";
+import { ChevronDown } from "lucide-react";
 
-/**
- * Drawer form primitives.
- *
- * Local rather than antd, matching what the bulk-send wizard did for the same
- * reason: the design's drawer is a dense, borderless form on a muted fill, and
- * restyling antd's Form/Input to it costs more than the twenty lines here.
- */
+/** The fields of a builder: a dense form on a muted fill. */
 
 export function Field({
   label,
@@ -53,9 +48,23 @@ export const inputBase =
 /** The common case: a field that fills its row. */
 export const inputClass = "w-full " + inputBase;
 
-export const selectBase = inputBase + " appearance-none pe-8 bg-no-repeat";
-
-export const selectClass = "w-full " + selectBase;
+/** The phone's own list, or the browser's. Its options are children, in an
+ *  `optgroup` where they need a heading. `className` sets the width. */
+export function Select({
+  className = "w-full",
+  isDense = false,
+  ...props
+}: ComponentProps<"select"> & { isDense?: boolean }) {
+  return (
+    <div className={`relative ${className}`}>
+      <select
+        {...props}
+        className={`${inputClass} appearance-none truncate !pe-[30px] ${isDense ? "!py-[5px]" : ""}`}
+      />
+      <ChevronDown className="pointer-events-none absolute end-[10px] top-1/2 -translate-y-1/2 w-[15px] h-[15px] text-muted-foreground" />
+    </div>
+  );
+}
 
 export function Segmented<T extends string>({
   value,

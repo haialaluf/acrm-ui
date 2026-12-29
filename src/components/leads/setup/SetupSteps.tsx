@@ -1,17 +1,15 @@
 import { useState } from "react";
-import {
-  ArrowRight,
-  ChevronDown,
-  ChevronRight,
-  ChevronUp,
-  Lock,
-  Plus,
-  Trash2,
-  X,
-} from "lucide-react";
+import { ArrowRight, ChevronRight, Lock, Plus, X } from "lucide-react";
 import Switch from "@/components/Switch";
 import TemplateStepFields from "@/components/automations/TemplateStepFields";
-import { inputClass, selectClass } from "@/components/automations/Fields";
+import ChoiceCard from "@/components/builder/ChoiceCard";
+import { inputClass, Select } from "@/components/builder/Fields";
+import {
+  AddRow,
+  Card,
+  MoveButtons,
+  RemoveButton,
+} from "@/components/builder/Rows";
 import { useTranslation } from "@/hooks/useTranslation";
 import { useApprovedTemplates } from "@/queries/useAutomations";
 import type {
@@ -53,22 +51,6 @@ const FIELD_TYPES: Record<PlainType, string> = {
   select: "Choice",
   date: "Date",
 };
-
-export function Card({
-  children,
-  className = "",
-}: {
-  children: React.ReactNode;
-  className?: string;
-}) {
-  return (
-    <div
-      className={`rounded-2xl border border-border bg-background ${className}`}
-    >
-      {children}
-    </div>
-  );
-}
 
 export function SectionTitle({ title, sub }: { title: string; sub?: string }) {
   return (
@@ -169,21 +151,13 @@ export function StepStart({
       />
       <div className="grid gap-[10px] grid-cols-[repeat(auto-fit,minmax(200px,1fr))]">
         {STARTERS.map((s) => (
-          <button
+          <ChoiceCard
             key={s.id}
-            type="button"
+            title={t(s.name)}
+            description={t(s.desc)}
+            isSelected={starter === s.id}
             onClick={() => onStarter(s.id)}
-            className={`text-start rounded-2xl p-[16px] flex flex-col gap-[6px] ${
-              starter === s.id
-                ? "border-2 border-primary bg-primary/5 p-[15px]"
-                : "border border-border bg-background"
-            }`}
-          >
-            <span className="text-[15px] font-semibold">{t(s.name)}</span>
-            <span className="text-[13px] text-muted-foreground">
-              {t(s.desc)}
-            </span>
-          </button>
+          />
         ))}
       </div>
       <div className="text-[13px] text-muted-foreground mt-[16px]">
@@ -274,27 +248,13 @@ export function StepStages({
                     i ? "border-t border-border" : ""
                   }`}
                 >
-                  <div className="flex flex-col">
-                    <button
-                      type="button"
-                      title={t("Move up")}
-                      aria-label={`${t("Move up")}: ${s.name}`}
-                      disabled={i === 0}
-                      onClick={() => move(s.id, -1)}
-                      className="px-[5px] py-[2px] pointer-coarse:px-[10px] pointer-coarse:py-[8px] rounded-[5px] text-muted-foreground hover:bg-accent disabled:opacity-30"
-                    >
-                      <ChevronUp className="w-[13px] h-[13px]" />
-                    </button>
-                    <button
-                      type="button"
-                      title={t("Move down")}
-                      aria-label={`${t("Move down")}: ${s.name}`}
-                      onClick={() => move(s.id, 1)}
-                      className="px-[5px] py-[2px] pointer-coarse:px-[10px] pointer-coarse:py-[8px] rounded-[5px] text-muted-foreground hover:bg-accent disabled:opacity-30"
-                    >
-                      <ChevronDown className="w-[13px] h-[13px]" />
-                    </button>
-                  </div>
+                  <MoveButtons
+                    name={s.name}
+                    onUp={i > 0 ? () => move(s.id, -1) : undefined}
+                    onDown={
+                      i < list.length - 1 ? () => move(s.id, 1) : undefined
+                    }
+                  />
                   <button
                     type="button"
                     title={t("Color")}
@@ -324,29 +284,22 @@ export function StepStages({
                       onChange={(requires) => update(s.id, { requires })}
                     />
                   </div>
-                  <button
-                    type="button"
+                  <RemoveButton
+                    name={s.name}
                     onClick={() => remove(s.id)}
-                    disabled={list.length === 1}
-                    title={
+                    disabledReason={
                       list.length === 1
                         ? t("Each phase needs a stage")
-                        : t("Delete")
+                        : undefined
                     }
-                    className="p-[6px] rounded-full text-muted-foreground hover:bg-muted disabled:opacity-30"
-                  >
-                    <Trash2 className="w-[15px] h-[15px]" />
-                  </button>
+                  />
                 </div>
               ))}
-              <button
-                type="button"
+              <AddRow
+                className="border-t border-border"
+                label={t("Add stage")}
                 onClick={() => add(phase)}
-                className="flex items-center gap-[6px] px-[16px] py-[10px] text-[13px] w-full border-t border-border text-primary"
-              >
-                <Plus className="w-[14px] h-[14px]" />
-                {t("Add stage")}
-              </button>
+              />
             </Card>
           );
         })}
@@ -457,7 +410,7 @@ export function StepOutcomes({
       />
       <div className="grid gap-[14px] grid-cols-1 md:grid-cols-[minmax(0,260px)_minmax(0,1fr)]">
         <Card className="p-[6px] self-start">
-          {flow.outcomes.map((o) => {
+          {flow.outcomes.map((o, i) => {
             const target = flow.stages.find((s) => s.id === o.to_stage);
             return (
               <div
@@ -481,43 +434,24 @@ export function StepOutcomes({
                     )}
                   </div>
                 </div>
-                <div className="flex flex-col md:opacity-0 group-hover:opacity-100 focus-within:opacity-100">
-                  <button
-                    type="button"
-                    title={t("Move up")}
-                    aria-label={t("Move up")}
-                    className="px-[5px] py-[2px] pointer-coarse:px-[10px] pointer-coarse:py-[8px] rounded-[5px] hover:bg-accent"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      move(o.id, -1);
-                    }}
-                  >
-                    <ChevronUp className="w-[12px] h-[12px]" />
-                  </button>
-                  <button
-                    type="button"
-                    title={t("Move down")}
-                    aria-label={t("Move down")}
-                    className="px-[5px] py-[2px] pointer-coarse:px-[10px] pointer-coarse:py-[8px] rounded-[5px] hover:bg-accent"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      move(o.id, 1);
-                    }}
-                  >
-                    <ChevronDown className="w-[12px] h-[12px]" />
-                  </button>
-                </div>
+                <MoveButtons
+                  name={o.label}
+                  className="md:opacity-0 group-hover:opacity-100 focus-within:opacity-100"
+                  onUp={i > 0 ? () => move(o.id, -1) : undefined}
+                  onDown={
+                    i < flow.outcomes.length - 1
+                      ? () => move(o.id, 1)
+                      : undefined
+                  }
+                />
               </div>
             );
           })}
-          <button
-            type="button"
+          <AddRow
+            className="!px-[10px]"
+            label={t("Add outcome")}
             onClick={add}
-            className="flex items-center gap-[6px] px-[10px] py-[9px] text-[13px] w-full text-primary"
-          >
-            <Plus className="w-[14px] h-[14px]" />
-            {t("Add outcome")}
-          </button>
+          />
         </Card>
 
         {outcome && (
@@ -531,9 +465,8 @@ export function StepOutcomes({
                   className={inputClass}
                 />
               </div>
-              <button
-                type="button"
-                title={t("Delete")}
+              <RemoveButton
+                name={outcome.label}
                 onClick={() => {
                   setFlow({
                     ...flow,
@@ -541,10 +474,7 @@ export function StepOutcomes({
                   });
                   setSelectedId(null);
                 }}
-                className="p-[8px] rounded-full text-muted-foreground hover:bg-muted"
-              >
-                <Trash2 className="w-[16px] h-[16px]" />
-              </button>
+              />
             </div>
 
             <div>
@@ -570,10 +500,9 @@ export function StepOutcomes({
             <div className="grid gap-[14px] grid-cols-[repeat(auto-fit,minmax(200px,1fr))]">
               <div>
                 <div className="label">{t("Moves to stage")}</div>
-                <select
+                <Select
                   value={outcome.to_stage ?? ""}
                   onChange={(e) => update({ to_stage: e.target.value || null })}
-                  className={selectClass}
                 >
                   <option value="">{t("Stays in the same stage")}</option>
                   {flow.stages.map((s) => (
@@ -581,7 +510,7 @@ export function StepOutcomes({
                       {s.name || t("Untitled stage")}
                     </option>
                   ))}
-                </select>
+                </Select>
               </div>
               <div className="flex items-center gap-[10px] pt-[22px]">
                 <Switch
@@ -600,12 +529,11 @@ export function StepOutcomes({
               <div className="grid gap-[14px] grid-cols-[repeat(auto-fit,minmax(200px,1fr))]">
                 <div>
                   <div className="label">{t("Next step")}</div>
-                  <select
+                  <Select
                     value={outcome.next_type ?? "call"}
                     onChange={(e) =>
                       update({ next_type: e.target.value as LeadNextType })
                     }
-                    className={selectClass}
                   >
                     {(Object.keys(NEXT_TYPE_LABELS) as LeadNextType[]).map(
                       (k) => (
@@ -614,16 +542,15 @@ export function StepOutcomes({
                         </option>
                       ),
                     )}
-                  </select>
+                  </Select>
                 </div>
                 <div>
                   <div className="label">{t("When")}</div>
-                  <select
+                  <Select
                     value={outcome.next_in}
                     onChange={(e) =>
                       update({ next_in: e.target.value as LeadNextIn })
                     }
-                    className={selectClass}
                   >
                     {(Object.keys(NEXT_IN_LABELS) as LeadNextIn[])
                       .filter((k) => k !== "none")
@@ -632,7 +559,7 @@ export function StepOutcomes({
                           {t(NEXT_IN_LABELS[k])}
                         </option>
                       ))}
-                  </select>
+                  </Select>
                 </div>
               </div>
             )}
@@ -713,7 +640,7 @@ export function FieldRow({
         aria-label={t("Field name")}
         className={inputClass + " !w-[180px]"}
       />
-      <select
+      <Select
         value={field.type}
         aria-label={`${t("Type")}: ${field.label}`}
         onChange={(e) => {
@@ -723,19 +650,19 @@ export function FieldRow({
             options: type === "select" ? (field.options ?? []) : undefined,
           });
         }}
-        className={selectClass + " !w-[130px]"}
+        className="w-[130px]"
       >
         {(Object.keys(FIELD_TYPES) as PlainType[]).map((k) => (
           <option key={k} value={k}>
             {t(FIELD_TYPES[k])}
           </option>
         ))}
-      </select>
+      </Select>
       <div className="grow min-w-[200px] flex flex-col gap-[6px]">
         {field.type === "select" && (
           <input
             defaultValue={(field.options ?? []).join(", ")}
-            onBlur={(e) => onChange({ options: splitList(e.target.value) })}
+            onChange={(e) => onChange({ options: splitList(e.target.value) })}
             placeholder={t("Options, separated by commas")}
             aria-label={`${t("Options, separated by commas")}: ${field.label}`}
             className={inputClass}
@@ -743,35 +670,8 @@ export function FieldRow({
         )}
         {children}
       </div>
-      <button
-        type="button"
-        title={t("Delete")}
-        aria-label={`${t("Delete")}: ${field.label}`}
-        onClick={onRemove}
-        className="p-[6px] rounded-full text-muted-foreground hover:bg-muted"
-      >
-        <Trash2 className="w-[15px] h-[15px]" />
-      </button>
+      <RemoveButton name={field.label} onClick={onRemove} />
     </div>
-  );
-}
-
-export function AddRow({
-  label,
-  onClick,
-}: {
-  label: string;
-  onClick: () => void;
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className="flex items-center gap-[6px] px-[16px] py-[11px] text-[13px] w-full text-primary"
-    >
-      <Plus className="w-[14px] h-[14px]" />
-      {label}
-    </button>
   );
 }
 
@@ -816,7 +716,7 @@ export function StepFields({
               >
                 <input
                   defaultValue={(f.form_keys ?? []).join(", ")}
-                  onBlur={(e) => {
+                  onChange={(e) => {
                     const keys = splitList(e.target.value);
                     update(f.id, { form_keys: keys.length ? keys : undefined });
                   }}
@@ -928,10 +828,10 @@ export function StepReview({
               <span className="text-[14px] min-w-[160px]">
                 {r.name} ({r.count})
               </span>
-              <select
+              <Select
                 value={remap[r.id] ?? ""}
                 onChange={(e) => setRemap({ ...remap, [r.id]: e.target.value })}
-                className={selectClass + " !w-[220px]"}
+                className="w-[220px]"
               >
                 <option value="">{t("Choose a stage")}</option>
                 {flow.stages.map((s) => (
@@ -939,7 +839,7 @@ export function StepReview({
                     {s.name}
                   </option>
                 ))}
-              </select>
+              </Select>
             </div>
           ))}
         </Card>
@@ -969,31 +869,57 @@ export function SetupPreview({ flow }: { flow: LeadFlow }) {
   );
 }
 
+export type FlowProblem = {
+  text: string;
+  /** The step it is fixed in. */
+  step: "stages" | "outcomes" | "fields" | "deal";
+};
+
 /** Client-side check mirroring `lead_flow_validate`, so the wizard can point
  *  at the problem before the server rejects the save. */
-export function flowProblems(flow: LeadFlow, t: (s: string) => string) {
-  const problems: string[] = [];
+export function flowProblems(
+  flow: LeadFlow,
+  t: (s: string) => string,
+): FlowProblem[] {
+  const problems: FlowProblem[] = [];
+  const inDeal = dealFields(flow)?.ids;
+  const checkFields = (
+    isWrong: (field: LeadField) => boolean,
+    text: string,
+  ) => {
+    const wrong = flow.fields.find(isWrong);
+    if (!wrong) return;
+    problems.push({ text, step: inDeal?.has(wrong.id) ? "deal" : "fields" });
+  };
+
   for (const phase of PHASES) {
     if (!flow.stages.some((s) => s.phase === phase)) {
-      problems.push(`${t("Add a stage to")} ${t(PHASE_LABELS[phase])}`);
+      problems.push({
+        text: `${t("Add a stage to")} ${t(PHASE_LABELS[phase])}`,
+        step: "stages",
+      });
     }
   }
-  if (flow.stages.some((s) => !s.name.trim()))
-    problems.push(t("Every stage needs a name"));
-  if (flow.fields.some((f) => !f.label.trim()))
-    problems.push(t("Every field needs a name"));
-  if (
-    flow.fields.some((f) => f.type === "select" && !(f.options ?? []).length)
-  ) {
-    problems.push(t("Choice fields need options"));
+  if (flow.stages.some((s) => !s.name.trim())) {
+    problems.push({ text: t("Every stage needs a name"), step: "stages" });
   }
-  if (flow.fields.some((f) => f.products?.some((p) => !p.name.trim()))) {
-    problems.push(t("Every product needs a name"));
+  checkFields((f) => !f.label.trim(), t("Every field needs a name"));
+  checkFields(
+    (f) => f.type === "select" && !(f.options ?? []).length,
+    t("Choice fields need options"),
+  );
+  checkFields(
+    (f) => !!f.products?.some((p) => !p.name.trim()),
+    t("Every product needs a name"),
+  );
+  if (flow.outcomes.some((o) => !o.label.trim())) {
+    problems.push({ text: t("Every outcome needs a label"), step: "outcomes" });
   }
-  if (flow.outcomes.some((o) => !o.label.trim()))
-    problems.push(t("Every outcome needs a label"));
   if (flow.outcomes.some((o) => o.template && !o.template.id)) {
-    problems.push(t("Pick a template for each automatic message"));
+    problems.push({
+      text: t("Pick a template for each automatic message"),
+      step: "outcomes",
+    });
   }
   return problems;
 }

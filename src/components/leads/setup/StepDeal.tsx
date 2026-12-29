@@ -1,5 +1,5 @@
-import { Trash2 } from "lucide-react";
-import { inputClass } from "@/components/automations/Fields";
+import { inputClass } from "@/components/builder/Fields";
+import { AddRow, Card, RemoveButton } from "@/components/builder/Rows";
 import Checkbox from "@/components/Checkbox";
 import Switch from "@/components/Switch";
 import { useTranslation } from "@/hooks/useTranslation";
@@ -14,13 +14,7 @@ import {
   startDeals,
   stopDeals,
 } from "./dealSetup";
-import {
-  AddRow,
-  Card,
-  FieldRow,
-  SectionTitle,
-  type SetFlow,
-} from "./SetupSteps";
+import { FieldRow, SectionTitle, type SetFlow } from "./SetupSteps";
 
 function CardTitle({ title, hint }: { title: string; hint: string }) {
   return (
@@ -74,15 +68,10 @@ function Products({
             aria-label={`${t("Price")}: ${product.name}`}
             className={inputClass + " !w-[110px] shrink-0"}
           />
-          <button
-            type="button"
-            title={t("Delete")}
-            aria-label={`${t("Delete")}: ${product.name}`}
+          <RemoveButton
+            name={product.name}
             onClick={() => onChange(products.filter((_, at) => at !== i))}
-            className="p-[6px] rounded-full shrink-0 text-muted-foreground hover:bg-muted"
-          >
-            <Trash2 className="w-[15px] h-[15px]" />
-          </button>
+          />
         </div>
       ))}
       <AddRow

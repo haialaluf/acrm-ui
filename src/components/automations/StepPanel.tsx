@@ -16,8 +16,8 @@ import {
   inputBase,
   inputClass,
   Segmented,
-  selectClass,
-} from "./Fields";
+  Select,
+} from "@/components/builder/Fields";
 
 /**
  * Per-step configuration, one branch of the switch per step type.
@@ -60,8 +60,7 @@ export default function StepPanel({
                 onChange({ ...step, amount: Number(e.target.value) })
               }
             />
-            <select
-              className={selectClass}
+            <Select
               value={step.unit}
               onChange={(e) =>
                 onChange({ ...step, unit: e.target.value as TimeUnit })
@@ -70,7 +69,7 @@ export default function StepPanel({
               <option value="minutes">{t("minutes")}</option>
               <option value="hours">{t("hours")}</option>
               <option value="days">{t("days")}</option>
-            </select>
+            </Select>
           </div>
         </Field>
       );
@@ -315,8 +314,7 @@ export default function StepPanel({
                 )}
               />
             ) : (
-              <select
-                className={selectClass}
+              <Select
                 value={step.agentIds?.[0] ?? ""}
                 onChange={(e) =>
                   onChange({ ...step, agentIds: [e.target.value] })
@@ -341,7 +339,7 @@ export default function StepPanel({
                       </option>
                     ))}
                 </optgroup>
-              </select>
+              </Select>
             )}
           </Field>
 
@@ -390,8 +388,7 @@ export default function StepPanel({
       return (
         <>
           <Field label={t("Agent")}>
-            <select
-              className={selectClass}
+            <Select
               value={step.agentId}
               onChange={(e) => onChange({ ...step, agentId: e.target.value })}
             >
@@ -401,7 +398,7 @@ export default function StepPanel({
                   {a.name}
                 </option>
               ))}
-            </select>
+            </Select>
           </Field>
 
           {backOfficeAgents.length === 0 && (

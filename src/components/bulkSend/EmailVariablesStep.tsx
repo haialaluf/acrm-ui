@@ -1,5 +1,6 @@
 import HeaderButton from "@/components/HeaderButton";
 import WithPreview from "@/components/WithPreview";
+import MissingList from "@/components/builder/MissingList";
 import EmailPreviewFrame from "@/components/emailTemplate/EmailPreviewFrame";
 import EmailVarsEditor from "@/components/templateFill/EmailVarsEditor";
 import { useTranslation } from "@/hooks/useTranslation";
@@ -73,10 +74,14 @@ export default function EmailVariablesStep({
           emptyLabel={t("This template has no variables - nothing to fill in.")}
         />
         {unfilled.length > 0 && (
-          <div className="mt-[12px] text-[13px] text-destructive-strong">
-            {t("Fill in")} {unfilled.map((n) => `{{${n}}}`).join(", ")} -{" "}
-            {t("a custom slot left empty is a gap in every copy.")}
-          </div>
+          <MissingList
+            className="mt-[12px]"
+            items={[
+              {
+                text: `${t("Fill in")} ${unfilled.map((n) => `{{${n}}}`).join(", ")} - ${t("a custom slot left empty is a gap in every copy.")}`,
+              },
+            ]}
+          />
         )}
       </WithPreview>
     </>

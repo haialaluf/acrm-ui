@@ -2500,7 +2500,6 @@
   "Step settings": "Paramètres de l'étape",
   "Delete step": "Supprimer l'étape",
   "Duplicate": "Dupliquer",
-  "Back to automations": "Retour aux automatisations",
   "Automation name": "Nom de l'automatisation",
   "Stats": "Statistiques",
   "Contact tags": "Étiquettes du contact",
@@ -2836,5 +2835,10 @@
   "What is recorded when someone buys: what they bought, how they pay, and what is left to do until it is paid and delivered.": "Ce qui est enregistré quand quelqu'un achète : ce qu'il a acheté, comment il paie et ce qui reste à faire jusqu'au paiement et à la livraison.",
   "Handed over": "Livré",
   "New option": "Nouvelle option",
-  "New status": "Nouveau statut"
+  "New status": "Nouveau statut",
+  "Your changes to the stages were not saved.": "Vos modifications des étapes n'ont pas été enregistrées.",
+  "The broadcast was not sent, and what you chose is not saved.": "La diffusion n'a pas été envoyée et vos choix ne sont pas enregistrés.",
+  "Choose who gets this broadcast.": "Choisissez qui reçoit cette diffusion.",
+  "Choose when to send it.": "Choisissez quand l'envoyer.",
+  "Choose a calendar for the booking link.": "Choisissez un calendrier pour le lien de réservation."
 }

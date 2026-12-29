@@ -42,6 +42,7 @@ import { fill } from "@/utils/fill";
 import { formatPhoneNumber } from "@/utils/FormatUtils";
 
 import type { WizardPlace } from "@/components/bulkSend/WizardHeader";
+import LeaveGuard from "@/components/builder/LeaveGuard";
 import RecipientsStep from "@/components/bulkSend/RecipientsStep";
 import TemplateStep from "@/components/bulkSend/TemplateStep";
 import ManageTemplatesOverlay from "@/components/bulkSend/ManageTemplatesOverlay";
@@ -96,7 +97,6 @@ import {
   type ScheduleMode,
   type Scheduling,
   type Stage,
-  STEP_FOR,
   type VarValue,
 } from "@/components/bulkSend/types";
 
@@ -302,6 +302,19 @@ function BulkSendWizard() {
   // picked, keyed by absolute batch index.
   const [scheduleMode, setScheduleMode] = useState<ScheduleMode>("auto");
   const [batchSchedule, setBatchSchedule] = useState<BatchSchedule>({});
+  // Being prefilled from another page is not work that leaving would lose.
+  const [isTouched, setIsTouched] = useState(false);
+  const byHand =
+    <A extends unknown[]>(set: (...args: A) => void) =>
+    (...args: A) => {
+      setIsTouched(true);
+      set(...args);
+    };
+  const isUnsent =
+    isTouched &&
+    selectedIds.size > 0 &&
+    stage !== "sending" &&
+    stage !== "done";
   const [progress, setProgress] = useState({ sent: 0, failed: 0 });
   // How many messages were scheduled for later days (split sends). Surfaced on
   // the sending/done screens as "X sent today · Y scheduled".
@@ -802,6 +815,7 @@ function BulkSendWizard() {
   function reset() {
     setStage("template");
     setSelectedIds(new Set());
+    setIsTouched(false);
     setChosenIds(null);
     setResendCount(0);
     setTemplate(null);
@@ -840,7 +854,7 @@ function BulkSendWizard() {
   })();
 
   const place: WizardPlace = (() => {
-    const step = STEP_FOR[stage];
+    const at = { stage, onBack: back, onStep: setStage };
     const title = t("New broadcast");
     switch (stage) {
       case "template":
@@ -849,29 +863,27 @@ function BulkSendWizard() {
           subtitle: resendCount
             ? `${t("Resending to")} ${resendCount} ${t("failed recipients")}`
             : (chosenText ?? t("This decides who you can send to")),
-          onBack: back,
-          step,
+          ...at,
         };
       case "recipients":
         return {
           title,
           subtitle: chosenText ?? templateName,
-          onBack: back,
-          step,
+          ...at,
         };
       case "variables":
-        return { title, subtitle: templateName, onBack: back, step };
+        return { title, subtitle: templateName, ...at };
       case "review":
         return {
           title,
           subtitle: `${recipients.length} ${t("recipients")} · ${templateName}`,
-          onBack: back,
-          step,
+          ...at,
         };
       case "sending":
         return {
           title: isScheduling ? t("Scheduling…") : t("Sending…"),
           subtitle: templateName,
+          stage,
         };
       case "done":
         return {
@@ -881,6 +893,7 @@ function BulkSendWizard() {
               ? t("Broadcast scheduled")
               : t("Sending completed"),
           subtitle: templateName,
+          stage,
         };
     }
   })();
@@ -926,7 +939,7 @@ function BulkSendWizard() {
           place={place}
           channel={channel}
           selectedIds={selectedIds}
-          setSelectedIds={setSelectedIds}
+          setSelectedIds={byHand(setSelectedIds)}
           firstIds={chosenIds}
           onNext={() => setStage("variables")}
           dailyLimit={dailyLimit}
@@ -939,11 +952,11 @@ function BulkSendWizard() {
           place={place}
           template={template}
           vars={vars}
-          setVars={setVars}
+          setVars={byHand(setVars)}
           headerMedia={headerMedia}
           headerMediaName={headerMediaName}
           headerMediaSize={headerMediaSize}
-          setHeaderMedia={pickHeaderMedia}
+          setHeaderMedia={byHand(pickHeaderMedia)}
           onNext={() => setStage("review")}
         />
       )}
@@ -953,7 +966,7 @@ function BulkSendWizard() {
           place={place}
           template={emailTemplate}
           overrides={emailVars}
-          setOverrides={setEmailVars}
+          setOverrides={byHand(setEmailVars)}
           onNext={() => setStage("review")}
         />
       )}
@@ -981,21 +994,22 @@ function BulkSendWizard() {
             headerMediaName={headerMediaName}
             headerMediaSize={headerMediaSize}
             recipients={recipients}
-            onRemove={(id) => {
+            onRemove={byHand((id: string) => {
               const next = new Set(selectedIds);
               next.delete(id);
               setSelectedIds(next);
-            }}
+            })}
+            onChooseRecipients={() => setStage("recipients")}
             scheduling={scheduling}
-            setScheduling={setScheduling}
+            setScheduling={byHand(setScheduling)}
             scheduledAt={scheduledAt}
-            setScheduledAt={setScheduledAt}
+            setScheduledAt={byHand(setScheduledAt)}
             onSend={send}
             dailyLimit={dailyLimit}
             tier={messagingLimit?.tier}
             batches={batches}
             batchSchedule={batchSchedule}
-            setBatchSchedule={setBatchSchedule}
+            setBatchSchedule={byHand(setBatchSchedule)}
             scheduleMode={scheduleMode}
             setScheduleMode={setScheduleMode}
             booking={
@@ -1039,6 +1053,11 @@ function BulkSendWizard() {
           onOpenBroadcasts={() => void navigate({ to: "/broadcasts" })}
         />
       )}
+
+      <LeaveGuard
+        isDirty={isUnsent}
+        body={t("The broadcast was not sent, and what you chose is not saved.")}
+      />
 
       {managingTemplates && whatsappAddress && (
         <ManageTemplatesOverlay

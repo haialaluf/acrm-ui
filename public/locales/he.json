@@ -1183,7 +1183,6 @@
   "Audience": "קהל",
   "Automation name": "שם האוטומציה",
   "Automations": "אוטומציות",
-  "Back to automations": "חזרה לאוטומציות",
   "Before a date": "לפני תאריך",
   "But none of these tags": "אבל אף אחת מאלה",
   "CRM": "CRM",
@@ -2892,5 +2891,10 @@
   "What is recorded when someone buys: what they bought, how they pay, and what is left to do until it is paid and delivered.": "מה מתעדים כשמישהו קונה: מה הוא קנה, איך הוא משלם, ומה עוד נשאר לעשות עד שהכול שולם ונמסר.",
   "Handed over": "נמסר",
   "New option": "אפשרות חדשה",
-  "New status": "סטטוס חדש"
+  "New status": "סטטוס חדש",
+  "Your changes to the stages were not saved.": "השינויים בשלבים לא נשמרו.",
+  "The broadcast was not sent, and what you chose is not saved.": "השליחה לא יצאה, והבחירות שלך לא נשמרות.",
+  "Choose who gets this broadcast.": "בחר למי לשלוח.",
+  "Choose when to send it.": "בחר מתי לשלוח.",
+  "Choose a calendar for the booking link.": "בחר יומן לקישור לקביעת פגישה."
 }

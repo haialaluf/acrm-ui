@@ -24,7 +24,7 @@ import type {
   TemplateVariable,
 } from "@/supabase/client";
 
-import { Field, selectClass } from "./Fields";
+import { Field, Select } from "@/components/builder/Fields";
 
 /**
  * The send-template step's settings: pick an approved template, fill its
@@ -122,8 +122,7 @@ export default function TemplateStepFields({
   return (
     <>
       <Field label={t("Template")}>
-        <select
-          className={selectClass}
+        <Select
           value={step.templateId}
           onChange={(e) =>
             // Bindings are positional, so they mean nothing against a different
@@ -143,7 +142,7 @@ export default function TemplateStepFields({
               {x.name} · {x.language}
             </option>
           ))}
-        </select>
+        </Select>
         {(templates ?? []).length === 0 && (
           <div className="mt-[6px] text-xs text-muted-foreground">
             {t("No approved templates in this organization yet.")}

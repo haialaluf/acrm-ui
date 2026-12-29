@@ -1,10 +1,14 @@
 import { useEffect, useMemo, useState } from "react";
-import { useBlocker, useNavigate } from "@tanstack/react-router";
-import { ArrowLeft, BarChart3, Copy, Info, Trash2 } from "lucide-react";
-import { Switch } from "antd";
+import { useNavigate } from "@tanstack/react-router";
+import { BarChart3, Copy, Info, Trash2 } from "lucide-react";
 import type { AutomationStep, AutomationTrigger } from "@/supabase/client";
 import HeaderButton from "@/components/HeaderButton";
-import ConfirmModal from "@/components/ConfirmModal";
+import SectionHeader from "@/components/SectionHeader";
+import Switch from "@/components/Switch";
+import EditPanel from "@/components/builder/EditPanel";
+import LeaveGuard from "@/components/builder/LeaveGuard";
+import MissingList from "@/components/builder/MissingList";
+import { Btn } from "@/components/leads/LeadBits";
 import { useTranslation } from "@/hooks/useTranslation";
 import { useIsMobile } from "@/hooks/useIsMobile";
 import { useCurrentAgents } from "@/queries/useAgents";
@@ -23,7 +27,6 @@ import TriggerPanel from "./TriggerPanel";
 import { isMissingAudienceTags } from "./audience";
 import StepPanel from "./StepPanel";
 import { InsertMenu, StepMenu } from "./InsertMenu";
-import BottomSheet from "./BottomSheet";
 import { blankStep, type StepType } from "./catalog";
 import { duplicateStep, findStep, mapStep, removeStep, updateAt } from "./tree";
 import { flowSentence, type Lookups, stepInfo, triggerInfo } from "./summaries";
@@ -76,15 +79,6 @@ export default function AutomationEditor({ id }: { id: string }) {
   } | null>(null);
 
   const { data: stepStats } = useAutomationStepStats(id, showStats);
-
-  // Leaving with unsaved edits - the back button, a sidebar link, a browser
-  // back/refresh - silently discards them, since the definition only lives in
-  // local state until "Save" is pressed. Block navigation and ask first.
-  const leaveBlocker = useBlocker({
-    shouldBlockFn: () => dirty,
-    enableBeforeUnload: dirty,
-    withResolver: true,
-  });
 
   // Load the saved definition into local state once, and again whenever the
   // server copy changes underneath an unedited editor.
@@ -176,26 +170,6 @@ export default function AutomationEditor({ id }: { id: string }) {
   const info = selectedStep
     ? stepInfo(selectedStep, lookups, t)
     : triggerInfo(trigger, lookups, t);
-  const InfoIcon = info.icon;
-
-  const drawerHeader = (
-    <div className="flex items-start gap-[11px]">
-      <span
-        className="flex h-[30px] w-[30px] shrink-0 items-center justify-center rounded-lg text-on-color"
-        style={{ background: info.tint }}
-      >
-        <InfoIcon className="h-[17px] w-[17px]" />
-      </span>
-      <div className="min-w-0 flex-1">
-        <div className="text-[13.5px] font-semibold text-card-foreground max-md:text-[15px]">
-          {selectedStep ? info.title : t("Trigger")}
-        </div>
-        <div className="mt-[3px] truncate text-[12.5px] text-muted-foreground max-md:text-[13px]">
-          {selectedStep ? t("Step settings") : info.title}
-        </div>
-      </div>
-    </div>
-  );
 
   const drawerBody = selectedStep ? (
     <StepPanel
@@ -216,115 +190,90 @@ export default function AutomationEditor({ id }: { id: string }) {
   );
 
   const finishButton = (
-    <button
-      type="button"
+    <Btn
+      kind={dirty && isMobile ? "primary" : "outline"}
       disabled={updateAutomation.isPending || (dirty && cannotSave)}
-      className={
-        "rounded-lg border px-[10px] py-[5px] text-[12.5px] disabled:opacity-45 max-md:px-5 max-md:py-[10px] max-md:text-[15px] max-md:font-medium " +
-        (dirty
-          ? "max-md:border-primary max-md:bg-primary max-md:text-primary-foreground md:border-border md:bg-card md:hover:bg-muted"
-          : "border-border bg-card hover:bg-muted")
-      }
       onClick={async () => {
         if (dirty) await save();
         closeDrawer();
       }}
     >
       {dirty ? t("Save") : t("Done")}
-    </button>
+    </Btn>
   );
 
   const drawerFooter = selectedStep ? (
     <div className="flex items-center gap-2">
-      <button
-        type="button"
-        className="inline-flex items-center gap-[7px] rounded-lg border border-border bg-card px-[10px] py-[5px] text-[12.5px] text-destructive hover:bg-destructive/10 max-md:py-[10px] max-md:text-[14px]"
+      <Btn
+        className="!text-destructive-strong"
         onClick={() => remove(selectedStep)}
       >
-        <Trash2 className="h-[14px] w-[14px] max-md:h-4 max-md:w-4" />
+        <Trash2 className="h-[15px] w-[15px]" />
         {t("Delete step")}
-      </button>
-      <button
-        type="button"
+      </Btn>
+      <Btn
+        className="w-[36px] !px-0"
         aria-label={t("Duplicate")}
         title={t("Duplicate")}
-        className="inline-flex items-center rounded-lg border border-border bg-card px-[8px] py-[5px] text-muted-foreground hover:bg-muted max-md:px-3 max-md:py-[10px]"
         onClick={() => duplicate(selectedStep)}
       >
-        <Copy className="h-[14px] w-[14px] max-md:h-4 max-md:w-4" />
-      </button>
+        <Copy className="h-[15px] w-[15px]" />
+      </Btn>
       <div className="flex-1" />
       {finishButton}
     </div>
   ) : (
-    <div className="flex justify-end">{finishButton}</div>
+    isMobile && <div className="flex justify-end">{finishButton}</div>
   );
 
   return (
     <div className="flex min-h-0 flex-1">
       <div className="flex min-w-0 flex-1 flex-col">
-        <div className="@container header gap-3 @max-[560px]:gap-2">
-          <button
-            type="button"
-            aria-label={t("Back to automations")}
-            className="shrink-0 ms-[-8px] rounded-full p-[8px] hover:bg-muted"
-            onClick={() => navigate({ to: "/automations" })}
-          >
-            <ArrowLeft className="h-[24px] w-[24px]" />
-          </button>
-
-          <input
-            className="min-w-0 flex-[0_1_280px] truncate rounded-[7px] border border-transparent bg-transparent px-[7px] py-1 text-[20px] @max-[560px]:text-[17px] font-semibold text-card-foreground outline-none hover:border-border focus:border-primary focus:bg-background @max-[560px]:flex-1"
-            value={name}
-            aria-label={t("Automation name")}
-            onChange={(e) => {
-              setName(e.target.value);
-              setDirty(true);
-            }}
-          />
-
-          <span className="inline-flex items-center gap-[5px] rounded-md bg-secondary px-[7px] py-[2px] text-xs text-secondary-foreground shrink-0 @max-[560px]:hidden">
-            <span className={"h-[7px] w-[7px] rounded-full " + status.dot} />
-            {t(status.label)}
-          </span>
-
-          <div className="flex-1 @max-[560px]:hidden" />
-
-          <button
-            type="button"
-            aria-label={t("Stats")}
-            aria-pressed={showStats}
-            className={
-              "inline-flex h-[36px] shrink-0 items-center gap-[7px] rounded-full border px-[14px] text-[14px] @max-[560px]:w-[36px] @max-[560px]:justify-center @max-[560px]:px-0 " +
-              (showStats
-                ? "border-primary bg-primary text-primary-foreground"
-                : "border-border bg-card hover:bg-muted")
-            }
-            onClick={() => setShowStats(!showStats)}
-          >
-            <BarChart3 className="h-[16px] w-[16px]" />
-            <span className="@max-[560px]:hidden">{t("Stats")}</span>
-          </button>
-
-          <Switch
-            className="shrink-0"
-            size={isMobile ? "default" : "small"}
-            checked={automation.status === "live"}
-            disabled={cannotSave}
-            aria-label={t(status.label)}
-            onChange={(checked) =>
-              void save({ status: checked ? "live" : "paused" })
-            }
-          />
-
-          <HeaderButton
-            label={dirty ? t("Save") : t("Saved")}
-            invalid={!dirty}
-            disabled={cannotSave}
-            loading={updateAutomation.isPending}
-            onClick={() => void save()}
-          />
-        </div>
+        <SectionHeader
+          title={name}
+          renameLabel={t("Automation name")}
+          onRename={(next) => {
+            setName(next);
+            setDirty(true);
+          }}
+          subtitle={
+            <span className="inline-flex items-center gap-[6px]">
+              <span className={"h-[7px] w-[7px] rounded-full " + status.dot} />
+              {t(status.label)}
+            </span>
+          }
+          onBack={() => void navigate({ to: "/automations" })}
+          action={
+            <>
+              <Btn
+                className="@max-[560px]:w-[36px] @max-[560px]:!px-0"
+                kind={showStats ? "primary" : "outline"}
+                title={t("Stats")}
+                aria-pressed={showStats}
+                onClick={() => setShowStats(!showStats)}
+              >
+                <BarChart3 className="h-[16px] w-[16px]" />
+                <span className="@max-[560px]:sr-only">{t("Stats")}</span>
+              </Btn>
+              <Switch
+                className="shrink-0"
+                checked={automation.status === "live"}
+                disabled={cannotSave}
+                aria-label={t(status.label)}
+                onCheckedChange={(checked) =>
+                  void save({ status: checked ? "live" : "paused" })
+                }
+              />
+              <HeaderButton
+                label={dirty ? t("Save") : t("Saved")}
+                invalid={!dirty}
+                disabled={cannotSave}
+                loading={updateAutomation.isPending}
+                onClick={() => void save()}
+              />
+            </>
+          }
+        />
 
         <button
           type="button"
@@ -342,37 +291,33 @@ export default function AutomationEditor({ id }: { id: string }) {
           </span>
         </button>
 
+        {cannotSave && (selectedStep || (isMobile && !drawerOpen)) && (
+          <MissingList
+            className="border-b border-border px-[20px] py-[10px]"
+            items={[
+              {
+                text: t("Choose at least one tag to save."),
+                onGo: () => openNode("trigger"),
+              },
+            ]}
+          />
+        )}
+
         <FlowCanvas trigger={trigger} steps={steps} ctx={ctx} />
       </div>
 
-      {isMobile ? (
-        drawerOpen && (
-          <BottomSheet
-            title={selectedStep ? info.title : t("Trigger")}
-            header={drawerHeader}
-            footer={drawerFooter}
-            onClose={() => setDrawerOpen(false)}
-          >
-            <div className="p-[18px]">{drawerBody}</div>
-          </BottomSheet>
-        )
-      ) : (
-        <aside className="flex w-[372px] shrink-0 flex-col overflow-hidden border-s border-border bg-card">
-          <div className="border-b border-border px-[20px] py-4">
-            {drawerHeader}
-          </div>
-
-          <div className="min-h-0 flex-1 overflow-auto p-[18px]">
-            {drawerBody}
-          </div>
-
-          {selectedStep && (
-            <div className="border-t border-border px-[20px] py-3">
-              {drawerFooter}
-            </div>
-          )}
-        </aside>
-      )}
+      <EditPanel
+        icon={info.icon}
+        tint={info.tint}
+        title={selectedStep ? info.title : t("Trigger")}
+        subtitle={selectedStep ? t("Step settings") : info.title}
+        footer={drawerFooter}
+        isPinned
+        isOpen={drawerOpen}
+        onClose={() => setDrawerOpen(false)}
+      >
+        {drawerBody}
+      </EditPanel>
 
       {insertAt && (
         <InsertMenu
@@ -408,15 +353,11 @@ export default function AutomationEditor({ id }: { id: string }) {
         />
       )}
 
-      <ConfirmModal
-        open={leaveBlocker.status === "blocked"}
-        title={t("Discard unsaved changes?")}
+      <LeaveGuard
+        isDirty={dirty}
         body={t(
           "This automation has unsaved changes. Leaving now will discard them.",
         )}
-        confirmLabel={t("Discard changes")}
-        onConfirm={() => leaveBlocker.proceed?.()}
-        onCancel={() => leaveBlocker.reset?.()}
       />
     </div>
   );

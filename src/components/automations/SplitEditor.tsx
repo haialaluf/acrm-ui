@@ -2,7 +2,7 @@ import { useRef } from "react";
 import { Info, Plus, X } from "lucide-react";
 import type { SplitBranch } from "@/supabase/client";
 import { useTranslation } from "@/hooks/useTranslation";
-import { inputBase } from "./Fields";
+import { inputBase } from "@/components/builder/Fields";
 
 /**
  * The percentage-split editor: a draggable bar plus exact number fields.

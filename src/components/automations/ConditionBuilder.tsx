@@ -7,7 +7,7 @@ import type {
 import { useTranslation } from "@/hooks/useTranslation";
 import { useContactTags } from "@/queries/useContactTags";
 import { useContactSourceOptions } from "@/queries/useContactSources";
-import { inputBase, selectBase, Segmented } from "./Fields";
+import { inputBase, Select, Segmented } from "@/components/builder/Fields";
 
 /**
  * Builds the structured predicate that `condition` branches and `filter` steps
@@ -221,8 +221,9 @@ export default function ConditionBuilder({
             className="rounded-[9px] border border-border p-2 pb-[10px]"
           >
             <div className="mb-[6px] flex items-center gap-[6px]">
-              <select
-                className={selectBase + " flex-1 py-[5px] text-[13px]"}
+              <Select
+                isDense
+                className="flex-1 min-w-0"
                 value={clause.field}
                 onChange={(e) => {
                   const nextSpec = specFor(e.target.value);
@@ -242,7 +243,7 @@ export default function ConditionBuilder({
                     {s.label}
                   </option>
                 ))}
-              </select>
+              </Select>
 
               <button
                 type="button"
@@ -260,8 +261,9 @@ export default function ConditionBuilder({
             </div>
 
             <div className="flex gap-[6px]">
-              <select
-                className={selectBase + " flex-1 py-[5px] text-[12.5px]"}
+              <Select
+                isDense
+                className="flex-1 min-w-0"
                 value={clause.op}
                 onChange={(e) =>
                   patch(index, { op: e.target.value as PredicateOp })
@@ -272,11 +274,12 @@ export default function ConditionBuilder({
                     {opLabel(op, spec.kind, t)}
                   </option>
                 ))}
-              </select>
+              </Select>
 
               {needsValue && spec.kind === "boolean" && (
-                <select
-                  className={selectBase + " flex-1 py-[5px] text-[12.5px]"}
+                <Select
+                  isDense
+                  className="flex-1 min-w-0"
                   value={
                     typeof clause.value === "boolean"
                       ? String(clause.value)
@@ -288,12 +291,13 @@ export default function ConditionBuilder({
                 >
                   <option value="true">{t("yes")}</option>
                   <option value="false">{t("no")}</option>
-                </select>
+                </Select>
               )}
 
               {needsValue && spec.kind === "tags" && (
-                <select
-                  className={selectBase + " flex-1 py-[5px] text-[12.5px]"}
+                <Select
+                  isDense
+                  className="flex-1 min-w-0"
                   value={
                     Array.isArray(clause.value)
                       ? scalarValue(clause.value[0])
@@ -307,12 +311,13 @@ export default function ConditionBuilder({
                       {tag}
                     </option>
                   ))}
-                </select>
+                </Select>
               )}
 
               {needsValue && spec.kind === "source" && (
-                <select
-                  className={selectBase + " flex-1 py-[5px] text-[12.5px]"}
+                <Select
+                  isDense
+                  className="flex-1 min-w-0"
                   value={typeof clause.value === "string" ? clause.value : ""}
                   onChange={(e) => patch(index, { value: e.target.value })}
                 >
@@ -322,7 +327,7 @@ export default function ConditionBuilder({
                       {source.name}
                     </option>
                   ))}
-                </select>
+                </Select>
               )}
 
               {needsValue && spec.kind === "hours" && (

@@ -10,6 +10,8 @@ import Spinner from "./Spinner";
  *  at its end. */
 export default function SectionHeader({
   title,
+  onRename,
+  renameLabel,
   subtitle,
   closeButton,
   onDelete,
@@ -22,6 +24,9 @@ export default function SectionHeader({
   mobileOnlyBack,
 }: {
   title: string;
+  /** Lets the title be typed over, where the thing is named by the user. */
+  onRename?: (title: string) => void;
+  renameLabel?: string;
   subtitle?: ReactNode;
   closeButton?: boolean;
   onDelete?: () => void;
@@ -77,10 +82,19 @@ export default function SectionHeader({
           </LinkButton>
         ))}
 
-      <div className="min-w-0">
-        <h1 dir="auto" className="header-title w-fit max-w-full">
-          {t(title)}
-        </h1>
+      <div className={`min-w-0 ${onRename ? "flex-1" : ""}`}>
+        {onRename ? (
+          <input
+            value={title}
+            aria-label={renameLabel}
+            onChange={(e) => onRename(e.target.value)}
+            className="header-title @max-[560px]:text-[17px] block w-full max-w-[320px] -mx-[7px] px-[6px] rounded-[7px] border border-transparent bg-transparent outline-none hover:border-border focus:border-primary focus:bg-background"
+          />
+        ) : (
+          <h1 dir="auto" className="header-title w-fit max-w-full">
+            {t(title)}
+          </h1>
+        )}
         {subtitle && (
           <div className="text-[13px] leading-[17px] text-muted-foreground truncate">
             {subtitle}

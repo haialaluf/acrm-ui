@@ -369,13 +369,6 @@ export const FIELD_OPTIONS: { id: ContactField; label: string }[] = [
   { id: "phone", label: "Phone" },
 ];
 
-export const STEP_FOR: Partial<Record<Stage, number>> = {
-  template: 1,
-  recipients: 2,
-  variables: 3,
-  review: 4,
-};
-
 export function initVars(
   headN: number,
   bodyN: number,

@@ -13,6 +13,9 @@ import { DatePicker } from "@/components/DatePicker";
 import dayjs, { type Dayjs } from "dayjs";
 import { isOutsideBroadcastWindow } from "@/utils/broadcastSchedule";
 
+import ChoiceCard from "@/components/builder/ChoiceCard";
+import { Select } from "@/components/builder/Fields";
+import MissingList, { type Missing } from "@/components/builder/MissingList";
 import Avatar from "@/components/Avatar";
 import HeaderButton from "@/components/HeaderButton";
 import WithPreview from "@/components/WithPreview";
@@ -70,6 +73,7 @@ export default function ReviewStep({
   headerMediaSize,
   recipients,
   onRemove,
+  onChooseRecipients,
   scheduling,
   setScheduling,
   scheduledAt,
@@ -106,6 +110,7 @@ export default function ReviewStep({
   recipients: Recipient[];
   /** Removes one address from the selection, keyed by that address. */
   onRemove: (address: string) => void;
+  onChooseRecipients: () => void;
   scheduling: Scheduling;
   setScheduling: (s: Scheduling) => void;
   scheduledAt: string;
@@ -196,14 +201,37 @@ export default function ReviewStep({
     t,
   ]);
 
-  const canSend =
-    recipients.length > 0 &&
-    (effective !== "later" || !!scheduledAt) &&
-    // A booking template with no calendar chosen would send everyone the
-    // template's example link instead of their own.
-    (!booking || !!booking.calendarId) &&
-    // Nothing to put in the From header until the domain has a default sender.
-    (channel !== "email" || !!email?.from);
+  const needsFrom = channel === "email" && !email?.from;
+  const hasNoCalendars =
+    !!booking && !booking.calendars.length && !booking.calendarsLoading;
+  // A booking template with no calendar chosen would send everyone the
+  // template's example link instead of their own.
+  const needsCalendar = !!booking && !booking.calendarId;
+
+  const missing: Missing[] = [];
+  if (!recipients.length) {
+    missing.push({
+      text: t("Choose who gets this broadcast."),
+      onGo: onChooseRecipients,
+    });
+  }
+  if (effective === "later" && !scheduledAt) {
+    missing.push({ text: t("Choose when to send it.") });
+  }
+  if (needsCalendar) {
+    missing.push({
+      text: hasNoCalendars
+        ? t(
+            "This template sends a booking link, but you have no calendar yet. Create one to send it.",
+          )
+        : t("Choose a calendar for the booking link."),
+    });
+  }
+  if (needsFrom) {
+    missing.push({
+      text: t("Set a default sender address on the domain before sending."),
+    });
+  }
 
   return (
     <>
@@ -223,7 +251,7 @@ export default function ReviewStep({
             onClick={(e) => {
               if (e.detail < 2) onSend();
             }}
-            invalid={!canSend}
+            invalid={missing.length > 0}
           />
         }
       />
@@ -309,23 +337,18 @@ export default function ReviewStep({
 
             {channel === "email" && (
               <div className="mt-[8px] flex flex-wrap items-center gap-x-[10px] gap-y-[4px] text-[11.5px] text-muted-foreground">
-                {email?.from ? (
+                {email?.from && (
                   <span>
                     {t("From")}{" "}
                     <span dir="ltr">
                       {email.from.name
                         ? `${email.from.name} <${email.from.address}>`
                         : email.from.address}
-                    </span>
-                  </span>
-                ) : (
-                  <span className="text-destructive-strong">
-                    {t(
-                      "Set a default sender address on the domain before sending.",
-                    )}
+                    </span>{" "}
+                    ·
                   </span>
                 )}
-                <span>· {previewStatsLabel(previewStats, t)}</span>
+                <span>{previewStatsLabel(previewStats, t)}</span>
               </div>
             )}
           </div>
@@ -338,6 +361,7 @@ export default function ReviewStep({
             <EmailPausedBanner />
           </div>
         )}
+        <MissingList className="mb-[16px]" items={missing} />
         <div>
           <div className="text-[12px] text-muted-foreground mb-[8px]">
             {recipients.length} {t("recipients")}
@@ -391,238 +415,137 @@ export default function ReviewStep({
             </div>
           )}
 
+          <div className="text-[12px] text-muted-foreground mb-[8px]">
+            {overLimit
+              ? t("You selected more than the daily limit - how to send")
+              : t("When to send")}
+          </div>
           {overLimit ? (
-            <>
-              <div className="text-[12px] text-muted-foreground mb-[8px]">
-                {t("You selected more than the daily limit - how to send")}
-              </div>
-              <div
-                className="rounded-[12px] overflow-hidden"
-                style={{
-                  background: "var(--background)",
-                  border: "1px solid var(--border)",
-                }}
+            <div className="flex flex-col gap-[10px]">
+              <ChoiceCard
+                icon={<Radio checked={effective === "split"} />}
+                title={
+                  <span className="flex flex-wrap items-center gap-x-[8px]">
+                    {t("Split into")} {batches.length} {t("days")}
+                    <span className="tonal rounded-full px-[7px] text-[11px] leading-[18px] font-normal">
+                      {t("Recommended")}
+                    </span>
+                  </span>
+                }
+                description={
+                  <>
+                    {t("Up to")} {dailyLimit} {t("per day")} -{" "}
+                    {batches[0]?.list.length ?? 0} {t("today")},{" "}
+                    {t("the rest on the following days")}
+                  </>
+                }
+                end={<CalendarClock className="w-[18px] h-[18px]" />}
+                isSelected={effective === "split"}
+                onClick={() => setScheduling("split")}
               >
-                <button
-                  type="button"
-                  onClick={() => setScheduling("split")}
-                  className="w-full flex items-start gap-[10px] p-[12px] text-start border-none cursor-pointer"
-                  style={{
-                    background:
-                      effective === "split"
-                        ? "oklch(from var(--primary) l c h / 0.05)"
-                        : "transparent",
-                  }}
-                >
-                  <div className="mt-[2px]">
-                    <Radio checked={effective === "split"} />
-                  </div>
-                  <div className="flex-1">
-                    <div className="text-[14px] flex items-center gap-[6px]">
-                      {t("Split into")} {batches.length} {t("days")}
-                      <span
-                        className="text-[10px] rounded-full px-[6px] py-[1px]"
-                        style={{
-                          background: "oklch(from var(--primary) l c h / 0.12)",
-                          color: "var(--primary)",
-                        }}
-                      >
-                        {t("Recommended")}
-                      </span>
-                    </div>
-                    <div className="text-[12px] text-muted-foreground">
-                      {t("Up to")} {dailyLimit} {t("per day")} -{" "}
-                      {batches[0]?.list.length ?? 0} {t("today")},{" "}
-                      {t("the rest on the following days")}
-                    </div>
-                  </div>
-                  <CalendarClock className="w-[18px] h-[18px] text-muted-foreground" />
-                </button>
                 {effective === "split" && (
-                  <div
-                    style={{
-                      paddingInlineStart: 42,
-                      paddingInlineEnd: 12,
-                      paddingBottom: 12,
-                    }}
-                  >
-                    <ScheduleEditor
-                      batches={batches}
-                      schedule={batchSchedule}
-                      setSchedule={setBatchSchedule}
-                      mode={scheduleMode}
-                      setMode={setScheduleMode}
-                    />
+                  <ScheduleEditor
+                    batches={batches}
+                    schedule={batchSchedule}
+                    setSchedule={setBatchSchedule}
+                    mode={scheduleMode}
+                    setMode={setScheduleMode}
+                  />
+                )}
+              </ChoiceCard>
+              <ChoiceCard
+                icon={<Radio checked={effective === "now"} />}
+                title={t("Send all now")}
+                description={
+                  <span className="text-warning-strong">
+                    {t("Exceeds the limit - messages above")} {dailyLimit}{" "}
+                    {t("could be blocked")}
+                  </span>
+                }
+                end={
+                  <TriangleAlert className="w-[18px] h-[18px] text-warning-strong" />
+                }
+                isSelected={effective === "now"}
+                onClick={() => setScheduling("now")}
+              />
+            </div>
+          ) : (
+            <div className="flex flex-col gap-[10px]">
+              <ChoiceCard
+                icon={<Radio checked={scheduling === "now"} />}
+                title={t("Send now")}
+                description={t("Will be sent in a single batch")}
+                end={<Clock className="w-[18px] h-[18px]" />}
+                isSelected={scheduling === "now"}
+                onClick={() => setScheduling("now")}
+              />
+              <ChoiceCard
+                icon={<Radio checked={scheduling === "later"} />}
+                title={t("Schedule for later")}
+                description={t("Choose date and time")}
+                end={<Calendar className="w-[18px] h-[18px]" />}
+                isSelected={scheduling === "later"}
+                onClick={() => setScheduling("later")}
+              >
+                {scheduling === "later" && (
+                  <div dir="ltr">
+                    <ConfigProvider theme={datePickerTheme}>
+                      <DatePicker
+                        className="w-full"
+                        showTime={{ format: "HH:mm" }}
+                        format="YYYY-MM-DD HH:mm"
+                        minuteStep={5}
+                        value={scheduledAt ? dayjs(scheduledAt) : null}
+                        onChange={(d: Dayjs | null) =>
+                          setScheduledAt(d ? d.format("YYYY-MM-DDTHH:mm") : "")
+                        }
+                        disabledDate={isOutsideBroadcastWindow}
+                        placeholder={t("Choose date and time")}
+                        allowClear
+                      />
+                    </ConfigProvider>
                   </div>
                 )}
-                <div style={{ height: 1, background: "var(--border)" }} />
-                <button
-                  type="button"
-                  onClick={() => setScheduling("now")}
-                  className="w-full flex items-start gap-[10px] p-[12px] text-start border-none cursor-pointer"
-                  style={{
-                    background:
-                      effective === "now"
-                        ? "oklch(from var(--warning) l c h / 0.06)"
-                        : "transparent",
-                  }}
-                >
-                  <div className="mt-[2px]">
-                    <Radio checked={effective === "now"} />
-                  </div>
-                  <div className="flex-1">
-                    <div className="text-[14px]">{t("Send all now")}</div>
-                    <div
-                      className="text-[12px]"
-                      style={{
-                        color: "oklch(from var(--warning) calc(l - 0.15) c h)",
-                      }}
-                    >
-                      {t("Exceeds the limit - messages above")} {dailyLimit}{" "}
-                      {t("could be blocked")}
-                    </div>
-                  </div>
-                  <TriangleAlert
-                    className="w-[18px] h-[18px]"
-                    style={{
-                      color: "oklch(from var(--warning) calc(l - 0.1) c h)",
-                    }}
-                  />
-                </button>
-              </div>
-            </>
-          ) : (
-            <>
-              <div className="text-[12px] text-muted-foreground mb-[8px]">
-                {t("When to send")}
-              </div>
-              <div
-                className="rounded-[12px] overflow-hidden"
-                style={{
-                  background: "var(--background)",
-                  border: "1px solid var(--border)",
-                }}
-              >
-                <button
-                  type="button"
-                  onClick={() => setScheduling("now")}
-                  className="w-full flex items-center gap-[10px] p-[12px] text-start border-none cursor-pointer"
-                  style={{
-                    background:
-                      scheduling === "now"
-                        ? "oklch(from var(--primary) l c h / 0.04)"
-                        : "transparent",
-                  }}
-                >
-                  <Radio checked={scheduling === "now"} />
-                  <div className="flex-1">
-                    <div className="text-[14px]">{t("Send now")}</div>
-                    <div className="text-[12px] text-muted-foreground">
-                      {t("Will be sent in a single batch")}
-                    </div>
-                  </div>
-                  <Clock className="w-[16px] h-[16px] text-muted-foreground" />
-                </button>
-                <div style={{ height: 1, background: "var(--border)" }} />
-                <button
-                  type="button"
-                  onClick={() => setScheduling("later")}
-                  className="w-full flex items-start gap-[10px] p-[12px] text-start border-none cursor-pointer"
-                  style={{
-                    background:
-                      scheduling === "later"
-                        ? "oklch(from var(--primary) l c h / 0.04)"
-                        : "transparent",
-                  }}
-                >
-                  <div className="mt-[2px]">
-                    <Radio checked={scheduling === "later"} />
-                  </div>
-                  <div className="flex-1">
-                    <div className="text-[14px]">{t("Schedule for later")}</div>
-                    {scheduling === "later" ? (
-                      <div
-                        onClick={(e) => e.stopPropagation()}
-                        className="mt-[6px]"
-                        dir="ltr"
-                      >
-                        <ConfigProvider theme={datePickerTheme}>
-                          <DatePicker
-                            showTime={{ format: "HH:mm" }}
-                            format="YYYY-MM-DD HH:mm"
-                            minuteStep={5}
-                            value={scheduledAt ? dayjs(scheduledAt) : null}
-                            onChange={(d: Dayjs | null) =>
-                              setScheduledAt(
-                                d ? d.format("YYYY-MM-DDTHH:mm") : "",
-                              )
-                            }
-                            disabledDate={isOutsideBroadcastWindow}
-                            placeholder={t("Choose date and time")}
-                            allowClear
-                          />
-                        </ConfigProvider>
-                      </div>
-                    ) : (
-                      <div className="text-[12px] text-muted-foreground">
-                        {t("Choose date and time")}
-                      </div>
-                    )}
-                  </div>
-                  <Calendar className="w-[16px] h-[16px] text-muted-foreground" />
-                </button>
-              </div>
-            </>
+              </ChoiceCard>
+            </div>
           )}
         </div>
-        {booking && (
+        {booking && !hasNoCalendars && (
           <div className="pb-[12px]">
             <div className="flex items-center gap-[6px] text-[12px] text-muted-foreground mb-[6px]">
               <CalendarClock className="w-[14px] h-[14px]" />
               {t("Booking link")}
             </div>
-            {booking.calendars.length === 0 && !booking.calendarsLoading ? (
-              <div className="text-[12px] text-destructive">
-                {t(
-                  "This template sends a booking link, but you have no calendar yet. Create one to send it.",
-                )}
-              </div>
-            ) : (
-              <>
-                <div className="flex gap-[8px]">
-                  <select
-                    className="grow min-w-0 h-[38px] px-[10px] rounded-[8px] border border-input bg-card text-[14px]"
-                    value={booking.calendarId}
-                    onChange={(e) => booking.setCalendarId(e.target.value)}
-                    aria-label={t("Calendar for the booking link")}
-                  >
-                    <option value="">{t("Choose a calendar")}</option>
-                    {booking.calendars.map((c) => (
-                      <option key={c.id} value={c.id}>
-                        {c.name}
-                      </option>
-                    ))}
-                  </select>
-                  <select
-                    className="w-[130px] shrink-0 h-[38px] px-[10px] rounded-[8px] border border-input bg-card text-[14px]"
-                    value={booking.duration}
-                    onChange={(e) =>
-                      booking.setDuration(Number(e.target.value))
-                    }
-                    aria-label={t("Appointment duration")}
-                  >
-                    {BOOKING_DURATIONS.map((m) => (
-                      <option key={m} value={m}>
-                        {t("{{1}} minutes").replace("{{1}}", String(m))}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <div className="text-[11px] text-muted-foreground mt-[6px]">
-                  {t("Each recipient gets their own link to this calendar.")}
-                </div>
-              </>
-            )}
+            <div className="flex gap-[8px]">
+              <Select
+                className="grow min-w-0"
+                value={booking.calendarId}
+                onChange={(e) => booking.setCalendarId(e.target.value)}
+                aria-label={t("Calendar for the booking link")}
+              >
+                <option value="">{t("Choose a calendar")}</option>
+                {booking.calendars.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name}
+                  </option>
+                ))}
+              </Select>
+              <Select
+                className="w-[130px] shrink-0"
+                value={booking.duration}
+                onChange={(e) => booking.setDuration(Number(e.target.value))}
+                aria-label={t("Appointment duration")}
+              >
+                {BOOKING_DURATIONS.map((m) => (
+                  <option key={m} value={m}>
+                    {t("{{1}} minutes").replace("{{1}}", String(m))}
+                  </option>
+                ))}
+              </Select>
+            </div>
+            <div className="text-[11px] text-muted-foreground mt-[6px]">
+              {t("Each recipient gets their own link to this calendar.")}
+            </div>
           </div>
         )}
         {effective === "split" && (

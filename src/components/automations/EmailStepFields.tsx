@@ -10,7 +10,8 @@ import {
 } from "@/queries/useEmailTemplates";
 import type { EmailStep, EmailTemplateExtra } from "@/supabase/client";
 
-import { Field, selectClass } from "./Fields";
+import { Field, Select } from "@/components/builder/Fields";
+import MissingList from "@/components/builder/MissingList";
 
 /**
  * The send-email step's settings: pick a template, set this step's fallbacks,
@@ -43,8 +44,7 @@ export default function EmailStepFields({
   return (
     <>
       <Field label={t("Email template")}>
-        <select
-          className={selectClass}
+        <Select
           value={step.emailTemplateId}
           onChange={(e) =>
             // Fallbacks are keyed by slot number, which means something
@@ -62,7 +62,7 @@ export default function EmailStepFields({
               {x.name}
             </option>
           ))}
-        </select>
+        </Select>
         {(templates ?? []).length === 0 && (
           <div className="mt-[6px] text-xs text-muted-foreground">
             {t("No email templates in this organization yet.")}
@@ -84,10 +84,14 @@ export default function EmailStepFields({
             setOverrides={(fallbacks) => onChange({ ...step, fallbacks })}
           />
           {unfilled.length > 0 && (
-            <div className="mt-[8px] text-[12px] text-destructive-strong">
-              {t("Fill in")} {unfilled.map((n) => `{{${n}}}`).join(", ")} -{" "}
-              {t("a custom slot left empty is a gap in every copy.")}
-            </div>
+            <MissingList
+              className="mt-[8px]"
+              items={[
+                {
+                  text: `${t("Fill in")} ${unfilled.map((n) => `{{${n}}}`).join(", ")} - ${t("a custom slot left empty is a gap in every copy.")}`,
+                },
+              ]}
+            />
           )}
         </Field>
       )}
