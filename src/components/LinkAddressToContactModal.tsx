@@ -4,7 +4,11 @@ import { useNavigate } from "@tanstack/react-router";
 import Avatar from "@/components/Avatar";
 import SearchBar from "@/components/SearchBar";
 import Spinner from "@/components/Spinner";
-import { useContacts, useLinkAddressToContact } from "@/queries/useContacts";
+import {
+  isAssignedToOther,
+  useContacts,
+  useLinkAddressToContact,
+} from "@/queries/useContacts";
 import { useTranslation } from "@/hooks/useTranslation";
 import {
   formatPhoneNumber,
@@ -225,9 +229,11 @@ export default function LinkAddressToContactModal({
 
       {linkAddress.error && (
         <p className="px-5 pt-3 text-[13px] text-destructive">
-          {currentContact
-            ? t("Could not merge the contacts. Please try again.")
-            : t("Could not link the address. Please try again.")}
+          {isAssignedToOther(linkAddress.error)
+            ? t("Already assigned to another team member")
+            : currentContact
+              ? t("Could not merge the contacts. Please try again.")
+              : t("Could not link the address. Please try again.")}
         </p>
       )}
 

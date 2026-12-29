@@ -770,6 +770,13 @@ function ImportContacts() {
                     value={result?.skipped ?? 0}
                   />
                 )}
+                {(result?.taken ?? 0) > 0 && (
+                  <SummaryRow
+                    label={t("Already assigned to another team member")}
+                    accent="dup"
+                    value={result?.taken ?? 0}
+                  />
+                )}
                 {(result?.failed ?? 0) > 0 && (
                   <SummaryRow
                     label={t("Failed to import")}

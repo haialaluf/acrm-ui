@@ -199,6 +199,8 @@ export const queryKeys = {
     org: (orgId: NullableId) => [orgId, "appointments"] as const,
     all: (orgId: NullableId, calendarId: NullableId) =>
       [orgId, "appointments", calendarId] as const,
+    busy: (orgId: NullableId, from: string, to: string) =>
+      [orgId, "appointments", "busy", from, to] as const,
     upcoming: (orgId: NullableId) =>
       [orgId, "appointments", "upcoming"] as const,
     byContact: (orgId: NullableId) =>

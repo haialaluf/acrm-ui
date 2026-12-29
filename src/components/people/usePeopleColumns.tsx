@@ -1,5 +1,6 @@
 import type { ContactColumn } from "@/components/contacts/ContactList";
 import { useFormatAgo } from "@/components/leads/LeadBits";
+import { useAssignees } from "@/hooks/useAssignees";
 import { useTranslation } from "@/hooks/useTranslation";
 import { useWorkspace } from "@/hooks/useWorkspace";
 import { useSourceLabel } from "@/queries/useContactSources";
@@ -11,6 +12,7 @@ import {
   fieldText,
   type Person,
 } from "@/utils/people";
+import AssigneePicker from "./AssigneePicker";
 import PersonNext from "./PersonNext";
 import StagePicker from "./StagePicker";
 
@@ -33,6 +35,7 @@ export function usePeopleColumns({
   const ago = useFormatAgo();
   const sourceLabel = useSourceLabel();
   const { money } = useWorkspace();
+  const { isAdmin } = useAssignees();
   const byId = new Map(people.map((p) => [p.id, p]));
   const field = columnField(flow);
   const muted = "text-[14px] text-muted-foreground truncate";
@@ -100,6 +103,16 @@ export function usePeopleColumns({
                       : `${sessions.unpaidCount} ${t("sessions")}`}
                 </span>
               ) : null,
+          ),
+        ]
+      : []),
+    ...(isAdmin
+      ? [
+          column(
+            "assignee",
+            t("Assigned to"),
+            { width: 170, hideBelow: 860 },
+            (p) => <AssigneePicker contact={p.contact} />,
           ),
         ]
       : []),

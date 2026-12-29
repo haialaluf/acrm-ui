@@ -18,7 +18,7 @@ import {
 import { useIntegrations } from "@/hooks/useIntegrations";
 import { useTranslation } from "@/hooks/useTranslation";
 import { CURRENCY_SYMBOLS, useWorkspace } from "@/hooks/useWorkspace";
-import { useUpdateContact } from "@/queries/useContacts";
+import { isAssignedToOther, useUpdateContact } from "@/queries/useContacts";
 import type {
   ContactWithAddressesRow,
   ContactWithAddressesUpdate,
@@ -168,7 +168,7 @@ export function useContactForm(
     reset,
     onSubmit: handleSubmit(onValidSubmit),
     isSaving: updateContact.isPending,
-    hasFailed: !!updateContact.error,
+    error: updateContact.error,
     wasSkipped: updateContact.data?.action === "skipped",
     originalAddresses,
     conflictsByAddress,
@@ -444,9 +444,11 @@ export default function ContactForm({
             )}
           </div>
         </div>
-        {form.hasFailed && (
+        {form.error && (
           <p className="text-destructive text-[13px]">
-            {t("Could not save the contact. Please try again.")}
+            {isAssignedToOther(form.error)
+              ? t("Already assigned to another team member")
+              : t("Could not save the contact. Please try again.")}
           </p>
         )}
         {form.wasSkipped && (

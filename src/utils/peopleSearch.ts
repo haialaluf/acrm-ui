@@ -59,6 +59,7 @@ export function parsePeopleSearch(raw: Record<string, unknown>): PeopleSearch {
       tags: strings(raw.tags),
       excludeTags: strings(raw.excludeTags),
       sources: strings(raw.sources),
+      assignedTo: strings(raw.assignedTo),
       payments: PAYMENTS.filter((p) => strings(raw.payments).includes(p)),
       fields: isObject(raw.fields)
         ? Object.fromEntries(

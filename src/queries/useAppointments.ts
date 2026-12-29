@@ -1,4 +1,5 @@
 import {
+  keepPreviousData,
   type QueryClient,
   useMutation,
   useQuery,
@@ -118,6 +119,33 @@ export function useAppointments(calendarId: string) {
         .throwOnError(),
     enabled: !!userId && !!orgId && !!calendarId,
     select: (data) => data.data as AppointmentRow[],
+  });
+}
+
+/** When a shared calendar is taken by other people's contacts, which a member
+ *  sees without knowing whose they are. */
+export function useBusyTimes(
+  calendarId: string,
+  { from, to }: { from: string; to: string },
+  enabled: boolean,
+) {
+  const orgId = useBoundStore((state) => state.ui.activeOrgId);
+
+  return useQuery({
+    queryKey: queryKeys.appointments.busy(orgId, from, to),
+    queryFn: async () => {
+      const { data } = await supabase
+        .rpc("calendar_busy_times", {
+          p_organization_id: orgId!,
+          p_from: from,
+          p_to: to,
+        })
+        .throwOnError();
+      return data;
+    },
+    enabled: enabled && !!orgId,
+    select: (data) => data.filter((b) => b.calendar_id === calendarId),
+    placeholderData: keepPreviousData,
   });
 }
 

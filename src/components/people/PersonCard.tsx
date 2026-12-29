@@ -38,6 +38,7 @@ import {
   type Person,
 } from "@/utils/people";
 import CaseSummaryTab from "@/components/therapy/CaseSummaryTab";
+import AssigneePicker from "./AssigneePicker";
 import BookSession from "./BookSession";
 import { useOpenPatientScreen, type PatientScreen } from "./patientScreen";
 import PersonDetails from "./PersonDetails";
@@ -232,6 +233,22 @@ export default function PersonCard({
                   {t("Waiting for a reply")}
                 </span>
               )}
+            </div>
+            <div className="flex items-center gap-[6px] min-w-0 mt-[4px] text-[14px]">
+              <span className="shrink-0 text-muted-foreground">
+                {t("Assigned to")}
+              </span>
+              <AssigneePicker
+                contact={contact}
+                suffix={
+                  !contact.assigned_to && (
+                    <span className="shrink-0 text-muted-foreground">
+                      ({t("Default").toLowerCase()})
+                    </span>
+                  )
+                }
+                onLost={onDeleted}
+              />
             </div>
           </div>
         </div>

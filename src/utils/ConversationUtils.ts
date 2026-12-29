@@ -101,18 +101,12 @@ export function pauseWindowMs(
     : PAUSED_CONV_WINDOW;
 }
 
+/** Whether the AI agent a chat's contact is assigned to answers in this chat. */
 export function assistantState(
   conversation: ConversationRow | undefined,
-  orgExtra: OrganizationExtra | null | undefined,
   windowMs: number = PAUSED_CONV_WINDOW,
 ): "off" | "paused" | "active" {
-  const convAgentId = conversation?.extra?.default_agent_id;
-
-  if (convAgentId === NO_DEFAULT_AGENT) return "off";
-
-  if (orgExtra?.default_agent_id === NO_DEFAULT_AGENT && !convAgentId) {
-    return "off";
-  }
+  if (conversation?.extra?.default_agent_id === NO_DEFAULT_AGENT) return "off";
 
   const paused = conversation?.extra?.paused;
 

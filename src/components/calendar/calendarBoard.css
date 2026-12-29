@@ -104,6 +104,12 @@
 .rbc-calendar .rbc-event.board-past {
   opacity: 0.6;
 }
+.rbc-calendar .rbc-event.board-busy {
+  background: var(--muted);
+  border-color: var(--border);
+  color: var(--muted-foreground);
+  cursor: default;
+}
 .rbc-event:focus {
   outline: 2px solid var(--ring);
   outline-offset: 1px;

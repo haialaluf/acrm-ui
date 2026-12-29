@@ -1,7 +1,9 @@
 import { useCallback, useMemo } from "react";
 import type { StepType } from "@/components/automations/catalog";
 import type { ContactSource } from "@/supabase/client";
+import { useCurrentAgent } from "@/queries/useAgents";
 import { useCurrentOrganization } from "@/queries/useOrganizations";
+import { isAdminRole } from "@/utils/roles";
 import { useIntegrations, type Integration } from "./useIntegrations";
 
 /**
@@ -182,6 +184,13 @@ const THERAPY_ALWAYS: ReadonlySet<Surface> = new Set([
   "/calendars",
 ]);
 
+/** Hidden from members, whom the database refuses there. */
+const ADMIN_ONLY = new Set<Surface>([
+  "/automations",
+  "/stats/health",
+  "/stats/email",
+]);
+
 /**
  * Section prefixes the shell matches a pathname against, in the order it tries
  * them. Every entry is a `Surface`, so the requirement itself lives in the
@@ -217,21 +226,24 @@ export function useAccess() {
     isLoading: integrationsLoading,
   } = useIntegrations();
   const { data: org, isLoading: orgLoading } = useCurrentOrganization();
+  const { data: agent, isLoading: agentLoading } = useCurrentAgent();
   const isTherapy = org?.extra?.workspace_type === "therapy";
+  const isAdmin = isAdminRole(agent?.extra?.role);
 
   const allows = useCallback(
     (surface: Surface) => {
+      if (!isAdmin && ADMIN_ONLY.has(surface)) return false;
       if (isTherapy && THERAPY_ALWAYS.has(surface)) return true;
       const required: Requirement = SURFACES[surface];
       return required === ALWAYS || required.some((key) => connected[key]);
     },
-    [connected, isTherapy],
+    [connected, isTherapy, isAdmin],
   );
 
   return {
     allows,
-    isResolved: integrationsResolved && !orgLoading,
-    isLoading: integrationsLoading || orgLoading,
+    isResolved: integrationsResolved && !orgLoading && !agentLoading,
+    isLoading: integrationsLoading || orgLoading || agentLoading,
   };
 }
 

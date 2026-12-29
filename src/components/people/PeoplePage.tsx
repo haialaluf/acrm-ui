@@ -24,6 +24,7 @@ import ViewSwitch from "@/components/leads/ViewSwitch";
 import SearchBar from "@/components/SearchBar";
 import SectionHeader from "@/components/SectionHeader";
 import SidePanel, { type PanelPlace } from "@/components/SidePanel";
+import { useAssignees } from "@/hooks/useAssignees";
 import { useIsMobile } from "@/hooks/useIsMobile";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { useSearchText } from "@/hooks/useSearchText";
@@ -40,6 +41,7 @@ import {
   ARCHIVED_TAB,
   boardColumns,
   emptyPeopleFilter,
+  NO_ONE,
   peopleMatcher,
   peopleTabs,
   sectionLetter,
@@ -249,7 +251,16 @@ export default function PeoplePage({
     today: hasGroups && !!search.today,
   };
   const { match: activityMatch } = useContactActivityMatch(filter);
-  const matching = peopleMatcher(people, filter, flow, activityMatch);
+  const { assigneeOf } = useAssignees();
+  const assigneeIdOf = (contact: Person["contact"]) =>
+    assigneeOf(contact.assigned_to)?.id ?? NO_ONE;
+  const matching = peopleMatcher(
+    people,
+    filter,
+    flow,
+    activityMatch,
+    assigneeIdOf,
+  );
 
   const isNarrowed =
     Object.keys(
@@ -757,6 +768,7 @@ export default function PeoplePage({
                 isFiltered={isFiltered}
                 people={people}
                 matching={matching}
+                assigneeIdOf={assigneeIdOf}
                 flow={flow}
                 isTherapy={isTherapy}
                 todayCount={

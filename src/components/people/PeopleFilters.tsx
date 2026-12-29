@@ -2,6 +2,7 @@ import { ConfigProvider, Dropdown, Popover } from "antd";
 import { ArrowDownUp, Check, ChevronDown, Clock } from "lucide-react";
 import { filterTheme, MoreFilterFields } from "@/components/ContactFilter";
 import { Chip } from "@/components/leads/LeadBits";
+import { useAssignees } from "@/hooks/useAssignees";
 import { useScrollEdgeFade } from "@/hooks/useScrollEdgeFade";
 import { useTranslation } from "@/hooks/useTranslation";
 import { useSourceLabel } from "@/queries/useContactSources";
@@ -48,6 +49,7 @@ export default function PeopleFilters({
   isFiltered,
   people,
   matching,
+  assigneeIdOf,
   flow,
   isTherapy,
   todayCount,
@@ -61,6 +63,7 @@ export default function PeopleFilters({
   people: Person[];
   /** People passing every filter except the ones named. */
   matching: (...skip: PeopleDimension[]) => Person[];
+  assigneeIdOf: (contact: Person["contact"]) => string;
   flow: LeadFlow | null;
   isTherapy: boolean;
   /** Null where nothing can be due: a company without stages. */
@@ -72,6 +75,7 @@ export default function PeopleFilters({
   const { translate: t } = useTranslation();
   const sourceLabel = useSourceLabel();
   const fade = useScrollEdgeFade<HTMLDivElement>();
+  const { isAdmin, me, team, aiAgents, fallback } = useAssignees();
 
   const optionsOf = (
     dimension: PeopleDimension,
@@ -87,6 +91,15 @@ export default function PeopleFilters({
       }))
       .sort((a, b) => a.label.localeCompare(b.label));
   };
+
+  const assigneeNames = new Map(
+    [...team, ...aiAgents, ...(fallback ? [fallback] : [])].map((a) => [
+      a.id,
+      a.name,
+    ]),
+  );
+  const isMine =
+    filter.assignedTo.length === 1 && filter.assignedTo[0] === me?.id;
 
   const lost = lostFields(flow);
   const isLostStage = stageOf(flow, filter.stage)?.phase === "lost";
@@ -113,6 +126,32 @@ export default function PeopleFilters({
             <Clock className="w-[14px] h-[14px]" />
             {t("Needs attention today")}
           </Chip>
+        )}
+
+        {isAdmin && me && (
+          <>
+            <Chip
+              active={isMine}
+              onClick={() => onChange({ assignedTo: isMine ? [] : [me.id] })}
+              count={
+                matching("assignedTo").filter(
+                  (p) => assigneeIdOf(p.contact) === me.id,
+                ).length
+              }
+            >
+              {t("Assigned to me")}
+            </Chip>
+            <FilterSelect
+              label={t("Assigned to")}
+              options={optionsOf(
+                "assignedTo",
+                (p) => [assigneeIdOf(p.contact)],
+                (id) => assigneeNames.get(id) ?? t("No one"),
+              )}
+              value={filter.assignedTo}
+              onChange={(assignedTo) => onChange({ assignedTo })}
+            />
+          </>
         )}
 
         {isTherapy && (

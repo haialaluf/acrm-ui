@@ -393,11 +393,15 @@ export type PeopleFilter = ContactFilterValue & {
   stage: string | null;
   today: boolean;
   waitingReply: boolean;
+  /** Whom they are assigned to, the default included: agent ids, or `NO_ONE`. */
+  assignedTo: string[];
   /** Whether patients owe for sessions. */
   payments: Payment[];
   /** Chosen options by lead field id. */
   fields: Record<string, string[]>;
 };
+
+export const NO_ONE = "none";
 
 export const PAYMENTS = ["due", "paid"] as const;
 export type Payment = (typeof PAYMENTS)[number];
@@ -411,6 +415,7 @@ export const emptyPeopleFilter = (): PeopleFilter => ({
   stage: null,
   today: false,
   waitingReply: false,
+  assignedTo: [],
   payments: [],
   fields: {},
 });
@@ -421,6 +426,7 @@ export type PeopleDimension =
   | "today"
   | "tags"
   | "sources"
+  | "assignedTo"
   | "payments"
   | "more"
   | `field:${string}`;
@@ -449,6 +455,7 @@ export function peopleMatcher(
   filter: PeopleFilter,
   flow: LeadFlow | null,
   activityMatch: ((contact: ContactWithAddressesRow) => boolean) | null = null,
+  assigneeIdOf: (contact: ContactWithAddressesRow) => string = () => NO_ONE,
 ) {
   const contacts = people.map((p) => p.contact);
   const contactHits = (
@@ -478,6 +485,12 @@ export function peopleMatcher(
     ["sources", contactHits({ sources })],
     ["more", (p) => inMore(p) && (!filter.waitingReply || p.waitingReply)],
   ];
+  if (filter.assignedTo.length) {
+    checks.push([
+      "assignedTo",
+      (p) => filter.assignedTo.includes(assigneeIdOf(p.contact)),
+    ]);
+  }
   if (filter.payments.length) {
     checks.push([
       "payments",

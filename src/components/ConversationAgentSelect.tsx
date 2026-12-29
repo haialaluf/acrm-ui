@@ -1,17 +1,13 @@
-import { Dropdown, type MenuProps } from "antd";
-import { Bot, ChevronDown, Pause } from "lucide-react";
+import { Bot, Pause, User, UserRound } from "lucide-react";
 import { useEffect, useState } from "react";
+import { useNavigate } from "@tanstack/react-router";
+import AssigneePicker from "@/components/people/AssigneePicker";
+import { useAssignees } from "@/hooks/useAssignees";
 import { useTranslation } from "@/hooks/useTranslation";
-import { useCurrentAgents } from "@/queries/useAgents";
-import { useCurrentOrganization } from "@/queries/useOrganizations";
-import {
-  type AIAgentRow,
-  type ConversationRow,
-  NO_DEFAULT_AGENT,
-} from "@/supabase/client";
+import { useContactByAddress } from "@/queries/useContacts";
+import { type ConversationRow, NO_DEFAULT_AGENT } from "@/supabase/client";
 import {
   assistantState,
-  organizationDefaultAgent,
   pauseRemainingMs,
   pauseWindowMs,
   updateConvExtra,
@@ -20,9 +16,9 @@ import { fill } from "@/utils/fill";
 import Switch from "./Switch";
 
 /**
- * Who answers this thread: the switch says whether an agent answers at all, the
- * name beside it says which one. Written to `conversation.extra.default_agent_id`
- * and read back by agent-client (see its AGENT SELECTION block).
+ * Whom this chat's contact is assigned to. An AI agent answers by itself, so it
+ * comes with a switch that turns it off in this chat alone. Mirrors
+ * agent-client/agent_selection.ts.
  */
 export default function ConversationAgentSelect({
   conversation,
@@ -30,53 +26,20 @@ export default function ConversationAgentSelect({
   conversation: ConversationRow;
 }) {
   const { translate: t } = useTranslation();
-  const { data: agents } = useCurrentAgents();
-  const { data: org } = useCurrentOrganization();
-
-  // Lets a flick of the switch back on restore the agent the thread had, rather
-  // than dropping it to the organization's.
-  const [lastPinned, setLastPinned] = useState<string | null>(null);
+  const navigate = useNavigate();
+  const { data: contact, isLoading } = useContactByAddress(
+    conversation.contact_address,
+  );
+  const { assigneeOf, isLoaded } = useAssignees();
 
   // Re-renders the pause countdown once a minute.
   const [, setTick] = useState(0);
 
-  const aiAgents = (agents ?? []).filter(
-    (a) => a.ai && a.kind !== "back_office",
-  ) as AIAgentRow[];
-
-  // agent-client answers with a personal assistant only when a thread is
-  // pinned to it, never as a fallback.
-  const fallbackAgents = aiAgents.filter(
-    (a) => a.kind !== "personal_assistant",
-  );
-
-  const selectable = aiAgents.filter((a) => a.extra?.mode !== "inactive");
-
-  const assigned = conversation.extra?.default_agent_id;
-  const pinned = selectable.find((a) => a.id === assigned);
-  const orgDefault = organizationDefaultAgent(fallbackAgents, org?.extra);
-
-  // The agent answering now, or the one that comes back when the switch is
-  // turned on. Resolved before the state because the pause window is its own
-  // setting.
-  const shown =
-    pinned ??
-    selectable.find((a) => a.id === lastPinned) ??
-    orgDefault ??
-    selectable.find((a) => a.kind !== "personal_assistant") ??
-    selectable[0];
-
-  const windowMs = pauseWindowMs(shown?.extra);
-
-  // On only when agent-client would actually reply. Every reason it wouldn't -
-  // "None" pinned here, automatic replies off org-wide, or the pause a human
-  // reply starts - reads as off.
-  // With no organization default, an unpinned thread has nobody to answer it.
-  const state =
-    !assigned && !orgDefault
-      ? "off"
-      : assistantState(conversation, org?.extra, windowMs);
-  const on = state === "active";
+  const answering = assigneeOf(contact?.assigned_to);
+  // A chat with no contact is out of every member's sight, the default's too.
+  const assignee = contact || answering?.ai ? answering : undefined;
+  const windowMs = pauseWindowMs(assignee?.ai ? assignee.extra : null);
+  const state = assignee?.ai ? assistantState(conversation, windowMs) : null;
 
   useEffect(() => {
     if (state !== "paused") return;
@@ -85,7 +48,7 @@ export default function ConversationAgentSelect({
     return () => clearInterval(id);
   }, [state]);
 
-  if (!shown) return null;
+  if (!isLoaded || isLoading) return null;
 
   const remainingMs =
     state === "paused" ? pauseRemainingMs(conversation, windowMs) : 0;
@@ -96,73 +59,66 @@ export default function ConversationAgentSelect({
           n: Math.max(1, Math.ceil(remainingMs / (60 * 1000))),
         });
 
-  const chooseAgent = (agentId: string) => {
-    setLastPinned(agentId);
+  const turnOn = () =>
     void updateConvExtra(conversation, {
-      // `null` keeps the thread following the organization; an id pins it.
-      default_agent_id: agentId === orgDefault?.id ? null : agentId,
+      default_agent_id: null,
       paused: null,
     });
-  };
 
-  const toggle = (next: boolean) => {
-    if (next) {
-      chooseAgent(shown.id);
-      return;
-    }
-
-    setLastPinned(shown.id);
-    void updateConvExtra(conversation, { default_agent_id: NO_DEFAULT_AGENT });
-  };
-
-  const items: MenuProps["items"] = selectable.map((a) => ({
-    key: a.id,
-    label: (
-      <span className="flex items-center gap-[8px]">
-        <span className="truncate">{a.name}</span>
-        {a.id === orgDefault?.id && (
-          <span className="ms-auto shrink-0 text-[10px] uppercase tracking-wide text-muted-foreground">
-            {t("Org default")}
-          </span>
-        )}
-      </span>
+  const look = {
+    icon: state === "paused" && (
+      <Pause className="w-[14px] h-[14px] shrink-0" />
     ),
-    onClick: () => chooseAgent(a.id),
-  }));
+    suffix: state === "paused" && (
+      <span className="hidden sm:inline shrink-0">· {pauseLabel}</span>
+    ),
+    className: `text-[13px] ${
+      state && state !== "active" ? "text-muted-foreground" : "text-foreground"
+    }`,
+  };
+  const Icon = !assignee ? UserRound : assignee.ai ? Bot : User;
 
   return (
-    <div className="flex items-center gap-[10px] min-w-0 max-w-[250px] pl-[10px] pr-[12px] py-[5px] rounded-full border border-border bg-popover">
-      <Dropdown
-        trigger={["click"]}
-        menu={{ items, selectable: true, selectedKeys: [shown.id] }}
-      >
-        <button
-          type="button"
-          className={`tap-area flex items-center gap-[7px] min-w-0 text-[13px] ${
-            on ? "text-foreground" : "text-muted-foreground"
-          }`}
-          title={t("Which agent answers")}
+    <div className="flex items-center gap-[10px] min-w-0 max-w-[250px] px-[12px] py-[5px] min-h-[34px] rounded-full border border-border bg-popover">
+      {contact ? (
+        <AssigneePicker
+          contact={contact}
+          icon={look.icon || undefined}
+          suffix={look.suffix}
+          className={look.className}
+          nameClassName="max-sm:sr-only"
+          onAssigned={(assignedTo) => {
+            // Choosing an AI agent here asks it to answer here.
+            if (assigneeOf(assignedTo)?.ai) turnOn();
+          }}
+          onLost={() => void navigate({ to: ".", hash: undefined })}
+        />
+      ) : (
+        <span
+          title={t("Assigned to")}
+          className={`inline-flex items-center gap-[6px] min-w-0 ${look.className}`}
         >
-          {state === "paused" ? (
-            <Pause className="w-[14px] h-[14px] shrink-0" />
-          ) : (
-            <Bot className="w-[14px] h-[14px] shrink-0" />
-          )}
-          <span dir="auto" className="hidden sm:inline truncate">
-            {shown.name}
+          {look.icon || <Icon className="w-[14px] h-[14px] shrink-0" />}
+          <span dir="auto" className="truncate max-sm:sr-only">
+            {assignee?.name ?? t("No one")}
           </span>
-          {state === "paused" && (
-            <span className="hidden sm:inline shrink-0">· {pauseLabel}</span>
-          )}
-          <ChevronDown className="w-[13px] h-[13px] shrink-0" />
-        </button>
-      </Dropdown>
-      <Switch
-        className="shrink-0"
-        checked={on}
-        onCheckedChange={toggle}
-        aria-label={t("Who answers this conversation")}
-      />
+          {look.suffix}
+        </span>
+      )}
+      {state && (
+        <Switch
+          className="shrink-0"
+          checked={state === "active"}
+          onCheckedChange={(isOn) =>
+            isOn
+              ? turnOn()
+              : void updateConvExtra(conversation, {
+                  default_agent_id: NO_DEFAULT_AGENT,
+                })
+          }
+          aria-label={t("The AI agent answers in this chat")}
+        />
+      )}
     </div>
   );
 }

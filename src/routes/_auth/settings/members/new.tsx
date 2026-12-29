@@ -95,17 +95,24 @@ function AddMember() {
               />
             </label>
 
-            <SelectField
-              name="extra.role"
-              control={control}
-              label={t("Role")}
-              options={[
-                { value: "member", label: t("Member") },
-                { value: "admin", label: t("Administrator") },
-                { value: "owner", label: t("Owner") },
-              ]}
-              required
-            />
+            <div className="flex flex-col gap-[8px]">
+              <SelectField
+                name="extra.role"
+                control={control}
+                label={t("Role")}
+                options={[
+                  { value: "member", label: t("Member") },
+                  { value: "admin", label: t("Administrator") },
+                  { value: "owner", label: t("Owner") },
+                ]}
+                required
+              />
+              <p className="text-[12px] text-muted-foreground">
+                {t(
+                  "Members see only the contacts assigned to them. Administrators and owners see everything.",
+                )}
+              </p>
+            </div>
 
             <label>
               <div className="label">{t("Email")}</div>

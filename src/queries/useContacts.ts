@@ -13,6 +13,8 @@ import {
   supabase,
 } from "@/supabase/client";
 import useBoundStore from "@/stores/useBoundStore";
+import { useAssignees } from "@/hooks/useAssignees";
+import { threadKey } from "@/utils/ConversationUtils";
 import { groupBy, inChunks } from "@/utils/groups";
 import { normalizePhoneNumber } from "@/utils/FormatUtils";
 import type { AddressConflict } from "@/hooks/useAddressConflicts";
@@ -264,6 +266,11 @@ function dropContactsFromCaches(
   forgetAddresses(queryClient, orgId, [...addresses]);
   setInstagramAddressOwners(queryClient, orgId, [...addresses], null);
 }
+
+/** A member tried to use an address of a contact they do not look after. The
+ *  server says nothing else about that contact. */
+export const isAssignedToOther = (error: unknown) =>
+  (error as Error | null)?.message === "contact_assigned_to_other";
 
 /** One contact-write path for every source - see `public.upsert_contact`. */
 export type UpsertContactResult = {
@@ -525,26 +532,20 @@ export function useUpdateContact() {
         ...new Set(newAddresses.map((a) => a.address) as string[]),
       ];
 
-      // Addresses the user removed from the form: unlinked directly.
-      // upsert_contact only ever links, never unlinks - this stays a raw
-      // client write. A plain UPDATE (not upsert) never triggers the INSERT
-      // policy, so it's safe regardless of a synced address's own state; the
-      // DB trigger deletes the row afterwards if no conversations reference it.
+      // upsert_contact only ever links, so what was removed from the form is
+      // unlinked first. The DB deletes an address no conversation refers to.
       const toUnlink = oldAddressesString.filter(
         (a) => !newAddressesString.includes(a),
       );
 
       if (toUnlink.length > 0) {
-        await Promise.all(
-          toUnlink.map((address) =>
-            supabase
-              .from("contacts_addresses")
-              .update({ contact_id: null })
-              .eq("organization_id", contactOrgId)
-              .eq("address", address)
-              .throwOnError(),
-          ),
-        );
+        await supabase
+          .rpc("unlink_contact_addresses", {
+            p_organization_id: contactOrgId,
+            p_contact_id: id,
+            p_addresses: toUnlink,
+          })
+          .throwOnError();
       }
 
       // Additions/changes route through the one write path, which resolves
@@ -750,6 +751,144 @@ function putTagsInCaches(
       (detail) => detail && { data: { ...detail.data, tags } },
     );
   }
+}
+
+export type ContactAssignment = Pick<
+  ContactWithAddressesRow,
+  "id" | "assigned_to"
+>;
+
+function putAssigneesInCaches(
+  queryClient: QueryClient,
+  orgId: OrgId,
+  contacts: ContactAssignment[],
+) {
+  const assigneeOf = new Map(contacts.map((c) => [c.id, c.assigned_to]));
+  const assign = <C extends ContactAssignment>(contact: C): C =>
+    assigneeOf.has(contact.id)
+      ? { ...contact, assigned_to: assigneeOf.get(contact.id)! }
+      : contact;
+
+  queryClient.setQueryData<{ data: ContactWithAddressesRow[] }>(
+    queryKeys.contacts.all(orgId),
+    (list) => list && { data: list.data.map(assign) },
+  );
+  queryClient.setQueryData<ContactWithAddressesRow[]>(
+    queryKeys.contacts.archived(orgId),
+    (list) => list?.map(assign),
+  );
+  for (const { id } of contacts) {
+    queryClient.setQueryData<{ data: ContactWithAddressesRow }>(
+      queryKeys.contacts.detail(orgId, id),
+      (detail) => detail && { data: assign(detail.data) },
+    );
+  }
+  // The chat header reads the contact through its address.
+  queryClient.setQueriesData<{
+    data: { contact: ContactWithAddressesRow | null };
+  }>(
+    {
+      queryKey: [orgId, "contacts_addresses"],
+      predicate: ({ queryKey }) => queryKey[3] === "contact",
+    },
+    (address) =>
+      address?.data?.contact && assigneeOf.has(address.data.contact.id)
+        ? {
+            data: { ...address.data, contact: assign(address.data.contact) },
+          }
+        : address,
+  );
+}
+
+/** Assigns contacts, each to its own `assigned_to`; null follows the
+ *  organization's default. A member loses the ones they hand over, so those
+ *  leave the screen with their chats. */
+export function useAssignContacts() {
+  const queryClient = useQueryClient();
+  const orgId = useBoundStore((state) => state.ui.activeOrgId);
+  const { isAdmin, assigneeOf, me } = useAssignees();
+
+  return useMutation({
+    mutationFn: async (contacts: ContactAssignment[]) => {
+      if (!orgId) throw new Error("No active organization");
+
+      for (const same of groupBy(contacts, (c) =>
+        String(c.assigned_to),
+      ).values()) {
+        for (const part of inChunks(same, CHUNK_SIZE)) {
+          await supabase
+            .rpc("assign_contacts", {
+              p_organization_id: orgId,
+              p_contact_ids: part.map((c) => c.id),
+              p_assigned_to: part[0].assigned_to ?? undefined,
+            })
+            .throwOnError();
+        }
+      }
+
+      const lost = isAdmin
+        ? []
+        : contacts.filter((c) => assigneeOf(c.assigned_to)?.id !== me?.id);
+      return { lost, hasLost: lost.length > 0 };
+    },
+    onSuccess: ({ lost }, contacts) => {
+      putAssigneesInCaches(queryClient, orgId, contacts);
+      if (!lost.length) return;
+
+      const ids = lost.map((c) => c.id);
+      removeContactChats(queryClient, orgId, ids);
+      if (orgId) forgetPatientChats(orgId, ids);
+      dropContactsFromCaches(queryClient, orgId, ids);
+    },
+    // It can stop part way through.
+    onError: () =>
+      queryClient.invalidateQueries({ queryKey: [orgId, "contacts"] }),
+  });
+}
+
+/** Takes the chats of contacts out of the inbox, without deleting them. */
+function removeContactChats(
+  queryClient: QueryClient,
+  orgId: OrgId,
+  contactIds: string[],
+) {
+  const gone = new Set(contactIds);
+  const addresses = new Set(
+    queryClient
+      .getQueriesData<{
+        data: { address: string; contact: { id: string } | null };
+      }>({
+        queryKey: [orgId, "contacts_addresses"],
+        predicate: ({ queryKey }) => queryKey[3] === "contact",
+      })
+      .flatMap(([, found]) =>
+        found?.data?.contact && gone.has(found.data.contact.id)
+          ? found.data.address
+          : [],
+      ),
+  );
+  for (const id of contactIds) {
+    const contact = queryClient.getQueryData<{ data: ContactWithAddressesRow }>(
+      queryKeys.contacts.detail(orgId, id),
+    )?.data;
+    for (const { address } of contact?.addresses ?? []) addresses.add(address);
+  }
+
+  const { conversations, removeThread } = useBoundStore.getState().chat;
+  const keys = new Set(
+    [...conversations.values()].flatMap((c) =>
+      c.contact_address && addresses.has(c.contact_address) ? threadKey(c) : [],
+    ),
+  );
+  for (const key of keys) {
+    removeThread(key);
+    queryClient.removeQueries({
+      queryKey: queryKeys.conversations.thread(orgId, key),
+    });
+  }
+  void queryClient.invalidateQueries({
+    queryKey: [orgId, "conversations", "page"],
+  });
 }
 
 /** Adds tags to many contacts and returns what the changed ones had before.
