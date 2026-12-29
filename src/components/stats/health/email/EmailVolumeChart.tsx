@@ -1,16 +1,20 @@
-import {
-  Bar,
-  BarChart,
-  CartesianGrid,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from "recharts";
+import { Card, CardHead } from "@/components/Card";
+import ColumnChart from "@/components/charts/ColumnChart";
+import { TONE_VAR } from "@/components/tones";
 import { useTranslation } from "@/hooks/useTranslation";
+import { formatNumber } from "@/utils/numbers";
 import { dayLabel } from "../metrics";
-import { Card, CardHead, formatNumber, TONE_VAR } from "../primitives";
 import type { EmailDayMetrics } from "./emailMetrics";
+
+const bounced = (d: EmailDayMetrics) => d.bounced_count + d.soft_bounced_count;
+/** Failed for a reason that is not a bounce: a rejection, a rendering failure,
+ *  a recipient we declined to mail. */
+const otherFailed = (d: EmailDayMetrics) =>
+  Math.max(0, d.failed_count - bounced(d));
+/** Accepted by SES but with no delivery event yet - in flight, or an event
+ *  that never arrived. */
+const pending = (d: EmailDayMetrics) =>
+  Math.max(0, d.sent_count - d.delivered_count - bounced(d) - otherFailed(d));
 
 /**
  * Daily volume, split by outcome.
@@ -33,39 +37,8 @@ export default function EmailVolumeChart({
 }) {
   const { translate: t } = useTranslation();
 
-  const data = days.map((d) => {
-    const bounced = d.bounced_count + d.soft_bounced_count;
-    // Everything that failed for a reason that is not a bounce: a rejection, a
-    // rendering failure, a recipient we declined to mail.
-    const otherFailed = Math.max(0, d.failed_count - bounced);
-    // Accepted by SES but with no delivery event yet - in flight, or an event
-    // that never arrived.
-    const pending = Math.max(
-      0,
-      d.sent_count - d.delivered_count - bounced - otherFailed,
-    );
-
-    return {
-      label: dayLabel(d.day),
-      day: d.day,
-      delivered: d.delivered_count,
-      pending,
-      bounced,
-      otherFailed,
-      complained: d.complained_count,
-      sent: d.sent_count,
-    };
-  });
-
-  const total = data.reduce((n, d) => n + d.sent, 0);
-  const complaints = data.reduce((n, d) => n + d.complained, 0);
-
-  const segments = [
-    { key: "delivered", label: t("Delivered"), color: TONE_VAR.success },
-    { key: "pending", label: t("No response yet"), color: TONE_VAR.neutral },
-    { key: "bounced", label: t("Bounced"), color: TONE_VAR.destructive },
-    { key: "otherFailed", label: t("Other failures"), color: TONE_VAR.warning },
-  ] as const;
+  const total = days.reduce((n, d) => n + d.sent_count, 0);
+  const complaints = days.reduce((n, d) => n + d.complained_count, 0);
 
   return (
     <Card>
@@ -77,69 +50,39 @@ export default function EmailVolumeChart({
             : ""
         }`}
       />
-      {total === 0 ? (
-        <div className="text-[13px] text-muted-foreground py-[8px]">
-          {t("No email sent in this period.")}
-        </div>
-      ) : (
-        <>
-          <div className="h-[200px]">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={data} margin={{ top: 4, right: 4, bottom: 0 }}>
-                <CartesianGrid vertical={false} stroke="var(--border)" />
-                <XAxis
-                  dataKey="label"
-                  tick={{ fontSize: 11, fill: "var(--muted-foreground)" }}
-                  axisLine={false}
-                  tickLine={false}
-                  interval="preserveStartEnd"
-                  minTickGap={16}
-                />
-                <YAxis
-                  tick={{ fontSize: 11, fill: "var(--muted-foreground)" }}
-                  axisLine={false}
-                  tickLine={false}
-                  width={36}
-                  allowDecimals={false}
-                />
-                <Tooltip
-                  contentStyle={{
-                    background: "var(--popover)",
-                    border: "1px solid var(--border)",
-                    borderRadius: 12,
-                    fontSize: 12,
-                  }}
-                  labelFormatter={(label) => `${t("Day")} ${label}`}
-                />
-                {segments.map((segment) => (
-                  <Bar
-                    key={segment.key}
-                    dataKey={segment.key}
-                    name={segment.label}
-                    stackId="volume"
-                    fill={segment.color}
-                    radius={segment.key === "delivered" ? [0, 0, 0, 0] : 0}
-                  />
-                ))}
-              </BarChart>
-            </ResponsiveContainer>
-          </div>
-          <div className="flex gap-[14px] flex-wrap mt-[10px]">
-            {segments.map((segment) => (
-              <span
-                key={segment.key}
-                className="inline-flex items-center gap-[6px] text-[12px] text-muted-foreground"
-              >
-                <span
-                  className="rounded-[3px] w-[9px] h-[9px] inline-block"
-                  style={{ background: segment.color }}
-                />
-                {segment.label}
-              </span>
-            ))}
-          </div>
-        </>
-      )}
+      <ColumnChart
+        label={t("Volume")}
+        rows={days}
+        series={[
+          {
+            id: "delivered",
+            label: t("Delivered"),
+            value: (d) => d.delivered_count,
+            color: TONE_VAR.success,
+          },
+          {
+            id: "pending",
+            label: t("No response yet"),
+            value: pending,
+            color: TONE_VAR.neutral,
+          },
+          {
+            id: "bounced",
+            label: t("Bounced"),
+            value: bounced,
+            color: TONE_VAR.destructive,
+          },
+          {
+            id: "otherFailed",
+            label: t("Other failures"),
+            value: otherFailed,
+            color: TONE_VAR.warning,
+          },
+        ]}
+        format={{ type: "count" }}
+        rowLabel={(d) => dayLabel(d.day)}
+        emptyLabel={t("No email sent in this period.")}
+      />
     </Card>
   );
 }

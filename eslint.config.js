@@ -112,4 +112,15 @@ export default defineConfig([
       "@typescript-eslint/only-throw-error": "off",
     },
   },
+  {
+    // Every chart is made of the shared parts, so they all look and act alike.
+    files: ["src/**/*.{ts,tsx}"],
+    ignores: ["src/components/charts/**"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        { name: "recharts", message: "Use @/components/charts instead." },
+      ],
+    },
+  },
 ]);

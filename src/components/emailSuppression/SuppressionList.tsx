@@ -6,7 +6,9 @@ import {
   useSuppressedAddresses,
   useUnsuppressAddress,
 } from "@/queries/useEmailHealth";
-import { Chip, FilterPill, Ltr } from "@/components/stats/health/primitives";
+import Chip from "@/components/Chip";
+import FilterPill from "@/components/FilterPill";
+import Ltr from "@/components/Ltr";
 import {
   suppressionReason,
   type SuppressionKind,

@@ -1,26 +1,20 @@
-import { Line, LineChart, ResponsiveContainer, YAxis } from "recharts";
+import { Card } from "@/components/Card";
+import NumberTile from "@/components/charts/NumberTile";
+import type { Tone } from "@/components/tones";
 import { useTranslation } from "@/hooks/useTranslation";
+import { formatNumber, type ValueFormat } from "@/utils/numbers";
 import type { DayMetrics, MetricsAggregate } from "./metrics";
-import {
-  Card,
-  Delta,
-  TONE_VAR,
-  formatNumber,
-  formatPercent,
-  type Tone,
-} from "./primitives";
-import { TONE } from "./primitives";
+
+const RATE: ValueFormat = { type: "percent", digits: 1 };
 
 type Tile = {
   label: string;
-  value: string;
-  now: number;
-  prev: number | null;
-  series: number[];
+  value: number | null;
+  before: number | null;
+  format: ValueFormat;
+  trend: number[];
   tone: Tone;
-  /** True when a rising value is bad. */
-  invert: boolean;
-  asPercentagePoints: boolean;
+  more: "good" | "bad";
   sub: string;
 };
 
@@ -52,25 +46,23 @@ export default function RateTiles({
   const tiles: Tile[] = [
     {
       label: t("Delivered rate"),
-      value: measurable ? formatPercent(current.deliveredRate, 1) : "-",
-      now: current.deliveredRate,
-      prev: previous?.deliveredRate ?? null,
-      series: days.map((d) => d.delivered_rate),
+      value: measurable ? current.deliveredRate : null,
+      before: previous?.deliveredRate ?? null,
+      trend: days.map((d) => d.delivered_rate),
       tone: !measurable
         ? "neutral"
         : current.deliveredRate > 0.93
           ? "success"
           : "warning",
-      invert: false,
-      asPercentagePoints: true,
+      more: "good",
+      format: RATE,
       sub: `${formatNumber(current.delivered)} ${t("of")} ${formatNumber(current.receiptEligible)} ${t("sent from the CRM")}`,
     },
     {
       label: t("Read rate"),
-      value: measurable ? formatPercent(current.readRate, 1) : "-",
-      now: current.readRate,
-      prev: previous?.readRate ?? null,
-      series: days.map((d) => d.read_rate),
+      value: measurable ? current.readRate : null,
+      before: previous?.readRate ?? null,
+      trend: days.map((d) => d.read_rate),
       tone: !measurable
         ? "neutral"
         : current.readRate > 0.5
@@ -78,8 +70,8 @@ export default function RateTiles({
           : current.readRate > 0.35
             ? "warning"
             : "destructive",
-      invert: false,
-      asPercentagePoints: true,
+      more: "good",
+      format: RATE,
       sub:
         appSent > 0
           ? `${formatNumber(appSent)} ${t("app-sent messages excluded - Meta reports no receipts for those")}`
@@ -87,10 +79,9 @@ export default function RateTiles({
     },
     {
       label: t("Failure rate"),
-      value: formatPercent(current.failedRate, 1),
-      now: current.failedRate,
-      prev: previous?.failedRate ?? null,
-      series: days.map((d) =>
+      value: current.failedRate,
+      before: previous?.failedRate ?? null,
+      trend: days.map((d) =>
         d.outgoing_count > 0 ? d.failed_count / d.outgoing_count : 0,
       ),
       tone:
@@ -99,80 +90,44 @@ export default function RateTiles({
           : current.failedRate < 0.05
             ? "warning"
             : "destructive",
-      invert: true,
-      asPercentagePoints: true,
+      more: "bad",
+      format: RATE,
       sub: `${formatNumber(current.failed)} ${t("failed messages")}`,
     },
     {
       label: t("Replies per send"),
-      value: current.ioRatio.toFixed(2),
-      now: current.ioRatio,
-      prev: previous?.ioRatio ?? null,
-      series: days.map((d) => d.inbound_outbound_ratio),
+      value: current.ioRatio,
+      before: previous?.ioRatio ?? null,
+      trend: days.map((d) => d.inbound_outbound_ratio),
       tone:
         current.ioRatio > 0.25
           ? "success"
           : current.ioRatio > 0.12
             ? "warning"
             : "destructive",
-      invert: false,
-      asPercentagePoints: false,
+      more: "good",
+      format: { type: "count", digits: 2 },
       sub: `${formatNumber(current.incoming)} ${t("messages received")}`,
     },
   ];
 
   return (
     <div className="grid gap-[12px] grid-cols-2 xl:grid-cols-4">
-      {tiles.map((tile) => (
+      {tiles.map(({ before, more, sub, format, ...tile }) => (
         <Card key={tile.label}>
-          <div className="text-[12px] text-muted-foreground mb-[4px]">
-            {tile.label}
-          </div>
-          <div className="flex items-baseline gap-[8px] flex-wrap">
-            <span
-              className={`text-[24px] font-semibold leading-tight ${TONE[tile.tone].text}`}
-            >
-              {tile.value}
-            </span>
-            <Delta
-              now={tile.now}
-              prev={tile.prev}
-              invert={tile.invert}
-              asPercentagePoints={tile.asPercentagePoints}
-              flatLabel={t("flat")}
-            />
-          </div>
-          <Sparkline values={tile.series} color={TONE_VAR[tile.tone]} />
-          <div className="text-[12px] text-muted-foreground mt-[4px]">
-            {tile.sub}
-          </div>
+          <NumberTile
+            {...tile}
+            format={format}
+            change={{
+              before,
+              as: format.type === "percent" ? "points" : "difference",
+              more,
+            }}
+          >
+            {sub}
+          </NumberTile>
         </Card>
       ))}
-    </div>
-  );
-}
-
-/** Shape only - no axes, no tooltip. The number above carries the value. */
-function Sparkline({ values, color }: { values: number[]; color: string }) {
-  const data = values.map((value, i) => ({ i, value }));
-  return (
-    <div className="mt-[8px]" dir="ltr" aria-hidden="true">
-      <ResponsiveContainer width="100%" height={30}>
-        <LineChart
-          data={data}
-          margin={{ top: 2, right: 0, left: 0, bottom: 2 }}
-        >
-          <YAxis hide domain={["dataMin", "dataMax"]} />
-          <Line
-            type="monotone"
-            dataKey="value"
-            stroke={color}
-            strokeWidth={1.6}
-            dot={false}
-            isAnimationActive={false}
-          />
-        </LineChart>
-      </ResponsiveContainer>
     </div>
   );
 }

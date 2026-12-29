@@ -29,6 +29,11 @@ export const STATIC_STALE_TIME = Infinity;
  *  them - this only collapses rapid duplicate fetches. */
 export const BILLING_STALE_TIME = 10 * 1000;
 
+/** Numbers added up over a period - the monitoring pages and other reports.
+ *  Heavy to compute and slow to change, and every page that shows them has a
+ *  refresh button (see `usePageRefresh`). */
+export const REPORT_STALE_TIME = 5 * 60 * 1000;
+
 /** The live WhatsApp health read. Every fetch goes to Meta, so this caps it at
- *  once a minute per number, however often the page remounts or refocuses. */
+ *  once a minute per number, however often the page remounts, refocuses or is refreshed. */
 export const LIVE_HEALTH_CHECK_STALE_TIME = 60 * 1000;

@@ -104,6 +104,16 @@
   --warm-lift: 0;
   --warm-ink-drop: 0;
 
+  /* Chart series, in this order. Kept away from the status colors, and apart
+     from each other for color-blind readers too: see `themes:check`. */
+  --chart-1: var(--primary);
+  --chart-2: oklch(0.57 0.19 265);
+  --chart-3: oklch(0.68 0.19 357);
+  --chart-4: oklch(0.45 0.19 298);
+  --chart-5: oklch(0.65 0.119 219);
+  --chart-6: oklch(0.45 0.1 108);
+  --chart-other: oklch(0.68 0.015 160);
+
   /* The main menu, which a theme may color apart from the pages. */
   --menu-background: var(--sidebar);
   --menu-foreground: var(--sidebar-foreground);
@@ -202,6 +212,14 @@
 
   --warm-lift: 0;
   --warm-ink-drop: 0;
+
+  --chart-1: var(--primary);
+  --chart-2: oklch(0.56 0.19 257);
+  --chart-3: oklch(0.57 0.19 349);
+  --chart-4: oklch(0.69 0.179 291);
+  --chart-5: oklch(0.79 0.12 214);
+  --chart-6: oklch(0.56 0.117 95);
+  --chart-other: oklch(0.6 0.015 160);
 
   --menu-background: var(--sidebar);
   --menu-foreground: var(--sidebar-foreground);

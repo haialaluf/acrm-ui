@@ -1,7 +1,9 @@
 import { useState } from "react";
 import { useTranslation } from "@/hooks/useTranslation";
 import type { LogRow } from "@/queries/useWhatsAppHealth";
-import { Card, CardHead, FilterPill, TONE, type Tone } from "./primitives";
+import { Card, CardHead } from "@/components/Card";
+import FilterPill from "@/components/FilterPill";
+import { TONE, type Tone } from "@/components/tones";
 
 const LEVEL_TONE: Record<string, Tone> = {
   error: "destructive",

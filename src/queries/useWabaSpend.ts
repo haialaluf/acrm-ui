@@ -1,7 +1,9 @@
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/supabase/client";
 import useBoundStore from "@/stores/useBoundStore";
+import { REPORT_STALE_TIME } from "./cacheConfig";
 import { queryKeys } from "./queryKeys";
+import { throwFunctionError } from "./throwFunctionError";
 
 export type WabaSpend = {
   /**
@@ -62,7 +64,7 @@ export function useWabaSpend(organizationAddress?: string, days = 30) {
       days,
     ),
     queryFn: async (): Promise<WabaSpend> => {
-      const { data } = await supabase.functions.invoke(
+      const { data, error } = await supabase.functions.invoke(
         "whatsapp-management/spend",
         {
           method: "PUT",
@@ -74,8 +76,13 @@ export function useWabaSpend(organizationAddress?: string, days = 30) {
         },
       );
 
+      if (error) await throwFunctionError(error);
+
       return data as WabaSpend;
     },
     enabled: !!activeOrgId && !!organizationAddress,
+    staleTime: REPORT_STALE_TIME,
+    // Asks Meta, whose refusal does not change by asking again.
+    retry: false,
   });
 }

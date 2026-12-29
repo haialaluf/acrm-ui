@@ -1,13 +1,8 @@
+import NumberTile from "@/components/charts/NumberTile";
 import { useTranslation } from "@/hooks/useTranslation";
-import {
-  Card,
-  CardHead,
-  Delta,
-  formatNumber,
-  formatPercent,
-  TONE,
-  type Tone,
-} from "../primitives";
+import { Card, CardHead } from "@/components/Card";
+import type { Tone } from "@/components/tones";
+import { formatNumber, formatPercent } from "@/utils/numbers";
 import type { EmailAggregate } from "./emailMetrics";
 import {
   BOUNCE_RATE_CRITICAL,
@@ -58,7 +53,7 @@ export default function EmailRateTiles({
       count: current.delivered,
       previous: previous?.deliveredRate,
       tone: "success" as Tone,
-      invert: false,
+      more: "good" as const,
     },
     {
       key: "opened",
@@ -68,7 +63,7 @@ export default function EmailRateTiles({
       count: current.opened,
       previous: previous?.openRate,
       tone: "primary" as Tone,
-      invert: false,
+      more: "good" as const,
       // Tracking pixels are blocked by plenty of clients, so a low open rate is
       // not evidence of anything. Said out loud so it is not read as one.
       note: t("Under-reported - many clients block tracking"),
@@ -86,7 +81,7 @@ export default function EmailRateTiles({
         BOUNCE_RATE_CRITICAL,
         enoughVolume,
       ),
-      invert: true,
+      more: "bad" as const,
       note: `${t("SES reviews at")} ${formatPercent(BOUNCE_RATE_CRITICAL, 0)}`,
     },
     {
@@ -102,7 +97,7 @@ export default function EmailRateTiles({
         COMPLAINT_RATE_CRITICAL,
         enoughVolume,
       ),
-      invert: true,
+      more: "bad" as const,
       note: `${t("SES reviews at")} ${formatPercent(COMPLAINT_RATE_WARN, 1)}`,
     },
   ];
@@ -119,32 +114,17 @@ export default function EmailRateTiles({
       />
       <div className="grid grid-cols-2 @2xl:grid-cols-4 gap-[12px]">
         {tiles.map((tile) => (
-          <div key={tile.key} className="min-w-0">
-            <div className="text-[12px] text-muted-foreground">
-              {tile.label}
-            </div>
-            <div className="flex items-baseline gap-[8px] flex-wrap">
-              <span
-                className={`text-[22px] font-semibold tabular-nums ${TONE[tile.tone].text}`}
-              >
-                {formatPercent(tile.value, tile.digits)}
-              </span>
-              <Delta
-                now={tile.value}
-                prev={previous ? tile.previous : null}
-                invert={tile.invert}
-                flatLabel={t("flat")}
-              />
-            </div>
-            <div className="text-[12px] text-muted-foreground">
-              {formatNumber(tile.count)} {t("of")} {formatNumber(current.sent)}
-            </div>
-            {tile.note && (
-              <div className="text-[10.5px] text-muted-foreground mt-[2px] leading-snug">
-                {tile.note}
-              </div>
-            )}
-          </div>
+          <NumberTile
+            key={tile.key}
+            label={tile.label}
+            value={tile.value}
+            format={{ type: "percent", digits: tile.digits }}
+            tone={tile.tone}
+            change={{ before: tile.previous, as: "points", more: tile.more }}
+          >
+            {formatNumber(tile.count)} {t("of")} {formatNumber(current.sent)}
+            {tile.note && <div>{tile.note}</div>}
+          </NumberTile>
         ))}
       </div>
     </Card>

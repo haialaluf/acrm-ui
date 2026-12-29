@@ -1,10 +1,16 @@
-// Every theme must define the same tokens, for light and for dark, and every
-// theme but classic must be readable by someone with weaker eyesight.
+// Every theme must define the same tokens, for light and for dark, chart colors
+// that color-blind readers can tell apart, and every theme but classic must be
+// readable by someone with weaker eyesight.
 import fs from "node:fs";
 import path from "node:path";
 
 const DIR = path.join(import.meta.dirname, "../src/themes");
 const BASE = "classic";
+
+const SERIES = [1, 2, 3, 4, 5, 6].map((n) => `chart-${n}`);
+const SERIES_APART = 15;
+const SERIES_APART_COLOR_BLIND = 8;
+const SERIES_FROM_STATUS = 10;
 
 const TEXT = 4.5;
 const BODY_TEXT = 7;
@@ -83,6 +89,85 @@ function luminance(color) {
 function contrast(a, b) {
   const [dark, light] = [luminance(a), luminance(b)].sort((x, y) => x - y);
   return (light + 0.05) / (dark + 0.05);
+}
+
+// Machado, Oliveira and Fernandes 2009, full severity, on linear RGB.
+const COLOR_BLINDNESS = {
+  protanopia: [
+    [0.152286, 1.052583, -0.204868],
+    [0.114503, 0.786281, 0.099216],
+    [-0.003882, -0.048116, 1.051998],
+  ],
+  deuteranopia: [
+    [0.367322, 0.860646, -0.227968],
+    [0.280085, 0.672501, 0.047413],
+    [-0.01182, 0.04294, 0.968881],
+  ],
+};
+
+function toOklab([r, g, b]) {
+  const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b);
+  const m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b);
+  const s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
+  return [
+    0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s,
+    1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s,
+    0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s,
+  ];
+}
+
+/** How different two colors look, as 100 x the distance in OKLab. */
+function distance(a, b, blindness) {
+  const [p, q] = [a, b].map((color) => {
+    const rgb = toLinearRgb(color);
+    const seen = blindness
+      ? COLOR_BLINDNESS[blindness].map((row) =>
+          Math.min(
+            1,
+            Math.max(
+              0,
+              row.reduce((sum, x, i) => sum + x * rgb[i], 0),
+            ),
+          ),
+        )
+      : rgb;
+    return toOklab(seen);
+  });
+  return 100 * Math.hypot(...p.map((x, i) => x - q[i]));
+}
+
+function seriesProblems(tokens) {
+  const found = [];
+  const require = (what, value, least) => {
+    if (value < least) {
+      found.push(`${what} is ${value.toFixed(2)}, needs ${least}`);
+    }
+  };
+  const color = (name) => readColor(tokens, name);
+
+  SERIES.forEach((name, i) => {
+    require(`${name} on popover`, contrast(
+      color(name),
+      color("popover"),
+    ), OUTLINE);
+    for (const other of SERIES.slice(i + 1)) {
+      const pair = [color(name), color(other)];
+      require(`${name} from ${other}`, distance(...pair), SERIES_APART);
+      for (const blindness of Object.keys(COLOR_BLINDNESS)) {
+        require(`${name} from ${other} with ${blindness}`, distance(
+          ...pair,
+          blindness,
+        ), SERIES_APART_COLOR_BLIND);
+      }
+    }
+    for (const status of ["destructive", "warning"]) {
+      require(`${name} from ${status}`, distance(
+        color(name),
+        color(status),
+      ), SERIES_FROM_STATUS);
+    }
+  });
+  return found;
 }
 
 const toHex = (color) =>
@@ -168,6 +253,12 @@ for (const theme of themes) {
       if (!expected.includes(name)) {
         problems.push(`${theme} ${mode}: --${name} is not in ${BASE}`);
       }
+    }
+  }
+
+  for (const [mode, tokens] of Object.entries(blocks)) {
+    for (const problem of seriesProblems(tokens)) {
+      problems.push(`${theme} ${mode}: ${problem}`);
     }
   }
 

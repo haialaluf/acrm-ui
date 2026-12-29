@@ -11,7 +11,8 @@ import {
 } from "./healthState";
 import type { MetricsAggregate } from "./metrics";
 import type { WabaSpend } from "@/queries/useWabaSpend";
-import { TONE, formatCurrency, formatNumber, type Tone } from "./primitives";
+import { TONE, type Tone } from "@/components/tones";
+import { formatCurrency, formatNumber } from "@/utils/numbers";
 
 const RISK_TONE: Record<RiskLevel, Tone> = {
   safe: "success",

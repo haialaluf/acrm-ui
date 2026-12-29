@@ -42,7 +42,7 @@ to read. When writing or editing code:
 
 Queries in `src/queries/*` opt into a shared `staleTime` from
 `src/queries/cacheConfig.ts` (`CONTACT_STALE_TIME`, `CONFIG_STALE_TIME`,
-`STATIC_STALE_TIME`, `BILLING_STALE_TIME`) so lists like the conversations
+`STATIC_STALE_TIME`, `BILLING_STALE_TIME`, `REPORT_STALE_TIME`) so lists like the conversations
 sidebar don't refetch on every render, scroll or window focus.
 
 **The rule:** if a read has a non-zero `staleTime`, every `create` / `update` /

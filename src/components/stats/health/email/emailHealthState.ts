@@ -2,7 +2,7 @@ import type { EmailHealthSnapshotRow } from "@/queries/useEmailHealth";
 import type { EmailAggregate, EmailDayMetrics } from "./emailMetrics";
 import { aggregateEmail } from "./emailMetrics";
 import type { RiskLevel, Severity } from "../healthState";
-import type { Tone } from "../primitives";
+import type { Tone } from "@/components/tones";
 
 /**
  * Thresholds the issue rules fire on.

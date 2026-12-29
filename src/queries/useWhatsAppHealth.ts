@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/supabase/client";
 import type { Database, Tables } from "@/supabase/client";
 import useBoundStore from "@/stores/useBoundStore";
-import { LIVE_HEALTH_CHECK_STALE_TIME } from "./cacheConfig";
+import { LIVE_HEALTH_CHECK_STALE_TIME, REPORT_STALE_TIME } from "./cacheConfig";
 import { queryKeys } from "./queryKeys";
 import { throwFunctionError } from "./throwFunctionError";
 
@@ -51,6 +51,7 @@ export function useHealthSnapshots(address: string | null | undefined) {
         .throwOnError(),
     enabled: !!orgId && !!address,
     select: (data) => data.data ?? [],
+    staleTime: REPORT_STALE_TIME,
   });
 }
 
@@ -76,6 +77,7 @@ export function useWhatsAppDailyMetrics(days: number) {
         .throwOnError(),
     enabled: !!orgId,
     select: (data) => data.data ?? [],
+    staleTime: REPORT_STALE_TIME,
   });
 }
 
@@ -101,6 +103,7 @@ export function useMessageTemplatesMirror(address: string | null | undefined) {
         .throwOnError(),
     enabled: !!orgId && !!address,
     select: (data) => data.data ?? [],
+    staleTime: REPORT_STALE_TIME,
   });
 }
 
@@ -122,6 +125,7 @@ export function useHealthEvents(address: string | null | undefined) {
         .throwOnError(),
     enabled: !!orgId && !!address,
     select: (data) => data.data ?? [],
+    staleTime: REPORT_STALE_TIME,
   });
 }
 
@@ -144,6 +148,7 @@ export function useTemplateSends(days: number) {
         .throwOnError(),
     enabled: !!orgId,
     select: (data) => data.data ?? [],
+    staleTime: REPORT_STALE_TIME,
   });
 }
 
@@ -195,6 +200,7 @@ export function useLiveHealthCheck(address: string | null | undefined) {
     },
     enabled: !!orgId && !!address,
     staleTime: LIVE_HEALTH_CHECK_STALE_TIME,
+    meta: { minRefreshInterval: LIVE_HEALTH_CHECK_STALE_TIME },
     // A Meta failure comes back as status "failed", not as an error. An error
     // here is auth or routing, which retrying will not fix.
     retry: false,

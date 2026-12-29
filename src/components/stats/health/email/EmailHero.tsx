@@ -1,7 +1,9 @@
 import { ShieldAlert, ShieldCheck, ShieldX } from "lucide-react";
 import { useTranslation } from "@/hooks/useTranslation";
 import type { RiskLevel } from "../healthState";
-import { Chip, formatNumber, formatPercent, TONE } from "../primitives";
+import Chip from "@/components/Chip";
+import { TONE } from "@/components/tones";
+import { formatNumber, formatPercent } from "@/utils/numbers";
 import type { EmailAggregate } from "./emailMetrics";
 import type { EmailHealthIssue, EmailHealthState } from "./emailHealthState";
 import { SENDING_STATUS_LABEL, toneForRisk } from "./emailHealthState";

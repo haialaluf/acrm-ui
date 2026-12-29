@@ -1,5 +1,5 @@
 import type { SuppressedAddressRow } from "@/queries/useEmailHealth";
-import type { Tone } from "../primitives";
+import type { Tone } from "@/components/tones";
 
 /**
  * Why an address may no longer be emailed.
