@@ -33,10 +33,13 @@ import { useWorkspace } from "@/hooks/useWorkspace";
 import { useCurrentAgent } from "@/queries/useAgents";
 import { useCanCall } from "@/queries/useCalls";
 import { useContactActivityMatch } from "@/queries/useContactActivity";
+import { useUpdateLeadFields } from "@/queries/useLeads";
 import { usePeople } from "@/queries/usePeople";
 import useBoundStore from "@/stores/useBoundStore";
 import { contactDisplayAddress } from "@/utils/ContactAddressUtils";
+import { dealFields } from "@/utils/deals";
 import { fill } from "@/utils/fill";
+import { stageOf } from "@/utils/leads";
 import {
   ARCHIVED_TAB,
   boardColumns,
@@ -58,6 +61,7 @@ import {
 } from "@/utils/peopleSearch";
 import { isAdminRole } from "@/utils/roles";
 import BulkBar from "./BulkBar";
+import { DealLine } from "./DealStatus";
 import Empty from "./Empty";
 import PeopleBoard from "./PeopleBoard";
 import PeopleFilters from "./PeopleFilters";
@@ -214,15 +218,23 @@ export default function PeoplePage({
   const { people, flow, isTherapy, isPending, isError, refetch } = usePeople();
   const hasKeypad = useCanCall() && !isTherapy;
   const isNarrow = useMediaQuery("(max-width: 1023px)");
+  const hasRoomToWiden = useMediaQuery("(min-width: 1200px)");
   const isTalking = useBoundStore((state) => !!state.ui.activeThreadKey);
   const chatPerson = useChatPerson(people);
   // Recording and reports are a clinic's.
   const person = people.find((p) => p.id === personId);
   const screen = isTherapy && (person || isPending) ? requestedScreen : null;
   const isListCovered = isTalking || !!screen;
+  const canWiden = hasRoomToWiden && !isListCovered;
+  const prefersWide = useBoundStore((state) => state.ui.isCardWide);
+  const setCardWide = useBoundStore((state) => state.ui.setCardWide);
+  const isCardWide = canWiden && prefersWide && !!personId;
+  /** The list has the width of a phone, and is laid out like on one. */
+  const isCompact = isMobile || isCardWide;
   const openScreen = useOpenPatientScreen();
   const { findThread } = usePersonThread(isTherapy);
   const work = usePersonWork({ flow, personId, onOpen: goTo });
+  const updateFields = useUpdateLeadFields();
   const [showWaiting, setShowWaiting] = useState(false);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   /** A phone has no room for checkboxes until someone asks to select. */
@@ -246,7 +258,7 @@ export default function PeoplePage({
   } = search;
   const sort = hasGroups ? chosenSort : "name";
   const view = flow ? chosenView : "list";
-  const isBoard = view === "board";
+  const isBoard = view === "board" && !isCardWide;
   const filter: PeopleFilter = {
     ...emptyPeopleFilter(),
     ...chosen,
@@ -375,12 +387,21 @@ export default function PeoplePage({
     onOpen(id, { ...options, thread });
   }
 
+  const deal = dealFields(flow);
   const columns = usePeopleColumns({
     people,
     flow,
     isTherapy,
-    isMobile,
+    isMobile: isCompact,
+    showsDeals: stageOf(flow, filter.stage)?.phase === "won",
     onPickStage: (person, stageId) => void work.pickStage(person, stageId),
+    onDealStatus: (leadId, fieldId, value) =>
+      updateFields.mutate(
+        { leadId, fields: { [fieldId]: value } },
+        {
+          onError: () => work.notify(t("Could not save. Please try again.")),
+        },
+      ),
   });
 
   const rows: ContactListRow[] = [];
@@ -437,7 +458,7 @@ export default function PeoplePage({
                   isOpen={isWaiting && canFold ? showWaiting : undefined}
                   onToggle={() => setShowWaiting(!showWaiting)}
                   onSelect={
-                    isWaiting && foldWaiting && !isMobile
+                    isWaiting && foldWaiting && !isCompact
                       ? () => select(waiting)
                       : undefined
                   }
@@ -452,8 +473,12 @@ export default function PeoplePage({
       key: person.id,
       contact,
       subtitle:
-        isMobile && hasGroups && hasNextStep(person) ? (
-          <PersonNext person={person} />
+        isCompact && hasGroups && hasNextStep(person) ? (
+          deal && person.stage?.phase === "won" ? (
+            <DealLine person={person} deal={deal} />
+          ) : (
+            <PersonNext person={person} />
+          )
         ) : (
           // Reads in its own direction, so a long one is cut at its end.
           <span
@@ -463,7 +488,7 @@ export default function PeoplePage({
             {contactDisplayAddress(contact) ?? t("No address")}
           </span>
         ),
-      badge: isMobile && columns[0]?.render(person.id),
+      badge: isCompact && columns[0]?.render(person.id),
     });
   }
   if (elsewhere.length && shown.length) {
@@ -591,14 +616,14 @@ export default function PeoplePage({
       onChange={setQuery}
       placeholder={t("Search by name, phone, email...")}
       className={
-        isMobile
+        isCompact
           ? "grow min-w-0 flex"
           : "w-[120px] @min-[620px]:w-[180px] @min-[900px]:w-[300px]"
       }
     />
   );
 
-  const viewSwitch = flow && (
+  const viewSwitch = flow && !isCardWide && (
     <ViewSwitch
       views={[
         { id: "list", Icon: List, label: t("List") },
@@ -643,7 +668,11 @@ export default function PeoplePage({
       <div
         inert={isListCovered}
         className={`@container min-w-0 flex flex-col ${
-          isListCovered ? "opacity-0 absolute inset-y-0 start-0 w-full" : "grow"
+          isListCovered
+            ? "opacity-0 absolute inset-y-0 start-0 w-full"
+            : isCardWide
+              ? "w-[340px] shrink-0"
+              : "grow"
         }`}
       >
         <SectionHeader
@@ -651,8 +680,8 @@ export default function PeoplePage({
           hideBackButton
           action={
             <div className="flex items-center gap-[8px]">
-              {!isMobile && searchBar}
-              {!isMobile && viewSwitch}
+              {!isCompact && searchBar}
+              {!isCompact && viewSwitch}
               {hasKeypad && <KeypadButton />}
               <Dropdown
                 trigger={["click"]}
@@ -734,7 +763,7 @@ export default function PeoplePage({
           </Empty>
         ) : (
           <>
-            {isMobile && (
+            {isCompact && (
               <div className="shrink-0 flex items-center gap-[8px] px-[20px] pt-[12px] pb-[4px]">
                 {searchBar}
                 {viewSwitch}
@@ -742,6 +771,8 @@ export default function PeoplePage({
             )}
             {hasGroups && !isBoard && (
               <StageTabs
+                // Drawn anew when it gets narrow, so the chosen tab is in view.
+                key={isCompact ? "compact" : "full"}
                 tabs={peopleTabs(matching("stage"), kind)}
                 active={filter.stage}
                 hasFlow={!!flow}
@@ -784,6 +815,7 @@ export default function PeoplePage({
                     ? matching("today").filter((p) => p.needsToday).length
                     : null
                 }
+                isCompact={isCompact}
                 sort={sort}
                 onSort={
                   hasGroups && !isBoard
@@ -822,13 +854,13 @@ export default function PeoplePage({
               <ContactList
                 tableId="people"
                 rows={rows}
-                columns={isMobile ? undefined : columns}
-                dense={!isMobile}
-                nameLabel={isMobile ? undefined : t("Name")}
+                columns={isCompact ? undefined : columns}
+                dense={!isCompact}
+                nameLabel={isCompact ? undefined : t("Name")}
                 scrollResetKey={scope}
                 activeKey={personId}
                 selectedKeys={
-                  canSelect && (!isMobile || isTicking) ? selected : undefined
+                  canSelect && (!isCompact || isTicking) ? selected : undefined
                 }
                 onToggle={toggle}
                 onToggleAll={canSelect ? toggleAll : undefined}
@@ -885,6 +917,8 @@ export default function PeoplePage({
             onSave={saveReport}
             onOpen={(id, options) => openPerson(id, options)}
             isTalking={isTalking && !isNarrow}
+            isWide={isCardWide}
+            onWide={canWiden ? setCardWide : undefined}
             screen={person && screen}
             onOpenThread={(thread) => onTalk(thread, { keepsCard: !isNarrow })}
           />

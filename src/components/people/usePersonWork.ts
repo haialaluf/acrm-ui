@@ -6,10 +6,19 @@ import type {
 } from "@/components/leads/OutcomeForm";
 import { useLeadActions } from "@/components/leads/useLeadActions";
 import { TickContext } from "@/contexts/useTick";
+import { useSaveHomeAddress } from "@/queries/useContacts";
 import { useCreateLead, type PipelineLead } from "@/queries/useLeads";
-import type { LeadFlow, LeadNext } from "@/supabase/client";
-import { dueState, newPipeline, outcomePlan } from "@/utils/leads";
-import type { Person } from "@/utils/people";
+import type { LeadFlow, LeadNext, LeadPipeline } from "@/supabase/client";
+import { closingFields, dealFields } from "@/utils/deals";
+import {
+  dueState,
+  isOpenPhase,
+  newPipeline,
+  offeredOutcomes,
+  outcomePlan,
+  stageOf,
+} from "@/utils/leads";
+import { fieldValue, type Person } from "@/utils/people";
 import type { CardTab } from "./PersonCard";
 
 export type OpenOptions = {
@@ -21,7 +30,10 @@ export type OpenOptions = {
 
 /** A lead to show in the form before it exists. Saving opens the real one, so
  *  closing the form leaves the person as they were. */
-const draftLead = ({ contact }: Person): PipelineLead => {
+const draftLead = (
+  { contact }: Person,
+  fields: LeadPipeline["fields"] = {},
+): PipelineLead => {
   const now = dayjs();
   return {
     leadgen_id: "",
@@ -30,8 +42,19 @@ const draftLead = ({ contact }: Person): PipelineLead => {
     form_name: null,
     campaign_id: null,
     ad_id: null,
-    pipeline: newPipeline(now),
+    pipeline: { ...newPipeline(now), fields },
   };
+};
+
+/** What is known about the person and not about one deal, so buying again does
+ *  not ask for it again. */
+const knownFields = ({ lead }: Person, flow: LeadFlow | null) => {
+  const inDeal = dealFields(flow)?.ids;
+  return Object.fromEntries(
+    Object.entries(lead?.pipeline.fields ?? {}).filter(
+      ([id]) => !inDeal?.has(id),
+    ),
+  );
 };
 
 /** Moving people along the process from their card, wherever it is open. */
@@ -47,6 +70,7 @@ export function usePersonWork({
 }) {
   const now = useContext(TickContext);
   const createLead = useCreateLead();
+  const saveAddress = useSaveHomeAddress();
   // Undoing after "save and next" goes back to whom it was about.
   const [savedFrom, setSavedFrom] = useState<string | null>(null);
   const actions = useLeadActions(flow, () => {
@@ -81,19 +105,22 @@ export function usePersonWork({
     suffix?: string,
   ) {
     if (id === personId) setIsWorkedOn(true);
-    const isOpened = !lead;
+    // A new deal gets a lead of its own, unless a failed try opened it already.
+    const isOpened =
+      !lead || (!!reports[id]?.isNewDeal && !isOpenPhase(lead.pipeline.phase));
     let leadId = lead?.leadgen_id;
-    if (!leadId) {
-      try {
-        leadId = await createLead.mutateAsync(id);
-      } catch (e) {
-        actions.fail(e instanceof Error ? e.message : String(e));
-        return false;
+    try {
+      if (submit.address) {
+        await saveAddress.mutateAsync({ contactId: id, ...submit.address });
       }
+      if (isOpened) leadId = await createLead.mutateAsync(id);
+    } catch (e) {
+      actions.fail(e instanceof Error ? e.message : String(e));
+      return false;
     }
     setSavedFrom(null);
     const isSaved = await actions.submit(
-      { leadgen_id: leadId, contact_id: id, isOpened },
+      { leadgen_id: leadId!, contact_id: id, isOpened },
       submit,
       suffix,
     );
@@ -107,18 +134,16 @@ export function usePersonWork({
     const lead = person.lead ?? draftLead(person);
     const { fields, next } = lead.pipeline;
     const plan = outcomePlan(flow!, lead.pipeline, { toStage });
-    const values = Object.fromEntries(
-      plan.required.map((id) => [id, String(fields[id] ?? "").trim()]),
-    );
     const isComplete =
-      Object.values(values).every(Boolean) &&
+      plan.required.every((id) => fieldValue({ ...person, lead }, id).trim()) &&
+      !closingFields(flow!, lead.pipeline, plan).optional.length &&
       (!plan.needsNext || dueState(next, now) === "future");
 
     const isSaved =
       isComplete &&
       (await save(person, {
         toStage,
-        fields: values,
+        fields: Object.fromEntries(plan.required.map((id) => [id, fields[id]])),
         next: plan.needsNext ? next : null,
         note: "",
         sendTemplate: false,
@@ -126,6 +151,20 @@ export function usePersonWork({
     if (isSaved) return;
     setReport(person.id, { toStage });
     if (person.id !== personId) onOpen(person.id);
+  }
+
+  /** Records another purchase by someone who bought before. */
+  function startDeal(person: Person) {
+    actions.clearError();
+    const isWon = (stageId: string | null) =>
+      stageOf(flow, stageId)?.phase === "won";
+    const outcome = offeredOutcomes(flow!).find((o) => isWon(o.to_stage));
+    setReport(person.id, {
+      ...(outcome
+        ? { outcome }
+        : { toStage: flow!.stages.find((s) => isWon(s.id))?.id }),
+      isNewDeal: true,
+    });
   }
 
   async function start(person: Person) {
@@ -158,7 +197,11 @@ export function usePersonWork({
     toast: actions.toast,
     setTab,
     cardProps: (person: Person) => ({
-      lead: person.lead ?? draftLead(person),
+      lead:
+        person.lead && !reports[person.id]?.isNewDeal
+          ? person.lead
+          : draftLead(person, knownFields(person, flow)),
+      onStartDeal: () => startDeal(person),
       intent: reports[person.id] ?? null,
       onIntent: (intent: OutcomeIntent | null) => {
         actions.clearError();
@@ -168,7 +211,7 @@ export function usePersonWork({
       onStart: () => void start(person),
       startError,
       onSnooze: (next: LeadNext) => snooze(person, next),
-      isSaving: createLead.isPending || actions.saving,
+      isSaving: saveAddress.isPending || createLead.isPending || actions.saving,
       error: actions.error,
       notify: actions.notify,
       tab,

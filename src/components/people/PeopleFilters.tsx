@@ -6,12 +6,13 @@ import { useAssignees } from "@/hooks/useAssignees";
 import { useScrollEdgeFade } from "@/hooks/useScrollEdgeFade";
 import { useTranslation } from "@/hooks/useTranslation";
 import { useSourceLabel } from "@/queries/useContactSources";
-import type { LeadFlow } from "@/supabase/client";
+import type { LeadField, LeadFlow } from "@/supabase/client";
 import { activeFilterCount } from "@/utils/contactFilter";
+import { dealFields } from "@/utils/deals";
 import { stageOf } from "@/utils/leads";
 import {
-  fieldValue,
   filterFields,
+  filterValue,
   lostFields,
   paymentOf,
   PAYMENTS,
@@ -55,6 +56,7 @@ export default function PeopleFilters({
   todayCount,
   sort,
   onSort,
+  isCompact,
 }: {
   filter: PeopleFilter;
   onChange: (patch: Partial<PeopleFilter>) => void;
@@ -71,6 +73,8 @@ export default function PeopleFilters({
   sort: PeopleSort;
   /** Absent where there is only one sensible order. */
   onSort?: (sort: PeopleSort) => void;
+  /** On one line that scrolls, where there is no room for more. */
+  isCompact: boolean;
 }) {
   const { translate: t } = useTranslation();
   const sourceLabel = useSourceLabel();
@@ -102,22 +106,75 @@ export default function PeopleFilters({
     filter.assignedTo.length === 1 && filter.assignedTo[0] === me?.id;
 
   const lost = lostFields(flow);
-  const isLostStage = stageOf(flow, filter.stage)?.phase === "lost";
+  const deal = dealFields(flow);
+  const phase = stageOf(flow, filter.stage)?.phase;
   const fields = filterFields(flow).filter(
-    (f) => !lost.has(f.id) || isLostStage || filter.fields[f.id]?.length,
+    (f) =>
+      filter.fields[f.id]?.length ||
+      (lost.has(f.id)
+        ? phase === "lost"
+        : !deal?.ids.has(f.id) || phase === "won"),
   );
+  /** What is left to do about closed deals, such as collecting a payment. */
+  const waiting = (phase === "won" ? (deal?.statuses ?? []) : []).map(
+    (field) => {
+      const option = field.options![0];
+      const chosen = filter.fields[field.id] ?? [];
+      return {
+        id: field.id,
+        option,
+        isOn: chosen.length === 1 && chosen[0] === option,
+        count: matching(`field:${field.id}`).filter(
+          (p) => filterValue(p, field) === option,
+        ).length,
+      };
+    },
+  );
+
+  const fieldSelect = (field: LeadField) => {
+    const counts = countBy(matching(`field:${field.id}`), (p) => [
+      filterValue(p, field),
+    ]);
+    return (
+      <FilterSelect
+        key={field.id}
+        label={field.label}
+        options={field.options!.map((option) => ({
+          value: option,
+          label: option,
+          count: counts[option] ?? 0,
+        }))}
+        value={filter.fields[field.id] ?? []}
+        onChange={(chosen) =>
+          onChange({ fields: { ...filter.fields, [field.id]: chosen } })
+        }
+      />
+    );
+  };
+  const dealFilters = fields.filter((f) => deal?.ids.has(f.id));
+
+  // Nothing is due on a closed deal, beyond what is waiting there.
+  const showsToday =
+    todayCount != null && (todayCount > 0 || filter.today || !waiting.length);
 
   const moreCount =
     activeFilterCount({ ...filter, tags: [], sources: [] }) +
-    (filter.waitingReply ? 1 : 0);
+    (filter.waitingReply ? 1 : 0) +
+    dealFilters.filter(
+      (f) =>
+        filter.fields[f.id]?.length &&
+        !waiting.some(({ id, isOn }) => isOn && id === f.id),
+    ).length;
 
   return (
     <ConfigProvider theme={filterTheme}>
       <div
         {...fade}
-        className="shrink-0 flex items-center gap-[8px] mx-[20px] py-[10px] overflow-x-auto scrollbar-hide md:flex-wrap md:overflow-visible"
+        className={`shrink-0 flex items-center gap-[8px] mx-[20px] py-[10px] ${
+          isCompact ? "overflow-x-auto scrollbar-hide" : "flex-wrap"
+        }`}
       >
-        {todayCount != null && (
+        {showsToday && (
           <Chip
             active={filter.today}
             onClick={() => onChange({ today: !filter.today })}
@@ -127,6 +184,21 @@ export default function PeopleFilters({
             {t("Needs attention today")}
           </Chip>
         )}
+
+        {waiting.map(({ id, option, isOn, count }) => (
+          <Chip
+            key={id}
+            active={isOn}
+            onClick={() =>
+              onChange({
+                fields: { ...filter.fields, [id]: isOn ? [] : [option] },
+              })
+            }
+            count={count}
+          >
+            {option}
+          </Chip>
+        ))}
 
         {isAdmin && me && (
           <>
@@ -171,26 +243,7 @@ export default function PeopleFilters({
           />
         )}
 
-        {fields.map((field) => {
-          const counts = countBy(matching(`field:${field.id}`), (p) => [
-            fieldValue(p, field.id),
-          ]);
-          return (
-            <FilterSelect
-              key={field.id}
-              label={field.label}
-              options={field.options!.map((option) => ({
-                value: option,
-                label: option,
-                count: counts[option] ?? 0,
-              }))}
-              value={filter.fields[field.id] ?? []}
-              onChange={(chosen) =>
-                onChange({ fields: { ...filter.fields, [field.id]: chosen } })
-              }
-            />
-          );
-        })}
+        {fields.filter((f) => !deal?.ids.has(f.id)).map(fieldSelect)}
 
         <FilterSelect
           label={t("Source")}
@@ -212,7 +265,7 @@ export default function PeopleFilters({
           content={
             <ConfigProvider theme={filterTheme}>
               <div className="w-[min(420px,calc(100vw-56px))] flex flex-col gap-[14px]">
-                <div className="flex">
+                <div className="flex flex-wrap gap-[8px]">
                   <Chip
                     active={filter.waitingReply}
                     onClick={() =>
@@ -224,6 +277,7 @@ export default function PeopleFilters({
                   >
                     {t("Waiting for a reply")}
                   </Chip>
+                  {dealFilters.map(fieldSelect)}
                 </div>
                 <div className="grid grid-cols-2 gap-[8px]">
                   <MoreFilterFields

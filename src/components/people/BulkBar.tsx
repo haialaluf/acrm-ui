@@ -466,7 +466,7 @@ export default function BulkBar({
             }}
             lead={{ pipeline: newPipeline(now) }}
             intent={{ toStage: stage.id }}
-            canNote={false}
+            isBulk
             hint={
               someHaveIt
                 ? t(

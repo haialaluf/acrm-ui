@@ -1,5 +1,11 @@
 import { useEffect, type ReactNode } from "react";
-import { ChevronLeft, ChevronRight, X } from "lucide-react";
+import {
+  ChevronLeft,
+  ChevronRight,
+  Maximize2,
+  Minimize2,
+  X,
+} from "lucide-react";
 import { IconBtn } from "@/components/leads/LeadBits";
 import { useTranslation } from "@/hooks/useTranslation";
 import { fill } from "@/utils/fill";
@@ -24,6 +30,8 @@ export default function SidePanel({
   place = null,
   onGo,
   onClose,
+  isWide = false,
+  onWide,
   isFlush = false,
   children,
 }: {
@@ -33,6 +41,10 @@ export default function SidePanel({
   place?: PanelPlace | null;
   onGo?: (id: string) => void;
   onClose?: () => void;
+  /** Takes the room the list beside it leaves. */
+  isWide?: boolean;
+  /** Absent where there is no room to widen it. */
+  onWide?: (isWide: boolean) => void;
   /** For content that brings its own bar. */
   isFlush?: boolean;
   children: ReactNode;
@@ -55,7 +67,9 @@ export default function SidePanel({
   return (
     <aside
       aria-label={label}
-      className="shrink-0 flex flex-col bg-background text-foreground border-border max-lg:absolute max-lg:inset-0 max-lg:z-30 lg:w-[min(450px,46%)] lg:border-s"
+      className={`flex flex-col bg-background text-foreground border-border max-lg:absolute max-lg:inset-0 max-lg:z-30 lg:border-s ${
+        isWide ? "grow min-w-0" : "shrink-0 lg:w-[min(450px,46%)]"
+      }`}
     >
       <div
         className={
@@ -70,6 +84,20 @@ export default function SidePanel({
         {onClose && (
           <IconBtn onClick={onClose} title={t("Close")} aria-label={t("Close")}>
             <X className="w-[19px] h-[19px]" />
+          </IconBtn>
+        )}
+        {onClose && onWide && (
+          <IconBtn
+            onClick={() => onWide(!isWide)}
+            title={isWide ? t("Collapse") : t("Expand")}
+            aria-label={isWide ? t("Collapse") : t("Expand")}
+            aria-pressed={isWide}
+          >
+            {isWide ? (
+              <Minimize2 className="w-[17px] h-[17px]" />
+            ) : (
+              <Maximize2 className="w-[17px] h-[17px]" />
+            )}
           </IconBtn>
         )}
         <span className="grow min-w-0 ps-[6px] text-[16px] font-semibold truncate">

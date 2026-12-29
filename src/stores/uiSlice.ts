@@ -95,6 +95,8 @@ export type UIState = {
   messagesThreadKey: string | null;
   /** `null` until chosen: the side menu then follows the screen width. */
   menuCollapsed: boolean | null;
+  /** An open contact card takes most of the screen, beside a narrow list. */
+  isCardWide: boolean;
   user: User | null;
   sendAsContact: boolean;
   filter: keyof typeof filters;
@@ -114,6 +116,7 @@ export type UIActions = {
   setActiveThread: (key: string | null) => void;
   setMessagesThread: (key: string | null) => void;
   setMenuCollapsed: (collapsed: boolean) => void;
+  setCardWide: (isCardWide: boolean) => void;
   setUser: (user: User | null) => void;
   setSendAsContact: (sendAsContact: boolean) => void;
   setFilter: (filter: keyof typeof filters) => void;
@@ -143,6 +146,7 @@ export const createUISlice: StateCreator<Partial<AppState>> = (
   activeThreadKey: null,
   messagesThreadKey: null,
   menuCollapsed: null,
+  isCardWide: false,
   user: null,
   sendAsContact: false,
   filter: "todas" as keyof typeof filters,
@@ -177,6 +181,8 @@ export const createUISlice: StateCreator<Partial<AppState>> = (
     set((state) => ({ ui: { ...state.ui, messagesThreadKey } })),
   setMenuCollapsed: (menuCollapsed: boolean) =>
     set((state) => ({ ui: { ...state.ui, menuCollapsed } })),
+  setCardWide: (isCardWide: boolean) =>
+    set((state) => ({ ui: { ...state.ui, isCardWide } })),
   setUser: (user: User | null) =>
     set((state) => ({
       ui: {

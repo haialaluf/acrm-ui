@@ -21,6 +21,8 @@ export default function PersonPanel({
   onSave = (saved, submit) => work.save(saved, submit),
   onOpen,
   isTalking,
+  isWide = false,
+  onWide,
   screen = null,
   onOpenThread,
 }: {
@@ -38,6 +40,8 @@ export default function PersonPanel({
   ) => Promise<boolean>;
   onOpen: (personId: string | null, options?: OpenOptions) => void;
   isTalking: boolean;
+  isWide?: boolean;
+  onWide?: (isWide: boolean) => void;
   screen?: PatientScreen | null;
   onOpenThread: (threadKey: string) => void;
 }) {
@@ -49,6 +53,8 @@ export default function PersonPanel({
       place={place}
       onGo={(id) => onOpen(id)}
       onClose={screen ? undefined : () => onOpen(null)}
+      isWide={isWide}
+      onWide={onWide}
     >
       {person ? (
         <PersonCard
@@ -60,6 +66,7 @@ export default function PersonPanel({
           canFollow={canFollow}
           onSave={(submit, follow) => onSave(person, submit, follow)}
           isTalking={isTalking}
+          isWide={isWide}
           screen={screen}
           onOpenThread={onOpenThread}
           onMerged={(survivorId) => onOpen(survivorId, { force: true })}

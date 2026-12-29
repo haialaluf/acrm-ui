@@ -846,6 +846,38 @@ export function useAssignContacts() {
   });
 }
 
+/** Where a customer lives. The rest of `extra` stays as it is. */
+export function useSaveHomeAddress() {
+  const queryClient = useQueryClient();
+  const orgId = useBoundStore((state) => state.ui.activeOrgId);
+
+  return useMutation({
+    mutationFn: async ({
+      contactId,
+      city,
+      street,
+    }: {
+      contactId: string;
+      city: string;
+      street: string;
+    }) => {
+      await supabase
+        .from("contacts")
+        .update({
+          extra: { city: city.trim() || null, street: street.trim() || null },
+        })
+        .eq("id", contactId)
+        .throwOnError();
+      if (!orgId) return;
+      const row = await fetchContactRow(orgId, contactId).catch(() => null);
+      if (row) putContactInCaches(queryClient, orgId, row, []);
+      else {
+        await queryClient.invalidateQueries({ queryKey: [orgId, "contacts"] });
+      }
+    },
+  });
+}
+
 /** Takes the chats of contacts out of the inbox, without deleting them. */
 function removeContactChats(
   queryClient: QueryClient,

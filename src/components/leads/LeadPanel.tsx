@@ -40,6 +40,7 @@ import {
   leadPhone,
   type LeadWithContact,
 } from "./LeadList";
+import { fieldValueText } from "@/utils/deals";
 import OutcomeForm, {
   type OutcomeIntent,
   type OutcomeSubmit,
@@ -444,8 +445,8 @@ export default function LeadPanel({
                 label={f.label}
                 value={
                   f.type === "money"
-                    ? `₪${p.fields[f.id]}`
-                    : String(p.fields[f.id])
+                    ? `₪${fieldValueText(p.fields[f.id])}`
+                    : fieldValueText(p.fields[f.id])
                 }
                 strong={f.type === "money"}
               />

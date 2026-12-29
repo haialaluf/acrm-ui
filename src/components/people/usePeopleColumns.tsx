@@ -9,10 +9,13 @@ import { stageOf } from "@/utils/leads";
 import {
   ARCHIVED_TAB,
   columnField,
+  dealStatus,
   fieldText,
   type Person,
 } from "@/utils/people";
+import { dealFields } from "@/utils/deals";
 import AssigneePicker from "./AssigneePicker";
+import DealStatus, { DealStatusPill } from "./DealStatus";
 import PersonNext from "./PersonNext";
 import StagePicker from "./StagePicker";
 
@@ -23,13 +26,19 @@ export function usePeopleColumns({
   flow,
   isTherapy,
   isMobile,
+  showsDeals,
   onPickStage,
+  onDealStatus,
 }: {
   people: Person[];
   flow: LeadFlow | null;
   isTherapy: boolean;
   isMobile: boolean;
+  /** Only closed deals are listed: what they are worth and what is left to do,
+   *  in place of a next step. */
+  showsDeals: boolean;
   onPickStage: (person: Person, stageId: string) => void;
+  onDealStatus: (leadId: string, fieldId: string, value: string) => void;
 }): ContactColumn[] {
   const { translate: t } = useTranslation();
   const ago = useFormatAgo();
@@ -38,6 +47,7 @@ export function usePeopleColumns({
   const { isAdmin } = useAssignees();
   const byId = new Map(people.map((p) => [p.id, p]));
   const field = columnField(flow);
+  const deal = showsDeals ? dealFields(flow) : null;
   const muted = "text-[14px] text-muted-foreground truncate";
 
   const column = (
@@ -76,8 +86,41 @@ export function usePeopleColumns({
   if (isMobile) return stage ? [stage] : [];
 
   return [
-    ...(stage ? [stage] : []),
-    ...(flow || isTherapy
+    // Everyone in the tab is in the same stage.
+    ...(stage && !deal ? [stage] : []),
+    ...(deal?.amount
+      ? [
+          column(
+            "amount",
+            deal.amount.label,
+            { width: 120, hideBelow: 420, className: "text-[14px] truncate" },
+            (p) => fieldText(p, deal.amount!, money),
+          ),
+        ]
+      : []),
+    ...(deal?.statuses ?? []).map((status, i) =>
+      column(
+        `status-${i}`,
+        status.label,
+        { width: 160, hideBelow: 500 + i * 160 },
+        (p) => {
+          const value = dealStatus(p, status);
+          // With several deals it is not clear which one a pick is about.
+          if (!p.lead || p.deals.length > 1) {
+            return value && <DealStatusPill field={status} value={value} />;
+          }
+          const { leadgen_id } = p.lead;
+          return (
+            <DealStatus
+              field={status}
+              value={value}
+              onPick={(next) => onDealStatus(leadgen_id, status.id, next)}
+            />
+          );
+        },
+      ),
+    ),
+    ...((flow || isTherapy) && !deal
       ? [
           column(
             "next",
@@ -154,7 +197,7 @@ export function usePeopleColumns({
       t("Last message"),
       {
         width: 134,
-        hideBelow: isTherapy ? 960 : 760,
+        hideBelow: isTherapy ? 960 : deal ? 860 : 760,
         className: "text-[13px] text-muted-foreground",
       },
       ({ activity, waitingReply }) => {

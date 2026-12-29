@@ -19,6 +19,7 @@ import { useIntegrations } from "@/hooks/useIntegrations";
 import { useTranslation } from "@/hooks/useTranslation";
 import { CURRENCY_SYMBOLS, useWorkspace } from "@/hooks/useWorkspace";
 import { isAssignedToOther, useUpdateContact } from "@/queries/useContacts";
+import { useLeadFlow } from "@/queries/useLeads";
 import type {
   ContactWithAddressesRow,
   ContactWithAddressesUpdate,
@@ -80,6 +81,7 @@ export function useContactForm(
   onMerged: (contactId: string) => void,
 ) {
   const { isTherapy } = useWorkspace();
+  const { data: flow } = useLeadFlow();
   const updateContact = useUpdateContact();
   const { conflictsByAddress, checkOnBlur, findConflictBeforeSubmit } =
     useAddressConflicts(contact?.id);
@@ -123,7 +125,11 @@ export function useContactForm(
     updateContact.mutate(
       {
         ...data,
-        extra: isTherapy ? data.extra : undefined,
+        extra: isTherapy
+          ? data.extra
+          : flow?.asks_address
+            ? { city: data.extra?.city, street: data.extra?.street }
+            : undefined,
         addresses: (data.addresses ?? [])
           .filter((a) => a.address?.trim())
           .map((a) => ({
@@ -193,6 +199,7 @@ export default function ContactForm({
   const { translate: t } = useTranslation();
   const { isTherapy, currency } = useWorkspace();
   const { connected } = useIntegrations();
+  const { data: flow } = useLeadFlow();
   const [channel, setChannel] = useState<Channel>("whatsapp");
   const [pickingInstagram, setPickingInstagram] = useState(false);
   const {
@@ -336,6 +343,23 @@ export default function ContactForm({
               />
             </label>
           </>
+        )}
+
+        {flow?.asks_address && (
+          <div className="grid grid-cols-2 gap-[18px]">
+            <label>
+              <div className="label">{t("City")}</div>
+              <input type="text" className="text" {...register("extra.city")} />
+            </label>
+            <label>
+              <div className="label">{t("Street and house number")}</div>
+              <input
+                type="text"
+                className="text"
+                {...register("extra.street")}
+              />
+            </label>
+          </div>
         )}
 
         <div>

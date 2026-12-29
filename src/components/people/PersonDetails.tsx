@@ -16,6 +16,7 @@ import type { ConversationRow } from "@/queries/useContactConversations";
 import { useDeleteContact } from "@/queries/useContacts";
 import { useSourceLabel } from "@/queries/useContactSources";
 import type { LeadFlow } from "@/supabase/client";
+import { dealFields, isBlank, type FieldDraft } from "@/utils/deals";
 import { ltrIsolate } from "@/utils/FormatUtils";
 import { lostFields, type Person } from "@/utils/people";
 
@@ -39,8 +40,8 @@ export default function PersonDetails({
   formId: string;
   form: ReturnType<typeof useContactForm>;
   /** The lead's own fields as edited so far, by field id. */
-  fields: Record<string, string>;
-  onField: (id: string, value: string) => void;
+  fields: Record<string, FieldDraft>;
+  onField: (id: string, value: FieldDraft) => void;
   onSubmit: (event: React.FormEvent) => void;
   conversations: ConversationRow[] | undefined;
   onOpenThread: (threadKey: string) => void;
@@ -53,8 +54,13 @@ export default function PersonDetails({
   const { contact, lead } = person;
   const answers = Object.entries(lead?.pipeline.answers ?? {});
   const lost = lostFields(flow);
+  const inDeal = dealFields(flow)?.ids;
   const leadFields = (lead ? (flow?.fields ?? []) : []).filter(
-    (f) => !lost.has(f.id) || person.stage?.phase === "lost" || !!fields[f.id],
+    (f) =>
+      !inDeal?.has(f.id) &&
+      (!lost.has(f.id) ||
+        person.stage?.phase === "lost" ||
+        !isBlank(fields[f.id])),
   );
 
   return (

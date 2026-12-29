@@ -3,6 +3,12 @@ import { TickContext } from "@/contexts/useTick";
 import { useLeadFlow, type LeadStart } from "@/queries/useLeads";
 import type { LeadField, LeadNextIn, LeadNextType } from "@/supabase/client";
 import {
+  fromDraft,
+  isBlank,
+  isIncomplete,
+  type FieldDraft,
+} from "@/utils/deals";
+import {
   addFromNow,
   fieldOf,
   firstStage,
@@ -18,7 +24,7 @@ export function useNewLead() {
   const { data: flow } = useLeadFlow();
   const [isOn, setIsOn] = useState(true);
   const [pickedId, setPickedId] = useState<string | null>(null);
-  const [values, setValues] = useState<Record<string, string>>({});
+  const [values, setValues] = useState<Record<string, FieldDraft>>({});
   const [nextType, setNextType] = useState<LeadNextType>("call");
   const [next, setNext] = useState<NextChoice>(() => ({
     spec: "2d",
@@ -38,7 +44,9 @@ export function useNewLead() {
   const fields = (plan?.required ?? [])
     .map((id) => fieldOf(flow!, id))
     .filter((f): f is LeadField => !!f);
-  const missing = fields.filter((f) => !values[f.id]?.trim()).map((f) => f.id);
+  const missing = fields
+    .filter((f) => isBlank(values[f.id]) || isIncomplete(values[f.id]))
+    .map((f) => f.id);
 
   /** Null when no lead is wanted, undefined when something is missing. */
   function collect(): LeadStart | null | undefined {
@@ -51,7 +59,9 @@ export function useNewLead() {
     }
     return {
       toStage: stage.id,
-      fields: Object.fromEntries(fields.map((f) => [f.id, values[f.id]])),
+      fields: Object.fromEntries(
+        fields.map((f) => [f.id, fromDraft(values[f.id])]),
+      ),
       next: plan?.needsNext ? { type: nextType, at: next.at } : null,
     };
   }
@@ -72,7 +82,7 @@ export function useNewLead() {
     pickStage: setPickedId,
     fields,
     values,
-    setValue: (id: string, value: string) =>
+    setValue: (id: string, value: FieldDraft) =>
       setValues((current) => ({ ...current, [id]: value })),
     needsNext: !!plan?.needsNext,
     nextType,

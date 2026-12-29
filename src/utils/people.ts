@@ -20,6 +20,7 @@ import {
   stageOf,
   waitingSince,
 } from "./leads";
+import { dealFields, fieldValueText } from "./deals";
 import { groupBy } from "./groups";
 import { sessionStats } from "./sessions";
 
@@ -57,6 +58,8 @@ export type Person = {
   id: string;
   contact: ListedContact;
   lead: PipelineLead | null;
+  /** Every lead of theirs that was won, the latest first. */
+  deals: PipelineLead[];
   stage: LeadStage | null;
   /** A clinic's patient in treatment, as opposed to someone who inquired. */
   inCare: boolean;
@@ -162,6 +165,9 @@ function contactActivity(
   };
 }
 
+const dealTime = ({ pipeline, created_time }: PipelineLead) =>
+  Date.parse(pipeline.closed_at ?? created_time);
+
 function groupOf(
   person: Pick<
     Person,
@@ -210,7 +216,8 @@ export function buildPeople(data: PeopleData, now: Dayjs): Person[] {
   const careStage = flow?.stages.find((s) => s.phase === "won");
 
   return contacts.map((contact) => {
-    const lead = currentLead(leadsByContact.get(contact.id) ?? []);
+    const theirLeads = leadsByContact.get(contact.id) ?? [];
+    const lead = currentLead(theirLeads);
     const stage = (lead && stageOf(flow, lead.pipeline.stage)) ?? null;
     const sessions = isTherapy
       ? personSessions(
@@ -240,6 +247,9 @@ export function buildPeople(data: PeopleData, now: Dayjs): Person[] {
       id: contact.id,
       contact,
       lead,
+      deals: theirLeads
+        .filter((l) => l.pipeline.phase === "won")
+        .sort((a, b) => dealTime(b) - dealTime(a)),
       stage,
       inCare,
       sessions,
@@ -432,7 +442,21 @@ export type PeopleDimension =
   | `field:${string}`;
 
 export const fieldValue = (p: Person, fieldId: string) =>
-  String(p.lead?.pipeline.fields[fieldId] ?? "");
+  fieldValueText(p.lead?.pipeline.fields[fieldId]);
+
+/** Where a person's deals stand on a status such as payment: the least advanced
+ *  of them, so an older deal that is still unpaid is not lost behind a new one. */
+export function dealStatus({ deals }: Person, { id, options = [] }: LeadField) {
+  const steps = deals.flatMap((d) => {
+    const step = options.indexOf(fieldValueText(d.pipeline.fields[id]));
+    return step < 0 ? [] : step;
+  });
+  return steps.length ? options[Math.min(...steps)] : "";
+}
+
+/** The value a person is filtered and counted by. */
+export const filterValue = (p: Person, field: LeadField) =>
+  field.deal === "after" ? dealStatus(p, field) : fieldValue(p, field.id);
 
 /** A field's value as it is read, with its currency when it is money. */
 export function fieldText(
@@ -503,10 +527,13 @@ export function peopleMatcher(
   if (filter.today) {
     checks.push(["today", (p) => p.needsToday]);
   }
-  for (const { id } of flow?.fields ?? []) {
-    const chosen = filter.fields[id];
+  for (const field of flow?.fields ?? []) {
+    const chosen = filter.fields[field.id];
     if (chosen?.length) {
-      checks.push([`field:${id}`, (p) => chosen.includes(fieldValue(p, id))]);
+      checks.push([
+        `field:${field.id}`,
+        (p) => chosen.includes(filterValue(p, field)),
+      ]);
     }
   }
 
@@ -530,6 +557,9 @@ export const lostFields = (flow: LeadFlow | null) =>
 /** The one field shown as a column. */
 export function columnField(flow: LeadFlow | null) {
   const lost = lostFields(flow);
-  const fields = (flow?.fields ?? []).filter((f) => !lost.has(f.id));
+  const deal = dealFields(flow)?.ids;
+  const fields = (flow?.fields ?? []).filter(
+    (f) => !lost.has(f.id) && !deal?.has(f.id),
+  );
   return fields.find((f) => filterFields(flow).includes(f)) ?? fields[0];
 }

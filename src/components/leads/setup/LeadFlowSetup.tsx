@@ -18,6 +18,7 @@ import {
   StepStages,
   StepStart,
 } from "./SetupSteps";
+import StepDeal from "./StepDeal";
 import { starterFlow, type StarterId } from "./starterFlows";
 
 const ALL_STEPS = [
@@ -25,6 +26,7 @@ const ALL_STEPS = [
   { id: "stages", label: "Stages" },
   { id: "outcomes", label: "Call outcomes" },
   { id: "fields", label: "Fields" },
+  { id: "deal", label: "Deal" },
   { id: "review", label: "Review" },
 ] as const;
 
@@ -35,9 +37,11 @@ function Wizard({ saved }: { saved: LeadFlow | null }) {
   const navigate = useNavigate();
   const { data: leads = [] } = useLeads();
   const save = useSaveLeadFlow();
-  const steps = saved ? ALL_STEPS.filter((s) => s.id !== "start") : ALL_STEPS;
-  const [step, setStep] = useState<StepId>(steps[0].id);
   const { isTherapy } = useWorkspace();
+  const steps = ALL_STEPS.filter(
+    ({ id }) => !(id === "start" && saved) && !(id === "deal" && isTherapy),
+  );
+  const [step, setStep] = useState<StepId>(steps[0].id);
   const [starter, setStarter] = useState<StarterId>(
     isTherapy ? "clinic" : "service",
   );
@@ -148,6 +152,7 @@ function Wizard({ saved }: { saved: LeadFlow | null }) {
               <StepOutcomes flow={flow} setFlow={setFlow} />
             )}
             {step === "fields" && <StepFields flow={flow} setFlow={setFlow} />}
+            {step === "deal" && <StepDeal flow={flow} setFlow={setFlow} />}
             {step === "review" && (
               <StepReview
                 flow={flow}

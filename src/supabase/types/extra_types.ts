@@ -299,6 +299,8 @@ export type ContactExtra = {
   date_of_birth?: string;
   emergency_contact?: string;
   session_price?: number | null;
+  city?: string | null;
+  street?: string | null;
 };
 
 export type WhatsAppContactAddressExtra = {

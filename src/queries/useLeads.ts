@@ -10,6 +10,7 @@ import {
   type BulkLeadResult,
   type Json,
   type LeadChange,
+  type LeadFieldValue,
   type LeadFlow,
   type LeadNext,
   type LeadPipeline,
@@ -196,7 +197,7 @@ export type ApplyOutcomeInput = {
   contactId: string | null;
   outcomeId?: string;
   toStage?: string;
-  fields: Record<string, string | number | null>;
+  fields: Record<string, LeadFieldValue | null>;
   next: LeadNext | null;
   note?: string;
   sendTemplate: boolean;
@@ -279,7 +280,7 @@ export function useUpdateLeadFields() {
       fields,
     }: {
       leadId: string;
-      fields: Record<string, string | number | null>;
+      fields: Record<string, LeadFieldValue | null>;
     }) => {
       const { data } = await supabase
         .rpc("update_lead_fields", {
@@ -371,7 +372,7 @@ export function useRestoreLead() {
 export type BulkUpdateInput = {
   contactIds: string[];
   toStage?: string;
-  fields?: Record<string, string>;
+  fields?: Record<string, LeadFieldValue | null>;
   next?: LeadNext | null;
 };
 

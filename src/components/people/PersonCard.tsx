@@ -12,6 +12,7 @@ import { Btn, Label } from "@/components/leads/LeadBits";
 import { OutcomeGrid } from "@/components/leads/LeadPanel";
 import NextCard from "@/components/leads/NextCard";
 import OutcomeForm, {
+  homeAddressOf,
   type OutcomeIntent,
   type OutcomeSubmit,
 } from "@/components/leads/OutcomeForm";
@@ -24,6 +25,13 @@ import { useContact } from "@/queries/useContacts";
 import { useUpdateLeadFields, type PipelineLead } from "@/queries/useLeads";
 import type { LeadFlow, LeadNext } from "@/supabase/client";
 import { contactPicture } from "@/utils/ContactAddressUtils";
+import {
+  dealFields,
+  fromDraft,
+  isSameValue,
+  toDraft,
+  type FieldDraft,
+} from "@/utils/deals";
 import { fill } from "@/utils/fill";
 import {
   formatPhoneNumber,
@@ -31,15 +39,11 @@ import {
   nameInitials,
 } from "@/utils/FormatUtils";
 import { isOpenPhase, stageOf } from "@/utils/leads";
-import {
-  columnField,
-  fieldText,
-  fieldValue,
-  type Person,
-} from "@/utils/people";
+import { columnField, fieldText, type Person } from "@/utils/people";
 import CaseSummaryTab from "@/components/therapy/CaseSummaryTab";
 import AssigneePicker from "./AssigneePicker";
 import BookSession from "./BookSession";
+import DealCard from "./DealCard";
 import { useOpenPatientScreen, type PatientScreen } from "./patientScreen";
 import PersonDetails from "./PersonDetails";
 import PersonHistory from "./PersonHistory";
@@ -57,10 +61,12 @@ const TAB_LABELS: Record<CardTab, string> = {
   details: "Details",
 };
 
+const COLUMN = "overflow-y-auto px-[20px] pb-[24px] flex flex-col gap-[18px]";
+
 /** The address says whose card is open: in the path, or beside a chat in
  *  Messages as `?contact=`. */
 const personIn = ({ params, search }: { params: unknown; search: unknown }) =>
-  (params as { personId?: string }).personId ??
+  (params as { contactId?: string }).contactId ??
   (search as { contact?: string }).contact;
 
 /**
@@ -76,6 +82,7 @@ export default function PersonCard({
   onIntent,
   onPickStage,
   onStart,
+  onStartDeal,
   startError,
   canFollow,
   onSave,
@@ -85,6 +92,7 @@ export default function PersonCard({
   tab,
   onTab,
   isTalking,
+  isWide,
   screen,
   notify,
   onOpenThread,
@@ -102,6 +110,8 @@ export default function PersonCard({
   onPickStage: (stageId: string) => void;
   /** Puts someone who has no stage in the process. */
   onStart: () => void;
+  /** Records another purchase. */
+  onStartDeal: () => void;
   startError: string | null;
   canFollow: boolean;
   onSave: (
@@ -116,6 +126,8 @@ export default function PersonCard({
   onTab: (tab: CardTab) => void;
   /** Their chat is open beside the card. */
   isTalking: boolean;
+  /** Shown in two columns: the person beside their history. */
+  isWide: boolean;
   /** What is open about a patient beside their card. */
   screen: PatientScreen | null;
   notify: PersonWork["notify"];
@@ -135,18 +147,20 @@ export default function PersonCard({
   const { data: record } = useContact(person.id);
   const form = useContactForm(record, onMerged);
   const updateFields = useUpdateLeadFields();
-  const [fieldEdits, setFieldEdits] = useState<Record<string, string>>({});
+  const [fieldEdits, setFieldEdits] = useState<Record<string, FieldDraft>>({});
   const [note, setNote] = useState("");
   const [hasReport, setHasReport] = useState(false);
+  const [isDealDirty, setIsDealDirty] = useState(false);
 
+  const saved = person.lead?.pipeline.fields ?? {};
   const savedFields = Object.fromEntries(
-    (flow?.fields ?? []).map((f) => [f.id, fieldValue(person, f.id)]),
+    (flow?.fields ?? []).map((f) => [f.id, toDraft(saved[f.id])]),
   );
   const changedFields = Object.entries(fieldEdits).filter(
-    ([id, value]) => value.trim() !== savedFields[id],
+    ([id, value]) => !isSameValue(value, saved[id]),
   );
   const isDetailsDirty = form.isDirty || changedFields.length > 0;
-  const hasUnsaved = isDetailsDirty || !!note.trim();
+  const hasUnsaved = isDetailsDirty || isDealDirty || !!note.trim();
   const isDirty = hasUnsaved || (!!intent && hasReport);
 
   const leaving = useBlocker({
@@ -175,7 +189,7 @@ export default function PersonCard({
         await updateFields.mutateAsync({
           leadId: person.lead.leadgen_id,
           fields: Object.fromEntries(
-            changedFields.map(([id, value]) => [id, value.trim() || null]),
+            changedFields.map(([id, value]) => [id, fromDraft(value)]),
           ),
         });
       } catch {
@@ -206,267 +220,311 @@ export default function PersonCard({
     ...(hasFileStorage && (isPatient || !isTherapy)
       ? (["files"] as const)
       : []),
-    "details",
+    ...(isWide ? [] : (["details"] as const)),
   ];
+  const shownTab = tabs.includes(tab) ? tab : "history";
+
+  const details = record ? (
+    <PersonDetails
+      person={person}
+      flow={flow}
+      isTherapy={isTherapy}
+      formId={formId}
+      form={form}
+      fields={{ ...savedFields, ...fieldEdits }}
+      onField={(id, value) =>
+        setFieldEdits((edits) => ({ ...edits, [id]: value }))
+      }
+      onSubmit={(event) => void saveDetails(event)}
+      conversations={conversations.data}
+      onOpenThread={onOpenThread}
+      onDeleted={onDeleted}
+    />
+  ) : (
+    <div className="flex justify-center py-[24px]">
+      <Spinner size={24} />
+    </div>
+  );
 
   return (
     <>
-      <div className="grow min-h-0 overflow-y-auto px-[20px] pb-[24px] flex flex-col gap-[18px]">
-        <div className="flex items-center gap-[12px]">
-          <Avatar
-            src={contactPicture(contact)}
-            fallback={nameInitials(contact.name || "?")}
-            size={52}
-            hue={contact.name ? avatarHue(contact.id) : null}
-            className="bg-muted text-muted-foreground text-[18px] shrink-0"
-          />
-          <div className="min-w-0 grow">
-            <div className="flex items-center gap-[8px] min-w-0">
-              <h2 className="text-[19px] font-semibold truncate">{name}</h2>
-              {contact.status === "removed" && <RemovedBadge size="md" />}
-            </div>
-            <div className="text-[14px] text-muted-foreground truncate">
-              {phone && ltrIsolate(formatPhoneNumber(phone))}
-              {person.waitingReply && (
-                <span className="text-success-strong">
-                  {phone && " · "}
-                  {t("Waiting for a reply")}
+      <div className={isWide ? "grow min-h-0 flex" : `grow min-h-0 ${COLUMN}`}>
+        <div className={isWide ? `basis-1/2 min-w-0 ${COLUMN}` : "contents"}>
+          <div className="flex items-center gap-[12px]">
+            <Avatar
+              src={contactPicture(contact)}
+              fallback={nameInitials(contact.name || "?")}
+              size={52}
+              hue={contact.name ? avatarHue(contact.id) : null}
+              className="bg-muted text-muted-foreground text-[18px] shrink-0"
+            />
+            <div className="min-w-0 grow">
+              <div className="flex items-center gap-[8px] min-w-0">
+                <h2 className="text-[19px] font-semibold truncate">{name}</h2>
+                {contact.status === "removed" && <RemovedBadge size="md" />}
+              </div>
+              <div className="text-[14px] text-muted-foreground truncate">
+                {phone && ltrIsolate(formatPhoneNumber(phone))}
+                {person.waitingReply && (
+                  <span className="text-success-strong">
+                    {phone && " · "}
+                    {t("Waiting for a reply")}
+                  </span>
+                )}
+              </div>
+              <div className="flex items-center gap-[6px] min-w-0 mt-[4px] text-[14px]">
+                <span className="shrink-0 text-muted-foreground">
+                  {t("Assigned to")}
                 </span>
-              )}
+                <AssigneePicker
+                  contact={contact}
+                  suffix={
+                    !contact.assigned_to && (
+                      <span className="shrink-0 text-muted-foreground">
+                        ({t("Default").toLowerCase()})
+                      </span>
+                    )
+                  }
+                  onLost={onDeleted}
+                />
+              </div>
             </div>
-            <div className="flex items-center gap-[6px] min-w-0 mt-[4px] text-[14px]">
-              <span className="shrink-0 text-muted-foreground">
-                {t("Assigned to")}
-              </span>
-              <AssigneePicker
-                contact={contact}
-                suffix={
-                  !contact.assigned_to && (
-                    <span className="shrink-0 text-muted-foreground">
-                      ({t("Default").toLowerCase()})
-                    </span>
-                  )
-                }
-                onLost={onDeleted}
+          </div>
+
+          <div className="flex items-center gap-[8px] flex-wrap empty:hidden">
+            {phone && isCallable && (
+              <CallButton
+                contactId={contact.id}
+                address={phone}
+                name={contact.name || ltrIsolate(formatPhoneNumber(phone))}
+                labelled
+              />
+            )}
+            {thread && !isTalking && (
+              <Btn
+                kind={phone && isCallable ? "tonal" : "primary"}
+                onClick={() => onOpenThread(thread)}
+              >
+                <MessageSquare className="w-[16px] h-[16px]" />
+                {t("Message")}
+              </Btn>
+            )}
+            {phone && !isCallable && (
+              <a
+                href={`tel:+${phone}`}
+                title={t("Call")}
+                aria-label={t("Call")}
+                className="w-[36px] h-[36px] rounded-full inline-flex items-center justify-center border border-border hover:bg-muted"
+              >
+                <Phone className="w-[17px] h-[17px]" />
+              </a>
+            )}
+            {flow && !contact.archived_at && (
+              <StagePicker
+                flow={flow}
+                stage={stage ?? stageOf(flow, person.tab)}
+                onPick={onPickStage}
+              />
+            )}
+            {isTherapy && !isPatient && isWorked && !isArchived && (
+              <BookSession contact={contact} onDone={(text) => notify(text)} />
+            )}
+          </div>
+
+          {contact.archived_at && (
+            <div className="-mx-[20px]">
+              <ArchivedPatientBanner
+                contactId={contact.id}
+                name={contact.name || terms.person}
+                onDeleted={onDeleted}
               />
             </div>
-          </div>
-        </div>
+          )}
 
-        <div className="flex items-center gap-[8px] flex-wrap empty:hidden">
-          {phone && isCallable && (
-            <CallButton
-              contactId={contact.id}
-              address={phone}
-              name={contact.name || ltrIsolate(formatPhoneNumber(phone))}
-              labelled
-            />
+          {isPatient && !isArchived && (
+            <SessionBox person={person} screen={screen} notify={notify} />
           )}
-          {thread && !isTalking && (
-            <Btn
-              kind={phone && isCallable ? "tonal" : "primary"}
-              onClick={() => onOpenThread(thread)}
-            >
-              <MessageSquare className="w-[16px] h-[16px]" />
-              {t("Message")}
-            </Btn>
-          )}
-          {phone && !isCallable && (
-            <a
-              href={`tel:+${phone}`}
-              title={t("Call")}
-              aria-label={t("Call")}
-              className="w-[36px] h-[36px] rounded-full inline-flex items-center justify-center border border-border hover:bg-muted"
-            >
-              <Phone className="w-[17px] h-[17px]" />
-            </a>
-          )}
-          {flow && !contact.archived_at && (
-            <StagePicker
-              flow={flow}
-              stage={stage ?? stageOf(flow, person.tab)}
-              onPick={onPickStage}
-            />
-          )}
-          {isTherapy && !isPatient && isWorked && !isArchived && (
-            <BookSession contact={contact} onDone={(text) => notify(text)} />
-          )}
-        </div>
 
-        {contact.archived_at && (
-          <div className="-mx-[20px]">
-            <ArchivedPatientBanner
-              contactId={contact.id}
-              name={contact.name || terms.person}
-              onDeleted={onDeleted}
-            />
-          </div>
-        )}
-
-        {isPatient && !isArchived && (
-          <SessionBox person={person} screen={screen} notify={notify} />
-        )}
-
-        {flow && !stage && !inCare && !intent && !contact.archived_at && (
-          <div className="rounded-2xl bg-muted px-[16px] py-[12px]">
-            <div className="flex items-center justify-between gap-[12px] flex-wrap">
-              <span className="text-[14px]">
-                {isTherapy
-                  ? t("Not in treatment")
-                  : t("Not in the sales process")}
-              </span>
-              <div className="flex flex-wrap gap-[8px]">
-                {isTherapy && !isPatient && (
-                  <BookSession
-                    contact={contact}
-                    onDone={(text) => notify(text)}
-                  />
-                )}
-                <Btn className="bg-background" onClick={onStart}>
-                  {isTherapy ? t("Open an inquiry") : t("Add to the process")}
-                </Btn>
+          {flow && !stage && !inCare && !intent && !contact.archived_at && (
+            <div className="rounded-2xl bg-muted px-[16px] py-[12px]">
+              <div className="flex items-center justify-between gap-[12px] flex-wrap">
+                <span className="text-[14px]">
+                  {isTherapy
+                    ? t("Not in treatment")
+                    : t("Not in the sales process")}
+                </span>
+                <div className="flex flex-wrap gap-[8px]">
+                  {isTherapy && !isPatient && (
+                    <BookSession
+                      contact={contact}
+                      onDone={(text) => notify(text)}
+                    />
+                  )}
+                  {dealFields(flow) && (
+                    <Btn className="bg-background" onClick={onStartDeal}>
+                      {t("New deal")}
+                    </Btn>
+                  )}
+                  <Btn className="bg-background" onClick={onStart}>
+                    {isTherapy ? t("Open an inquiry") : t("Add to the process")}
+                  </Btn>
+                </div>
               </div>
-            </div>
-            {isTherapy && !isPatient && (
-              <div className="mt-[6px] text-[13px] text-muted-foreground">
-                {t("Booking a session puts them in treatment.")}
-              </div>
-            )}
-            {startError && (
-              <div className="mt-[8px] text-[13px] text-destructive">
-                {startError}
-              </div>
-            )}
-          </div>
-        )}
-
-        {flow && isWorked && !intent && (
-          <>
-            <NextCard lead={lead} onSnooze={onSnooze}>
-              {(pinnedValue || attempts > 0) && (
-                <div className="mt-[8px] ps-[50px] text-[13px] text-muted-foreground">
-                  {[
-                    pinnedValue && `${pinned.label}: ${pinnedValue}`,
-                    attempts === 1 && t("One attempt without an answer"),
-                    attempts > 1 &&
-                      fill(t, "{n} attempts without an answer", {
-                        n: attempts,
-                      }),
-                  ]
-                    .filter(Boolean)
-                    .join(" · ")}
+              {isTherapy && !isPatient && (
+                <div className="mt-[6px] text-[13px] text-muted-foreground">
+                  {t("Booking a session puts them in treatment.")}
                 </div>
               )}
-            </NextCard>
-            {flow.outcomes.length > 0 && (
-              <div>
-                <Label>{t("What happened?")}</Label>
-                <OutcomeGrid flow={flow} onPick={setIntent} compact />
-              </div>
-            )}
-          </>
-        )}
-
-        {flow && intent && (
-          <div onChange={() => setHasReport(true)}>
-            <OutcomeForm
-              key={intent.outcome?.id ?? intent.toStage}
-              flow={flow}
-              lead={lead}
-              intent={intent}
-              queueMode={false}
-              canFollow={canFollow}
-              canMessage={contact.status !== "removed"}
-              saving={isSaving}
-              error={error}
-              onCancel={() => setIntent(null)}
-              onSwitch={setIntent}
-              onSave={(submit, follow) =>
-                void onSave(submit, follow && (hasUnsaved ? "ask" : "go")).then(
-                  (isSaved) => isSaved && setHasReport(false),
-                )
-              }
-            />
-          </div>
-        )}
-
-        <div>
-          <div
-            role="tablist"
-            className="sticky top-0 z-10 bg-background flex gap-[20px] border-b border-border mb-[16px]"
-          >
-            {tabs.map((key) => (
-              <button
-                key={key}
-                type="button"
-                role="tab"
-                aria-selected={tab === key}
-                className={`text-[14px] py-[10px] border-b-2 -mb-px ${
-                  tab === key
-                    ? "text-primary border-primary solid:border-b-[3px] solid:font-bold"
-                    : "text-muted-foreground border-transparent solid:font-medium solid:text-foreground"
-                }`}
-                onClick={() => onTab(key)}
-              >
-                {t(TAB_LABELS[key])}
-              </button>
-            ))}
-          </div>
-
-          {(tab === "history" || !tabs.includes(tab)) && (
-            <PersonHistory
-              person={person}
-              flow={flow}
-              isTherapy={isTherapy}
-              draft={note}
-              onDraft={setNote}
-            />
+              {startError && (
+                <div className="mt-[8px] text-[13px] text-destructive">
+                  {startError}
+                </div>
+              )}
+            </div>
           )}
-          {tab === "summary" && tabs.includes(tab) && record && (
-            <div className="-mx-[20px] -mt-[16px]">
-              <CaseSummaryTab
-                contact={record}
-                onOpenSource={({ kind, id }) => {
-                  if (kind === "report") {
-                    openScreen(person.id, { kind: "report", reportId: id });
-                  } else onTab(kind === "note" ? "history" : "files");
-                }}
+
+          {flow && isWorked && !intent && (
+            <>
+              <NextCard lead={lead} onSnooze={onSnooze}>
+                {(pinnedValue || attempts > 0) && (
+                  <div className="mt-[8px] ps-[50px] text-[13px] text-muted-foreground">
+                    {[
+                      pinnedValue && `${pinned.label}: ${pinnedValue}`,
+                      attempts === 1 && t("One attempt without an answer"),
+                      attempts > 1 &&
+                        fill(t, "{n} attempts without an answer", {
+                          n: attempts,
+                        }),
+                    ]
+                      .filter(Boolean)
+                      .join(" · ")}
+                  </div>
+                )}
+              </NextCard>
+              {flow.outcomes.length > 0 && (
+                <div>
+                  <Label>{t("What happened?")}</Label>
+                  <OutcomeGrid flow={flow} onPick={setIntent} compact />
+                </div>
+              )}
+            </>
+          )}
+
+          {flow && intent && (
+            <div onChange={() => setHasReport(true)}>
+              <OutcomeForm
+                key={`${intent.outcome?.id ?? intent.toStage}:${!!intent.isNewDeal}`}
+                flow={flow}
+                lead={lead}
+                intent={intent}
+                queueMode={false}
+                canFollow={canFollow}
+                canMessage={contact.status !== "removed"}
+                address={homeAddressOf(contact.extra)}
+                saving={isSaving}
+                error={error}
+                onCancel={() => setIntent(null)}
+                onSwitch={setIntent}
+                onTouched={() => setHasReport(true)}
+                onSave={(submit, follow) =>
+                  void onSave(
+                    submit,
+                    follow && (hasUnsaved ? "ask" : "go"),
+                  ).then((isSaved) => isSaved && setHasReport(false))
+                }
               />
             </div>
           )}
-          {tab === "files" && tabs.includes(tab) && record && (
-            <div className="-mx-[20px]">
-              <ContactFilesTab contact={record} />
-            </div>
+
+          {flow && !isArchived && (
+            <DealCard
+              person={person}
+              flow={flow}
+              onNewDeal={
+                stage?.phase === "won" && !intent ? onStartDeal : undefined
+              }
+              onDirty={setIsDealDirty}
+              notify={notify}
+            />
           )}
-          {/* Kept mounted so switching tabs does not drop what was typed. */}
-          <div className={tab === "details" ? "" : "hidden"}>
-            {record ? (
-              <PersonDetails
+
+          {isWide && (
+            <section
+              aria-label={t("Details")}
+              className="border-t border-border pt-[18px]"
+            >
+              {details}
+            </section>
+          )}
+        </div>
+
+        <div
+          className={
+            isWide
+              ? `basis-1/2 min-w-0 border-s border-border ${COLUMN}`
+              : "contents"
+          }
+        >
+          <div>
+            <div
+              role="tablist"
+              className="sticky top-0 z-10 bg-background flex gap-[20px] border-b border-border mb-[16px]"
+            >
+              {tabs.map((key) => (
+                <button
+                  key={key}
+                  type="button"
+                  role="tab"
+                  aria-selected={shownTab === key}
+                  className={`text-[14px] py-[10px] border-b-2 -mb-px ${
+                    shownTab === key
+                      ? "text-primary border-primary solid:border-b-[3px] solid:font-bold"
+                      : "text-muted-foreground border-transparent solid:font-medium solid:text-foreground"
+                  }`}
+                  onClick={() => onTab(key)}
+                >
+                  {t(TAB_LABELS[key])}
+                </button>
+              ))}
+            </div>
+
+            {shownTab === "history" && (
+              <PersonHistory
                 person={person}
                 flow={flow}
                 isTherapy={isTherapy}
-                formId={formId}
-                form={form}
-                fields={{ ...savedFields, ...fieldEdits }}
-                onField={(id, value) =>
-                  setFieldEdits((edits) => ({ ...edits, [id]: value }))
-                }
-                onSubmit={(event) => void saveDetails(event)}
-                conversations={conversations.data}
-                onOpenThread={onOpenThread}
-                onDeleted={onDeleted}
+                draft={note}
+                onDraft={setNote}
               />
-            ) : (
-              <div className="flex justify-center py-[24px]">
-                <Spinner size={24} />
+            )}
+            {shownTab === "summary" && record && (
+              <div className="-mx-[20px] -mt-[16px]">
+                <CaseSummaryTab
+                  contact={record}
+                  onOpenSource={({ kind, id }) => {
+                    if (kind === "report") {
+                      openScreen(person.id, { kind: "report", reportId: id });
+                    } else onTab(kind === "note" ? "history" : "files");
+                  }}
+                />
+              </div>
+            )}
+            {shownTab === "files" && record && (
+              <div className="-mx-[20px]">
+                <ContactFilesTab contact={record} />
+              </div>
+            )}
+            {!isWide && (
+              // Kept mounted so switching tabs does not drop what was typed.
+              <div className={shownTab === "details" ? "" : "hidden"}>
+                {details}
               </div>
             )}
           </div>
         </div>
       </div>
 
-      {isDetailsDirty && tab === "details" && (
+      {isDetailsDirty && (isWide || shownTab === "details") && (
         <div className="shrink-0 flex items-center gap-[8px] px-[20px] py-[12px] border-t border-border">
           <Btn
             kind="primary"

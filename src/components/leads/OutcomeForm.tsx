@@ -7,8 +7,11 @@ import { TickContext } from "@/contexts/useTick";
 import { useTranslation } from "@/hooks/useTranslation";
 import { useApprovedTemplates } from "@/queries/useAutomations";
 import type { PipelineLead } from "@/queries/useLeads";
+import { useWorkspace, CURRENCY_SYMBOLS } from "@/hooks/useWorkspace";
 import type {
+  ContactExtra,
   LeadField,
+  LeadFieldValue,
   LeadFlow,
   LeadNext,
   LeadNextIn,
@@ -16,6 +19,14 @@ import type {
   LeadOutcome,
   TemplateData,
 } from "@/supabase/client";
+import {
+  closingFields,
+  fromDraft,
+  isBlank,
+  isIncomplete,
+  toDraft,
+  type FieldDraft,
+} from "@/utils/deals";
 import {
   addFromNow,
   fieldOf,
@@ -34,17 +45,61 @@ import {
   OutcomeIcon,
   StagePill,
 } from "./LeadBits";
+import ProductLines from "./ProductLines";
 
-export type OutcomeIntent = { outcome?: LeadOutcome; toStage?: string };
+export type OutcomeIntent = {
+  outcome?: LeadOutcome;
+  toStage?: string;
+  /** Another purchase by someone whose lead is closed already. */
+  isNewDeal?: boolean;
+};
+
+export type HomeAddress = { city: string; street: string };
+
+export const homeAddressOf = (extra: ContactExtra | null | undefined) => ({
+  city: extra?.city ?? "",
+  street: extra?.street ?? "",
+});
 
 export type OutcomeSubmit = {
   outcomeId?: string;
   toStage?: string;
-  fields: Record<string, string>;
+  fields: Record<string, LeadFieldValue | null>;
+  /** Where the customer lives, when it was changed. */
+  address?: HomeAddress;
   next: LeadNext | null;
   note: string;
   sendTemplate: boolean;
 };
+
+const TEXTAREA =
+  "w-full rounded-[10px] px-[12px] py-[8px] text-[15px] outline-none resize-none border border-border bg-background";
+
+export function AddressInputs({
+  value,
+  onChange,
+}: {
+  value: HomeAddress;
+  onChange: (value: HomeAddress) => void;
+}) {
+  const { translate: t } = useTranslation();
+  return (
+    <div className="grid gap-[10px] grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+      {(["city", "street"] as const).map((part) => (
+        <label key={part}>
+          <Label>
+            {part === "city" ? t("City") : t("Street and house number")}
+          </Label>
+          <input
+            value={value[part]}
+            onChange={(e) => onChange({ ...value, [part]: e.target.value })}
+            className="w-full h-[38px] rounded-[10px] px-[12px] text-[15px] outline-none border border-border bg-background"
+          />
+        </label>
+      ))}
+    </div>
+  );
+}
 
 export function FieldInput({
   field,
@@ -53,10 +108,34 @@ export function FieldInput({
   invalid,
 }: {
   field: LeadField;
-  value: string;
-  onChange: (value: string) => void;
+  value: FieldDraft;
+  onChange: (value: FieldDraft) => void;
   invalid?: boolean;
 }) {
+  const { currency } = useWorkspace();
+
+  if (field.type === "products" || Array.isArray(value)) {
+    return (
+      <ProductLines
+        field={field}
+        lines={Array.isArray(value) ? value : []}
+        onChange={onChange}
+        invalid={invalid}
+      />
+    );
+  }
+
+  if (field.type === "long_text") {
+    return (
+      <textarea
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        rows={2}
+        className={`${TEXTAREA} ${invalid ? "!border-destructive" : ""}`}
+      />
+    );
+  }
+
   if (field.type === "select") {
     return (
       <div className="flex flex-wrap gap-[6px]">
@@ -91,7 +170,9 @@ export function FieldInput({
       } ${field.type === "money" ? "max-w-[200px]" : "max-w-[360px]"}`}
     >
       {field.type === "money" && (
-        <span className="text-muted-foreground">₪</span>
+        <span className="text-muted-foreground">
+          {CURRENCY_SYMBOLS[currency]}
+        </span>
       )}
       <input
         value={value}
@@ -188,10 +269,12 @@ export default function OutcomeForm({
   error,
   canFollow,
   canMessage = true,
-  canNote = true,
+  isBulk = false,
+  address: savedAddress,
   hint,
   onCancel,
   onSwitch,
+  onTouched,
   onSave,
 }: {
   flow: LeadFlow;
@@ -204,11 +287,15 @@ export default function OutcomeForm({
   canFollow?: boolean;
   /** Off for someone who asked not to be messaged. */
   canMessage?: boolean;
-  /** Off when the change is about many people. */
-  canNote?: boolean;
+  /** The change is about many people, so only what they share is asked. */
+  isBulk?: boolean;
+  /** Where this person lives, as saved so far. */
+  address?: HomeAddress;
   hint?: string;
   onCancel: () => void;
   onSwitch: (intent: OutcomeIntent) => void;
+  /** Something was filled in that would be lost by leaving. */
+  onTouched?: () => void;
   onSave: (submit: OutcomeSubmit, follow: boolean) => void;
 }) {
   const { translate: t } = useTranslation();
@@ -217,9 +304,19 @@ export default function OutcomeForm({
   const outcome = intent.outcome;
   const pipeline = lead.pipeline;
   const plan = outcomePlan(flow, pipeline, intent);
-  const required = plan.required
-    .map((id) => fieldOf(flow, id))
-    .filter((f): f is LeadField => !!f);
+  const closing = isBulk
+    ? { required: plan.required, optional: [] }
+    : closingFields(flow, pipeline, plan);
+  const isRequired = (field: LeadField) => closing.required.includes(field.id);
+  const asked = [...closing.required, ...closing.optional].flatMap(
+    (id) => fieldOf(flow, id) ?? [],
+  );
+  const fields = flow.fields.filter((f) => asked.includes(f));
+  const asksAddress =
+    !!flow.asks_address &&
+    !!savedAddress &&
+    plan.moving &&
+    plan.to?.phase === "won";
 
   const defaultIn: LeadNextIn | null =
     outcome && !["ask", "none"].includes(outcome.next_in)
@@ -228,11 +325,12 @@ export default function OutcomeForm({
         ? "2d"
         : null;
 
-  const [values, setValues] = useState<Record<string, string>>(() =>
+  const [values, setValues] = useState<Record<string, FieldDraft>>(() =>
     Object.fromEntries(
-      required.map((f) => [f.id, String(pipeline.fields[f.id] ?? "")]),
+      fields.map((f) => [f.id, toDraft(pipeline.fields[f.id])]),
     ),
   );
+  const [address, setAddress] = useState(savedAddress);
   const [next, setNext] = useState<{
     spec: LeadNextIn | "custom";
     at: string;
@@ -247,8 +345,11 @@ export default function OutcomeForm({
   const [sendTemplate, setSendTemplate] = useState(!!template);
   const [tried, setTried] = useState(false);
 
-  const missing = required
-    .filter((f) => !values[f.id]?.trim())
+  const missing = fields
+    .filter(
+      (f) =>
+        (isRequired(f) && isBlank(values[f.id])) || isIncomplete(values[f.id]),
+    )
     .map((f) => f.id);
   const valid = !missing.length && (!plan.needsNext || next);
   const attemptsAfter = pipeline.attempts + (outcome?.counts_attempt ? 1 : 0);
@@ -264,7 +365,16 @@ export default function OutcomeForm({
       {
         outcomeId: outcome?.id,
         toStage: outcome ? undefined : intent.toStage,
-        fields: values,
+        fields: Object.fromEntries(
+          Object.entries(values).map(([id, value]) => [id, fromDraft(value)]),
+        ),
+        address:
+          asksAddress &&
+          address &&
+          (address.city !== savedAddress.city ||
+            address.street !== savedAddress.street)
+            ? address
+            : undefined,
         next: plan.needsNext && next ? { type: nextType, at: next.at } : null,
         note: note.trim(),
         sendTemplate: !!template && sendTemplate,
@@ -280,7 +390,11 @@ export default function OutcomeForm({
           <OutcomeIcon name={outcome.icon} className="w-[18px] h-[18px]" />
         )}
         <span className="text-[15px] font-semibold">
-          {outcome ? outcome.label : `${t("Move to")} ${plan.to?.name ?? ""}`}
+          {intent.isNewDeal
+            ? t("New deal")
+            : outcome
+              ? outcome.label
+              : `${t("Move to")} ${plan.to?.name ?? ""}`}
         </span>
         {plan.moving && outcome && (
           <span className="inline-flex items-center gap-[6px] text-[13px] text-muted-foreground">
@@ -313,25 +427,40 @@ export default function OutcomeForm({
             </div>
           )}
 
-        {required.map((field) => (
+        {fields.map((field) => (
           <div key={field.id}>
             <Label>
               {field.label}
-              {tried && missing.includes(field.id) && (
+              {tried && missing.includes(field.id) ? (
                 <span className="text-destructive">
                   {" "}
-                  · {t("Required at this stage")}
+                  ·{" "}
+                  {isBlank(values[field.id])
+                    ? t("Required at this stage")
+                    : t("Fill in a name, quantity and price")}
                 </span>
+              ) : (
+                fields.some((f) => !isRequired(f)) &&
+                isRequired(field) && (
+                  <span className="text-destructive"> *</span>
+                )
               )}
             </Label>
             <FieldInput
               field={field}
               value={values[field.id] ?? ""}
-              onChange={(v) => setValues({ ...values, [field.id]: v })}
+              onChange={(v) => {
+                onTouched?.();
+                setValues((current) => ({ ...current, [field.id]: v }));
+              }}
               invalid={tried && missing.includes(field.id)}
             />
           </div>
         ))}
+
+        {asksAddress && address && (
+          <AddressInputs value={address} onChange={setAddress} />
+        )}
 
         {plan.needsNext && (
           <div>
@@ -368,7 +497,7 @@ export default function OutcomeForm({
           </div>
         )}
 
-        {canNote && (
+        {!isBulk && !fields.some((f) => f.type === "long_text") && (
           <div>
             <Label>{t("Note (optional)")}</Label>
             <textarea
@@ -376,7 +505,7 @@ export default function OutcomeForm({
               onChange={(e) => setNote(e.target.value)}
               rows={2}
               placeholder={t("What is worth remembering?")}
-              className="w-full rounded-[10px] px-[12px] py-[8px] text-[15px] outline-none resize-none border border-border bg-background"
+              className={TEXTAREA}
             />
           </div>
         )}

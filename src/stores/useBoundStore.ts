@@ -55,6 +55,7 @@ const useBoundStore = create<AppState>()(
           activeOrgId: state.ui.activeOrgId,
           language: state.ui.language,
           menuCollapsed: state.ui.menuCollapsed,
+          isCardWide: state.ui.isCardWide,
           calendarId: state.ui.calendarId,
           columnWidths: state.ui.columnWidths,
         },

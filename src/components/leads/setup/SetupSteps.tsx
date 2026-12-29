@@ -35,14 +35,19 @@ import {
   stageToneStyle,
   uid,
 } from "@/utils/leads";
+import { dealFields } from "@/utils/deals";
 import { OUTCOME_ICONS, OutcomeIcon, StagePill } from "../LeadBits";
 import { OutcomeGrid, StageTrack } from "../LeadPanel";
+import { removeFields } from "./dealSetup";
 import { STARTERS, type StarterId } from "./starterFlows";
 
 export type SetFlow = (flow: LeadFlow) => void;
 
-const FIELD_TYPES: Record<LeadFieldType, string> = {
+type PlainType = Exclude<LeadFieldType, "products">;
+
+const FIELD_TYPES: Record<PlainType, string> = {
   text: "Text",
+  long_text: "Long text",
   number: "Number",
   money: "Amount ₪",
   select: "Choice",
@@ -89,7 +94,9 @@ function FieldChips({
 }) {
   const { translate: t } = useTranslation();
   const [open, setOpen] = useState(false);
-  const available = flow.fields.filter((f) => !selected.includes(f.id));
+  const available = flow.fields.filter(
+    (f) => !selected.includes(f.id) && f.deal !== "after",
+  );
 
   return (
     <div className="flex flex-wrap gap-[4px] items-center">
@@ -678,6 +685,96 @@ export function StepOutcomes({
   );
 }
 
+const splitList = (value: string) =>
+  value
+    .split(",")
+    .map((x) => x.trim())
+    .filter(Boolean);
+
+/** One field: its name, its kind, and its options when it is a choice. */
+export function FieldRow({
+  field,
+  onChange,
+  onRemove,
+  children,
+}: {
+  field: LeadField;
+  onChange: (patch: Partial<LeadField>) => void;
+  onRemove: () => void;
+  children?: React.ReactNode;
+}) {
+  const { translate: t } = useTranslation();
+  return (
+    <div className="flex items-start gap-[10px] px-[14px] py-[12px] flex-wrap border-b border-border">
+      <input
+        value={field.label}
+        onChange={(e) => onChange({ label: e.target.value })}
+        placeholder={t("Field name")}
+        aria-label={t("Field name")}
+        className={inputClass + " !w-[180px]"}
+      />
+      <select
+        value={field.type}
+        aria-label={`${t("Type")}: ${field.label}`}
+        onChange={(e) => {
+          const type = e.target.value as PlainType;
+          onChange({
+            type,
+            options: type === "select" ? (field.options ?? []) : undefined,
+          });
+        }}
+        className={selectClass + " !w-[130px]"}
+      >
+        {(Object.keys(FIELD_TYPES) as PlainType[]).map((k) => (
+          <option key={k} value={k}>
+            {t(FIELD_TYPES[k])}
+          </option>
+        ))}
+      </select>
+      <div className="grow min-w-[200px] flex flex-col gap-[6px]">
+        {field.type === "select" && (
+          <input
+            defaultValue={(field.options ?? []).join(", ")}
+            onBlur={(e) => onChange({ options: splitList(e.target.value) })}
+            placeholder={t("Options, separated by commas")}
+            aria-label={`${t("Options, separated by commas")}: ${field.label}`}
+            className={inputClass}
+          />
+        )}
+        {children}
+      </div>
+      <button
+        type="button"
+        title={t("Delete")}
+        aria-label={`${t("Delete")}: ${field.label}`}
+        onClick={onRemove}
+        className="p-[6px] rounded-full text-muted-foreground hover:bg-muted"
+      >
+        <Trash2 className="w-[15px] h-[15px]" />
+      </button>
+    </div>
+  );
+}
+
+export function AddRow({
+  label,
+  onClick,
+}: {
+  label: string;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="flex items-center gap-[6px] px-[16px] py-[11px] text-[13px] w-full text-primary"
+    >
+      <Plus className="w-[14px] h-[14px]" />
+      {label}
+    </button>
+  );
+}
+
 export function StepFields({
   flow,
   setFlow,
@@ -686,33 +783,16 @@ export function StepFields({
   setFlow: SetFlow;
 }) {
   const { translate: t } = useTranslation();
+  const inDeal = dealFields(flow)?.ids;
   const update = (id: string, patch: Partial<LeadField>) =>
     setFlow({
       ...flow,
       fields: flow.fields.map((f) => (f.id === id ? { ...f, ...patch } : f)),
     });
-  const remove = (id: string) =>
-    setFlow({
-      ...flow,
-      fields: flow.fields.filter((f) => f.id !== id),
-      stages: flow.stages.map((s) => ({
-        ...s,
-        requires: s.requires.filter((r) => r !== id),
-      })),
-      outcomes: flow.outcomes.map((o) => ({
-        ...o,
-        asks: o.asks.filter((a) => a !== id),
-      })),
-    });
   const usedIn = (id: string) => [
     ...flow.stages.filter((s) => s.requires.includes(id)).map((s) => s.name),
     ...flow.outcomes.filter((o) => o.asks.includes(id)).map((o) => o.label),
   ];
-  const splitList = (value: string) =>
-    value
-      .split(",")
-      .map((x) => x.trim())
-      .filter(Boolean);
 
   return (
     <div>
@@ -723,47 +803,17 @@ export function StepFields({
         )}
       />
       <Card>
-        {flow.fields.map((f, i) => {
-          const used = usedIn(f.id);
-          return (
-            <div
-              key={f.id}
-              className={`flex items-start gap-[10px] px-[14px] py-[12px] flex-wrap ${i ? "border-t border-border" : ""}`}
-            >
-              <input
-                value={f.label}
-                onChange={(e) => update(f.id, { label: e.target.value })}
-                placeholder={t("Field name")}
-                className={inputClass + " !w-[180px]"}
-              />
-              <select
-                value={f.type}
-                onChange={(e) => {
-                  const type = e.target.value as LeadFieldType;
-                  update(f.id, {
-                    type,
-                    options: type === "select" ? (f.options ?? []) : undefined,
-                  });
-                }}
-                className={selectClass + " !w-[130px]"}
+        {flow.fields
+          .filter((f) => !inDeal?.has(f.id))
+          .map((f) => {
+            const used = usedIn(f.id);
+            return (
+              <FieldRow
+                key={f.id}
+                field={f}
+                onChange={(patch) => update(f.id, patch)}
+                onRemove={() => setFlow(removeFields(flow, [f.id]))}
               >
-                {(Object.keys(FIELD_TYPES) as LeadFieldType[]).map((k) => (
-                  <option key={k} value={k}>
-                    {t(FIELD_TYPES[k])}
-                  </option>
-                ))}
-              </select>
-              <div className="grow min-w-[200px] flex flex-col gap-[6px]">
-                {f.type === "select" && (
-                  <input
-                    defaultValue={(f.options ?? []).join(", ")}
-                    onBlur={(e) =>
-                      update(f.id, { options: splitList(e.target.value) })
-                    }
-                    placeholder={t("Options, separated by commas")}
-                    className={inputClass}
-                  />
-                )}
                 <input
                   defaultValue={(f.form_keys ?? []).join(", ")}
                   onBlur={(e) => {
@@ -778,19 +828,11 @@ export function StepFields({
                     ? `${t("Asked in")}: ${used.join(" · ")}`
                     : t("Not asked automatically - can be filled on the lead")}
                 </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => remove(f.id)}
-                className="p-[6px] rounded-full text-muted-foreground hover:bg-muted"
-              >
-                <Trash2 className="w-[15px] h-[15px]" />
-              </button>
-            </div>
-          );
-        })}
-        <button
-          type="button"
+              </FieldRow>
+            );
+          })}
+        <AddRow
+          label={t("Add field")}
           onClick={() =>
             setFlow({
               ...flow,
@@ -800,13 +842,7 @@ export function StepFields({
               ],
             })
           }
-          className={`flex items-center gap-[6px] px-[16px] py-[11px] text-[13px] w-full text-primary ${
-            flow.fields.length ? "border-t border-border" : ""
-          }`}
-        >
-          <Plus className="w-[14px] h-[14px]" />
-          {t("Add field")}
-        </button>
+        />
       </Card>
     </div>
   );
@@ -950,6 +986,9 @@ export function flowProblems(flow: LeadFlow, t: (s: string) => string) {
     flow.fields.some((f) => f.type === "select" && !(f.options ?? []).length)
   ) {
     problems.push(t("Choice fields need options"));
+  }
+  if (flow.fields.some((f) => f.products?.some((p) => !p.name.trim()))) {
+    problems.push(t("Every product needs a name"));
   }
   if (flow.outcomes.some((o) => !o.label.trim()))
     problems.push(t("Every outcome needs a label"));
