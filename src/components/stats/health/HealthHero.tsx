@@ -3,6 +3,8 @@ import { useTranslation } from "@/hooks/useTranslation";
 import {
   formatTier,
   humanizeEnum,
+  RISK_LABELS,
+  RISK_TONES,
   riskSummary,
   toneFor,
   type AccountHealthState,
@@ -13,13 +15,6 @@ import type { MetricsAggregate } from "./metrics";
 import type { WabaSpend } from "@/queries/useWabaSpend";
 import { TONE, type Tone } from "@/components/tones";
 import { formatCurrency, formatNumber } from "@/utils/numbers";
-
-const RISK_TONE: Record<RiskLevel, Tone> = {
-  safe: "success",
-  watch: "warning",
-  risk: "destructive",
-  blocked: "destructive",
-};
 
 /**
  * The answer-first band: one verdict, then the four numbers that justify it.
@@ -43,15 +38,8 @@ export default function HealthHero({
   spendDays: number;
 }) {
   const { translate: t } = useTranslation();
-  const tone = TONE[RISK_TONE[risk]];
+  const tone = TONE[RISK_TONES[risk]];
   const { headline, sub } = riskSummary(risk, state, issues, t);
-
-  const riskLabel: Record<RiskLevel, string> = {
-    safe: t("Safe"),
-    watch: t("Watch"),
-    risk: t("At risk"),
-    blocked: t("Blocked"),
-  };
 
   const limit = state?.messagingLimit ?? current.limit;
   const used = limit ? Math.min(1, todayVolume / limit) : null;
@@ -73,7 +61,7 @@ export default function HealthHero({
             <span
               className={`text-[13px] font-semibold uppercase tracking-wide ${tone.text}`}
             >
-              {riskLabel[risk]}
+              {t(RISK_LABELS[risk])}
             </span>
           </div>
           <div

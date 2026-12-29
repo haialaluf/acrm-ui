@@ -4,6 +4,7 @@ import {
   BarChart3,
   Bot,
   CalendarDays,
+  LayoutDashboard,
   LayoutTemplate,
   Megaphone,
   MessageSquareText,
@@ -62,6 +63,12 @@ export function useMenuSections() {
       : [];
 
   return {
+    overview: item(
+      showsEverything && allows("/dashboard"),
+      "/dashboard",
+      t("Dashboard"),
+      LayoutDashboard,
+    ),
     daily: [
       ...item(
         shows("/conversations"),

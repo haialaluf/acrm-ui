@@ -3091,6 +3091,46 @@ export type Database = {
         Args: { p_contact_id: string; p_organization_id: string }
         Returns: string
       }
+      dashboard_leads: {
+        Args: {
+          p_from: string
+          p_organization_id: string
+          p_queries: Json
+          p_timezone?: string
+          p_to: string
+        }
+        Returns: {
+          amount: number
+          is_other: boolean
+          key: string
+          label: string
+          missing: number
+          previous_amount: number
+          previous_total: number
+          query_id: string
+          total: number
+        }[]
+      }
+      dashboard_messages: {
+        Args: {
+          p_from: string
+          p_organization_id: string
+          p_queries: Json
+          p_timezone?: string
+          p_to: string
+        }
+        Returns: {
+          amount: number
+          is_other: boolean
+          key: string
+          label: string
+          missing: number
+          previous_amount: number
+          previous_total: number
+          query_id: string
+          total: number
+        }[]
+      }
       email_daily_metrics: {
         Args: { p_days?: number; p_organization_id: string }
         Returns: {
@@ -3273,6 +3313,10 @@ export type Database = {
           p_scheduled_date: string
         }
         Returns: number
+      }
+      save_dashboard: {
+        Args: { p_blocks: Json; p_organization_id: string }
+        Returns: Json
       }
       save_lead_flow: {
         Args: {

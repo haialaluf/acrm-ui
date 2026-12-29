@@ -11,9 +11,9 @@ const BAR_ITEMS = 4;
 /** The phone's menu: the daily sections in a bar, the rest behind "More". */
 export default function MobileMenu() {
   const { translate: t } = useTranslation();
-  const { daily, growth, general } = useMenuSections();
+  const { overview, daily, growth, general } = useMenuSections();
   const [isOpen, setIsOpen] = useState(false);
-  const items = [...daily, ...growth, ...general];
+  const items = [...daily, ...growth, ...overview, ...general];
   const inBar = items.slice(0, BAR_ITEMS);
   const inSheet = items.slice(BAR_ITEMS);
   const close = () => setIsOpen(false);

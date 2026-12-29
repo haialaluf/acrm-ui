@@ -7,7 +7,7 @@ import type {
   LeadProduct,
   LeadProductLine,
 } from "@/supabase/client";
-import { uid } from "./leads";
+import { fieldOf, uid } from "./leads";
 
 /** A product line while it is being typed. */
 export type LineDraft = {
@@ -203,6 +203,28 @@ export function wonAmountField(flow: LeadFlow) {
     flow.stages.filter((s) => s.phase === "won").flatMap((s) => s.requires),
   );
   return flow.fields.find((f) => f.type === "money" && required.has(f.id));
+}
+
+/** What a deal is worth. Mirrors acrm-api `dashboard_flow_fields`, which also
+ *  answers for a business that did not turn on the deal details. */
+export function dealAmountField(flow: LeadFlow) {
+  const total = flow.fields.find((f) => f.type === "products")?.total_field;
+  if (total) return fieldOf(flow, total);
+
+  const won = new Set(
+    flow.stages.filter((s) => s.phase === "won").map((s) => s.id),
+  );
+  const asked = new Set(
+    flow.outcomes
+      .filter((o) => o.to_stage && won.has(o.to_stage))
+      .flatMap((o) => o.asks),
+  );
+  return (
+    wonAmountField(flow) ??
+    flow.fields.find(
+      (f) => f.type === "money" && (asked.has(f.id) || f.deal === "close"),
+    )
+  );
 }
 
 /**

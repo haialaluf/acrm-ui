@@ -22,6 +22,7 @@ export function usePreloadSections(isReady: boolean) {
 
     const { routesById } = router;
     const routes = [
+      routesById["/_auth/dashboard/"],
       routesById["/_auth/conversations/"],
       routesById["/_auth/contacts/_people"],
       routesById["/_auth/contacts/_people/"],

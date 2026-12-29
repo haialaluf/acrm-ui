@@ -8,7 +8,7 @@ import MenuLink, { menuLinkClass } from "./MenuLink";
 export default function Menu({ isCompact }: { isCompact: boolean }) {
   const { translate: t } = useTranslation();
   const setMenuCollapsed = useBoundStore((state) => state.ui.setMenuCollapsed);
-  const { daily, growth, general } = useMenuSections();
+  const { overview, daily, growth, general } = useMenuSections();
   const layout = isCompact ? "stacked" : "row";
   const CollapseIcon = isCompact ? PanelLeftOpen : PanelLeftClose;
 
@@ -38,6 +38,11 @@ export default function Menu({ isCompact }: { isCompact: boolean }) {
         aria-label={t("Main menu")}
         className="grow min-h-0 flex flex-col overflow-y-auto overflow-x-hidden scrollbar-hide"
       >
+        {overview.length > 0 && (
+          <div className={`pt-[10px] ${isCompact ? "px-[4px]" : "px-[10px]"}`}>
+            {links(overview)}
+          </div>
+        )}
         {group(t("Daily work"), daily)}
         {group(t("Marketing and automation"), growth)}
         <div

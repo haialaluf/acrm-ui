@@ -28,6 +28,7 @@ import { Route as AuthStatsIndexRouteImport } from './routes/_auth/stats/index'
 import { Route as AuthSettingsIndexRouteImport } from './routes/_auth/settings/index'
 import { Route as AuthLeadsIndexRouteImport } from './routes/_auth/leads/index'
 import { Route as AuthIntegrationsIndexRouteImport } from './routes/_auth/integrations/index'
+import { Route as AuthDashboardIndexRouteImport } from './routes/_auth/dashboard/index'
 import { Route as AuthConversationsIndexRouteImport } from './routes/_auth/conversations/index'
 import { Route as AuthCalendarsIndexRouteImport } from './routes/_auth/calendars/index'
 import { Route as AuthAutomationsIndexRouteImport } from './routes/_auth/automations/index'
@@ -48,6 +49,7 @@ import { Route as AuthSettingsReportTemplatesRouteImport } from './routes/_auth/
 import { Route as AuthSettingsConnectClaudeRouteImport } from './routes/_auth/settings/connect-claude'
 import { Route as AuthSettingsConnectChatgptRouteImport } from './routes/_auth/settings/connect-chatgpt'
 import { Route as AuthLeadsSetupRouteImport } from './routes/_auth/leads/setup'
+import { Route as AuthDashboardEditRouteImport } from './routes/_auth/dashboard/edit'
 import { Route as AuthConversationsBulkSendRouteImport } from './routes/_auth/conversations/bulk-send'
 import { Route as AuthContactsSetupRouteImport } from './routes/_auth/contacts/setup'
 import { Route as AuthContactsNewRouteImport } from './routes/_auth/contacts/new'
@@ -194,6 +196,11 @@ const AuthIntegrationsIndexRoute = AuthIntegrationsIndexRouteImport.update({
   path: '/',
   getParentRoute: () => AuthIntegrationsRouteRoute,
 } as any)
+const AuthDashboardIndexRoute = AuthDashboardIndexRouteImport.update({
+  id: '/dashboard/',
+  path: '/dashboard/',
+  getParentRoute: () => AuthRoute,
+} as any)
 const AuthConversationsIndexRoute = AuthConversationsIndexRouteImport.update({
   id: '/conversations/',
   path: '/conversations/',
@@ -296,6 +303,11 @@ const AuthSettingsConnectChatgptRoute =
 const AuthLeadsSetupRoute = AuthLeadsSetupRouteImport.update({
   id: '/leads/setup',
   path: '/leads/setup',
+  getParentRoute: () => AuthRoute,
+} as any)
+const AuthDashboardEditRoute = AuthDashboardEditRouteImport.update({
+  id: '/dashboard/edit',
+  path: '/dashboard/edit',
   getParentRoute: () => AuthRoute,
 } as any)
 const AuthConversationsBulkSendRoute =
@@ -631,6 +643,7 @@ export interface FileRoutesByFullPath {
   '/contacts/new': typeof AuthContactsNewRoute
   '/contacts/setup': typeof AuthContactsSetupRoute
   '/conversations/bulk-send': typeof AuthConversationsBulkSendRoute
+  '/dashboard/edit': typeof AuthDashboardEditRoute
   '/leads/setup': typeof AuthLeadsSetupRoute
   '/settings/connect-chatgpt': typeof AuthSettingsConnectChatgptRoute
   '/settings/connect-claude': typeof AuthSettingsConnectClaudeRoute
@@ -651,6 +664,7 @@ export interface FileRoutesByFullPath {
   '/automations': typeof AuthAutomationsIndexRoute
   '/calendars': typeof AuthCalendarsIndexRoute
   '/conversations': typeof AuthConversationsIndexRoute
+  '/dashboard': typeof AuthDashboardIndexRoute
   '/integrations/': typeof AuthIntegrationsIndexRoute
   '/leads': typeof AuthLeadsIndexRoute
   '/settings/': typeof AuthSettingsIndexRoute
@@ -720,6 +734,7 @@ export interface FileRoutesByTo {
   '/contacts/new': typeof AuthContactsNewRoute
   '/contacts/setup': typeof AuthContactsSetupRoute
   '/conversations/bulk-send': typeof AuthConversationsBulkSendRoute
+  '/dashboard/edit': typeof AuthDashboardEditRoute
   '/leads/setup': typeof AuthLeadsSetupRoute
   '/settings/connect-chatgpt': typeof AuthSettingsConnectChatgptRoute
   '/settings/connect-claude': typeof AuthSettingsConnectClaudeRoute
@@ -740,6 +755,7 @@ export interface FileRoutesByTo {
   '/automations': typeof AuthAutomationsIndexRoute
   '/calendars': typeof AuthCalendarsIndexRoute
   '/conversations': typeof AuthConversationsIndexRoute
+  '/dashboard': typeof AuthDashboardIndexRoute
   '/integrations': typeof AuthIntegrationsIndexRoute
   '/leads': typeof AuthLeadsIndexRoute
   '/settings': typeof AuthSettingsIndexRoute
@@ -814,6 +830,7 @@ export interface FileRoutesById {
   '/_auth/contacts/new': typeof AuthContactsNewRoute
   '/_auth/contacts/setup': typeof AuthContactsSetupRoute
   '/_auth/conversations/bulk-send': typeof AuthConversationsBulkSendRoute
+  '/_auth/dashboard/edit': typeof AuthDashboardEditRoute
   '/_auth/leads/setup': typeof AuthLeadsSetupRoute
   '/_auth/settings/connect-chatgpt': typeof AuthSettingsConnectChatgptRoute
   '/_auth/settings/connect-claude': typeof AuthSettingsConnectClaudeRoute
@@ -834,6 +851,7 @@ export interface FileRoutesById {
   '/_auth/automations/': typeof AuthAutomationsIndexRoute
   '/_auth/calendars/': typeof AuthCalendarsIndexRoute
   '/_auth/conversations/': typeof AuthConversationsIndexRoute
+  '/_auth/dashboard/': typeof AuthDashboardIndexRoute
   '/_auth/integrations/': typeof AuthIntegrationsIndexRoute
   '/_auth/leads/': typeof AuthLeadsIndexRoute
   '/_auth/settings/': typeof AuthSettingsIndexRoute
@@ -908,6 +926,7 @@ export interface FileRouteTypes {
     | '/contacts/new'
     | '/contacts/setup'
     | '/conversations/bulk-send'
+    | '/dashboard/edit'
     | '/leads/setup'
     | '/settings/connect-chatgpt'
     | '/settings/connect-claude'
@@ -928,6 +947,7 @@ export interface FileRouteTypes {
     | '/automations'
     | '/calendars'
     | '/conversations'
+    | '/dashboard'
     | '/integrations/'
     | '/leads'
     | '/settings/'
@@ -997,6 +1017,7 @@ export interface FileRouteTypes {
     | '/contacts/new'
     | '/contacts/setup'
     | '/conversations/bulk-send'
+    | '/dashboard/edit'
     | '/leads/setup'
     | '/settings/connect-chatgpt'
     | '/settings/connect-claude'
@@ -1017,6 +1038,7 @@ export interface FileRouteTypes {
     | '/automations'
     | '/calendars'
     | '/conversations'
+    | '/dashboard'
     | '/integrations'
     | '/leads'
     | '/settings'
@@ -1090,6 +1112,7 @@ export interface FileRouteTypes {
     | '/_auth/contacts/new'
     | '/_auth/contacts/setup'
     | '/_auth/conversations/bulk-send'
+    | '/_auth/dashboard/edit'
     | '/_auth/leads/setup'
     | '/_auth/settings/connect-chatgpt'
     | '/_auth/settings/connect-claude'
@@ -1110,6 +1133,7 @@ export interface FileRouteTypes {
     | '/_auth/automations/'
     | '/_auth/calendars/'
     | '/_auth/conversations/'
+    | '/_auth/dashboard/'
     | '/_auth/integrations/'
     | '/_auth/leads/'
     | '/_auth/settings/'
@@ -1302,6 +1326,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthIntegrationsIndexRouteImport
       parentRoute: typeof AuthIntegrationsRouteRoute
     }
+    '/_auth/dashboard/': {
+      id: '/_auth/dashboard/'
+      path: '/dashboard'
+      fullPath: '/dashboard'
+      preLoaderRoute: typeof AuthDashboardIndexRouteImport
+      parentRoute: typeof AuthRoute
+    }
     '/_auth/conversations/': {
       id: '/_auth/conversations/'
       path: '/conversations'
@@ -1440,6 +1471,13 @@ declare module '@tanstack/react-router' {
       path: '/leads/setup'
       fullPath: '/leads/setup'
       preLoaderRoute: typeof AuthLeadsSetupRouteImport
+      parentRoute: typeof AuthRoute
+    }
+    '/_auth/dashboard/edit': {
+      id: '/_auth/dashboard/edit'
+      path: '/dashboard/edit'
+      fullPath: '/dashboard/edit'
+      preLoaderRoute: typeof AuthDashboardEditRouteImport
       parentRoute: typeof AuthRoute
     }
     '/_auth/conversations/bulk-send': {
@@ -2038,6 +2076,7 @@ interface AuthRouteChildren {
   AuthCalendarsNewRoute: typeof AuthCalendarsNewRoute
   AuthContactsRoute: typeof AuthContactsRouteWithChildren
   AuthConversationsBulkSendRoute: typeof AuthConversationsBulkSendRoute
+  AuthDashboardEditRoute: typeof AuthDashboardEditRoute
   AuthLeadsSetupRoute: typeof AuthLeadsSetupRoute
   AuthTemplatesTemplateIdRoute: typeof AuthTemplatesTemplateIdRoute
   AuthTemplatesNewRoute: typeof AuthTemplatesNewRoute
@@ -2045,6 +2084,7 @@ interface AuthRouteChildren {
   AuthAutomationsIndexRoute: typeof AuthAutomationsIndexRoute
   AuthCalendarsIndexRoute: typeof AuthCalendarsIndexRoute
   AuthConversationsIndexRoute: typeof AuthConversationsIndexRoute
+  AuthDashboardIndexRoute: typeof AuthDashboardIndexRoute
   AuthLeadsIndexRoute: typeof AuthLeadsIndexRoute
   AuthTemplatesIndexRoute: typeof AuthTemplatesIndexRoute
   AuthCalendarsEditCalendarIdRoute: typeof AuthCalendarsEditCalendarIdRoute
@@ -2066,6 +2106,7 @@ const AuthRouteChildren: AuthRouteChildren = {
   AuthCalendarsNewRoute: AuthCalendarsNewRoute,
   AuthContactsRoute: AuthContactsRouteWithChildren,
   AuthConversationsBulkSendRoute: AuthConversationsBulkSendRoute,
+  AuthDashboardEditRoute: AuthDashboardEditRoute,
   AuthLeadsSetupRoute: AuthLeadsSetupRoute,
   AuthTemplatesTemplateIdRoute: AuthTemplatesTemplateIdRoute,
   AuthTemplatesNewRoute: AuthTemplatesNewRoute,
@@ -2073,6 +2114,7 @@ const AuthRouteChildren: AuthRouteChildren = {
   AuthAutomationsIndexRoute: AuthAutomationsIndexRoute,
   AuthCalendarsIndexRoute: AuthCalendarsIndexRoute,
   AuthConversationsIndexRoute: AuthConversationsIndexRoute,
+  AuthDashboardIndexRoute: AuthDashboardIndexRoute,
   AuthLeadsIndexRoute: AuthLeadsIndexRoute,
   AuthTemplatesIndexRoute: AuthTemplatesIndexRoute,
   AuthCalendarsEditCalendarIdRoute: AuthCalendarsEditCalendarIdRoute,

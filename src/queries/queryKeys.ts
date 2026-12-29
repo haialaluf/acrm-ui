@@ -131,6 +131,14 @@ export const queryKeys = {
       [orgId, "leads", leadId, "submissions"] as const,
     flow: (orgId: NullableId) => [orgId, "lead_flow"] as const,
   },
+  dashboard: {
+    all: (orgId: NullableId) => [orgId, "dashboard"] as const,
+    /** One number or breakdown. Blocks that ask for the same one share it. */
+    part: (orgId: NullableId, days: number, timezone: string, query: object) =>
+      [orgId, "dashboard", days, timezone, query] as const,
+    /** The questions recent leads answered in a form. */
+    questions: (orgId: NullableId) => [orgId, "form_questions"] as const,
+  },
   emailTemplates: {
     /** List for the org - summaries only, without the project/html payloads. */
     all: (orgId: NullableId) => [orgId, "email_templates"] as const,

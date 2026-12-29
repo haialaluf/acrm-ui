@@ -100,6 +100,8 @@ export const SURFACES = {
   /** A lead arriving from the API can be tagged, routed and assigned with no
    *  channel at all. */
   "/automations": ANY_INTEGRATION,
+  /** Leads, sales and messages: with nothing connected, nothing to count. */
+  "/dashboard": ANY_INTEGRATION,
 
   // ── Routes needing something narrower than their section ───────────────
   // A section grants "you can send *something*"; these each author on one
@@ -186,6 +188,7 @@ const THERAPY_ALWAYS: ReadonlySet<Surface> = new Set([
 
 /** Hidden from members, whom the database refuses there. */
 const ADMIN_ONLY = new Set<Surface>([
+  "/dashboard",
   "/automations",
   "/stats/health",
   "/stats/email",
@@ -202,6 +205,7 @@ export const GATED_SECTIONS = [
   "/calendars",
   "/contacts",
   "/automations",
+  "/dashboard",
 ] as const satisfies readonly Surface[];
 
 export type GatedSection = (typeof GATED_SECTIONS)[number];

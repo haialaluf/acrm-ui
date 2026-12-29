@@ -2,6 +2,7 @@ import { useTranslation } from "@/hooks/useTranslation";
 import FilterPill from "./FilterPill";
 
 const PERIODS = [7, 30, 90];
+const YEAR = 365;
 
 /** How many days back a page of numbers looks. */
 export default function PeriodPicker({
@@ -19,7 +20,7 @@ export default function PeriodPicker({
       {options.map((n) => (
         <FilterPill
           key={n}
-          label={`${n} ${t("days")}`}
+          label={n === YEAR ? t("12 months") : `${n} ${t("days")}`}
           active={days === n}
           onClick={() => onChange(n)}
         />

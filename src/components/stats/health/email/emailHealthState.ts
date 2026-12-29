@@ -154,13 +154,6 @@ export function deriveEmailRisk(
   return "safe";
 }
 
-export function toneForRisk(risk: RiskLevel): Tone {
-  if (risk === "blocked" || risk === "risk") return "destructive";
-  if (risk === "watch") return "warning";
-
-  return "success";
-}
-
 /** Colour for a SES sending status, used by the facts panel. */
 export function toneForSendingStatus(status: string | null): Tone {
   if (!status) return "neutral";

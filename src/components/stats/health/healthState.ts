@@ -3,6 +3,7 @@ import type {
   LiveHealthCheck,
   MessageTemplateRow,
 } from "@/queries/useWhatsAppHealth";
+import type { Tone } from "@/components/tones";
 import type { DayMetrics, MetricsAggregate } from "./metrics";
 import { aggregate } from "./metrics";
 
@@ -238,6 +239,20 @@ export function deriveRisk(
     return "watch";
   return "safe";
 }
+
+export const RISK_LABELS: Record<RiskLevel, string> = {
+  safe: "Safe",
+  watch: "Watch",
+  risk: "At risk",
+  blocked: "Blocked",
+};
+
+export const RISK_TONES = {
+  safe: "success",
+  watch: "warning",
+  risk: "destructive",
+  blocked: "destructive",
+} as const satisfies Record<RiskLevel, Tone>;
 
 /** The hero's headline and supporting line, built from the state behind them. */
 export function riskSummary(

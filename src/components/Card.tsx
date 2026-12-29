@@ -28,7 +28,7 @@ export function CardHead({
   return (
     <header className="flex flex-wrap items-baseline justify-between gap-x-[12px] gap-y-[8px] mb-[16px]">
       <div className="flex flex-wrap items-baseline gap-x-[10px] gap-y-[2px] min-w-0">
-        <h3 className="text-[14px] font-semibold whitespace-nowrap m-0">
+        <h3 className="min-w-0 text-[14px] font-semibold wrap-anywhere m-0">
           {title}
         </h3>
         {note && (

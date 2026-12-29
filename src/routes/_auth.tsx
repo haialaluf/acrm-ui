@@ -44,7 +44,9 @@ function AppLayout() {
   );
   const location = useShownLocation();
   const pathname = location.pathname;
-  const isAutomationEditorRoute = /^\/automations\/[^/]+$/.test(pathname);
+  const isEditorRoute = /^\/(automations\/[^/]+|dashboard\/edit)$/.test(
+    pathname,
+  );
   const isPeopleRoute = /^\/contacts(\/(?!(new|import|setup)$)|$)/.test(
     pathname,
   );
@@ -260,7 +262,7 @@ function AppLayout() {
       {/* On a phone these screens have their own way back. */}
       {!isDesktop &&
         !activeThreadKey &&
-        !isAutomationEditorRoute &&
+        !isEditorRoute &&
         !isPersonRoute &&
         !isListPanelOpen && <MobileMenu />}
     </div>

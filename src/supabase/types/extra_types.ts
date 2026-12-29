@@ -8,6 +8,7 @@
 
 // @ui-divergence: no DatabaseGenerated import - the API imports it for the
 // HumanAgentExtra role enum, which the UI inlines instead.
+import type { Dashboard } from "./dashboard_types";
 import type { LeadFlow } from "./lead_types";
 
 export type Memory = {
@@ -92,6 +93,8 @@ export type OrganizationExtra = {
   // super_admin can change it. Absent = "strict". See clinical_rules.ts.
   clinical_suggestions?: ClinicalSuggestions;
   lead_flow?: LeadFlow;
+  // Written by save_dashboard. Today there is one, `main`.
+  dashboards?: Dashboard[];
   // The app's colors for everyone in the organization. Absent = "classic".
   theme?: AppTheme;
 };
