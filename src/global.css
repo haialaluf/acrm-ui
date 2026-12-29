@@ -670,12 +670,21 @@ input[type="range"]::-moz-range-track {
 }
 
 /* ── RTL (Hebrew) support ──────────────────────────────────────────────── */
-/* Flip horizontal navigation icons (back arrows, drill-in chevrons).
-   Vertical icons such as chevron-down are intentionally left untouched. */
+/* Flip icons that point along the line or start from its beginning: back
+   arrows, drill-in chevrons, undo, reply, send, lists, and charts, whose axes
+   stand on the right in RTL. Vertical icons such as chevron-down are intentionally left
+   untouched. */
 [dir="rtl"] .lucide-arrow-left,
 [dir="rtl"] .lucide-arrow-right,
 [dir="rtl"] .lucide-chevron-left,
-[dir="rtl"] .lucide-chevron-right {
+[dir="rtl"] .lucide-chevron-right,
+[dir="rtl"] .lucide-undo-2,
+[dir="rtl"] .lucide-reply,
+[dir="rtl"] .lucide-send,
+[dir="rtl"] .lucide-list,
+[dir="rtl"] .lucide-chart-column,
+[dir="rtl"] .lucide-chart-line,
+[dir="rtl"] .lucide-chart-bar-decreasing {
   transform: scaleX(-1);
 }
 

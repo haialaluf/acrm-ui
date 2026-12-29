@@ -51,17 +51,19 @@ function Account({
       <span className="relative shrink-0 w-[22px] h-[22px]">
         <ServiceBadge service={service} size={18} />
       </span>
-      <span className="min-w-0 grow">
-        <span className="block text-[14px] truncate">
-          <Ltr>{name}</Ltr>
-        </span>
-        {detail && (
-          <span className="block text-[12px] leading-[17px] text-muted-foreground">
-            {detail}
+      <div className="min-w-0 grow flex flex-wrap items-center gap-x-[12px] gap-y-[6px]">
+        <span className="min-w-0 grow basis-[110px]">
+          <span className="block text-[14px] wrap-anywhere">
+            <Ltr>{name}</Ltr>
           </span>
-        )}
-      </span>
-      {children}
+          {detail && (
+            <span className="block text-[12px] leading-[17px] text-muted-foreground">
+              {detail}
+            </span>
+          )}
+        </span>
+        {children}
+      </div>
     </li>
   );
 }

@@ -39,7 +39,7 @@ export default function DashboardFrame({
           <RefreshControl {...refresh} />
         </div>
       </header>
-      <div className="grid gap-[16px] grid-cols-1 @xl:grid-cols-2 @3xl:grid-cols-4">
+      <div className="grid gap-[12px] @xl:gap-[16px] grid-cols-2 @3xl:grid-cols-4">
         {children}
       </div>
     </StatsPanel>

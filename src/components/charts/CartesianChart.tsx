@@ -123,7 +123,8 @@ export default function CartesianChart<Row extends object>({
             tick={TICK}
             tickLine={false}
             axisLine={{ stroke: "var(--border)" }}
-            interval="preserveStartEnd"
+            interval="equidistantPreserveStart"
+            height={22}
             minTickGap={16}
           />
           <YAxis

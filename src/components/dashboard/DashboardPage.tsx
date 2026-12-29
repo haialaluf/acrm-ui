@@ -5,7 +5,7 @@ import PageLoader from "@/components/PageLoader";
 import SectionHeader from "@/components/SectionHeader";
 import { NothingConnected } from "@/components/stats/health/HealthPage";
 import { useTranslation } from "@/hooks/useTranslation";
-import BlockCard from "./BlockCard";
+import BlockCard, { pairedNumbers } from "./BlockCard";
 import DashboardFrame from "./DashboardFrame";
 import { useDashboardBlocks } from "./useDashboardBlocks";
 
@@ -19,6 +19,7 @@ export default function DashboardPage({
   const { translate: t } = useTranslation();
   const navigate = useNavigate();
   const { blocks, flow } = useDashboardBlocks();
+  const paired = pairedNumbers(blocks ?? []);
 
   return (
     <div className="h-full flex flex-col">
@@ -47,6 +48,7 @@ export default function DashboardPage({
                   block={block}
                   flow={flow}
                   days={days}
+                  isPaired={paired.has(block.id)}
                 />
               ))}
             </DashboardFrame>

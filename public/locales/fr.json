@@ -2909,7 +2909,7 @@
   "Not checked yet": "Pas encore vérifié",
   "Not filled in for {n}": "Non renseigné pour {n}",
   "Not recorded": "Non renseigné",
-  "On a phone every block takes the whole width.": "Sur téléphone, chaque bloc occupe toute la largeur.",
+  "On a phone two numbers share a row, and every other block takes all of it.": "Sur un téléphone, deux nombres partagent une ligne et les autres blocs la prennent en entier.",
   "One number, no breakdown": "Un seul chiffre, sans répartition",
   "Out of the leads that came in": "Sur les leads reçus",
   "Over time": "Dans le temps",
@@ -2941,5 +2941,10 @@
   "Your fields": "Vos champs",
   "{what} by {by}": "{what} par {by}",
   "{what} over time": "{what} dans le temps",
-  "Who did it": "Qui l'a faite"
+  "Who did it": "Qui l'a faite",
+  "p.": "p.",
+  "Waiting for your microphone…": "En attente du micro…",
+  "Call answered": "Appel décroché",
+  "Call didn't connect": "L'appel n'a pas abouti",
+  "fallback": "valeur par défaut"
 }

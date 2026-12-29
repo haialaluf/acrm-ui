@@ -86,7 +86,9 @@ export default function EditPanel({
       <div className="flex h-[60px] shrink-0 items-center border-b border-border px-[20px]">
         <div className="min-w-0 flex-1">{header}</div>
       </div>
-      <div className="min-h-0 flex-1 overflow-auto p-[18px]">{children}</div>
+      <div className="min-h-0 flex-1 overflow-auto px-[20px] py-[18px]">
+        {children}
+      </div>
       {footer && (
         <div className="border-t border-border px-[20px] py-3">{footer}</div>
       )}

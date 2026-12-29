@@ -29,7 +29,7 @@ export default function NumberTile({
 }) {
   const { full } = useValueFormatter(format);
   return (
-    <div className="min-w-0">
+    <div className="@container min-w-0">
       {label && (
         <div className="text-[12px] text-muted-foreground mb-[4px]">
           {label}
@@ -37,7 +37,7 @@ export default function NumberTile({
       )}
       <div className="flex items-baseline gap-x-[8px] flex-wrap">
         <span
-          className={`text-[24px] leading-[30px] font-semibold ${tone ? TONE[tone].text : ""}`}
+          className={`text-[24px] @max-[150px]:text-[20px] leading-[30px] font-semibold ${tone ? TONE[tone].text : ""}`}
         >
           {value == null ? "-" : full(value)}
         </span>

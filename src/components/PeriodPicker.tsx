@@ -16,7 +16,7 @@ export default function PeriodPicker({
 }) {
   const { translate: t } = useTranslation();
   return (
-    <div className="flex gap-[6px] shrink-0">
+    <div className="flex flex-wrap gap-[6px]">
       {options.map((n) => (
         <FilterPill
           key={n}

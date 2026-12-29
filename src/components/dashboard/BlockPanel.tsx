@@ -255,7 +255,9 @@ function BlockFields({
 
       <Field
         label={t("Width")}
-        hint={t("On a phone every block takes the whole width.")}
+        hint={t(
+          "On a phone two numbers share a row, and every other block takes all of it.",
+        )}
       >
         <Segmented
           value={String(block.size) as "1" | "2" | "4"}

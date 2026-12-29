@@ -43,7 +43,7 @@ export default function BarTrack({
             fill={color}
             radius={radius}
             minPointSize={value > 0 ? 3 : 0}
-            background={hasTrack ? { fill: "var(--muted)", radius } : false}
+            background={hasTrack ? { fill: "var(--secondary)", radius } : false}
             isAnimationActive={false}
           />
         </BarChart>

@@ -2934,7 +2934,7 @@
   "Not checked yet": "Aún sin comprobar",
   "Not filled in for {n}": "Sin rellenar en {n}",
   "Not recorded": "Sin registrar",
-  "On a phone every block takes the whole width.": "En el móvil, cada bloque ocupa todo el ancho.",
+  "On a phone two numbers share a row, and every other block takes all of it.": "En el móvil dos números comparten una fila y los demás bloques la ocupan entera.",
   "One number, no breakdown": "Un solo número, sin desglose",
   "Out of the leads that came in": "De los leads que entraron",
   "Over time": "A lo largo del tiempo",
@@ -2966,5 +2966,9 @@
   "Your fields": "Tus campos",
   "{what} by {by}": "{what} por {by}",
   "{what} over time": "{what} a lo largo del tiempo",
-  "Who did it": "Quién lo hizo"
+  "Who did it": "Quién lo hizo",
+  "p.": "pág.",
+  "Waiting for your microphone…": "Esperando el micrófono…",
+  "Call answered": "Llamada contestada",
+  "Call didn't connect": "La llamada no se conectó"
 }

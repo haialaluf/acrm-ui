@@ -211,7 +211,7 @@ function History({ lead }: { lead: LeadWithContact }) {
               : ""
           }
         >
-          <Send className="w-[15px] h-[15px] send-icon" />
+          <Send className="w-[15px] h-[15px]" />
         </IconBtn>
       </div>
       <div className="flex flex-col">

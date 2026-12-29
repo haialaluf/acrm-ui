@@ -2,6 +2,8 @@ import { useEffect } from "react";
 import type { LucideIcon } from "lucide-react";
 import BottomSheet from "@/components/BottomSheet";
 import { useIsMobile } from "@/hooks/useIsMobile";
+import { useTranslation } from "@/hooks/useTranslation";
+import { isRtl } from "@/stores/uiSlice";
 
 export type AddMenuGroup<T extends string> = {
   label: string;
@@ -18,6 +20,8 @@ const WIDTH = 262;
 /** Enough to choose from, however low on the screen the button is. */
 const MIN_HEIGHT = 408;
 const EDGE = 12;
+/** Past the middle of a small round button. */
+const BESIDE = 26;
 
 /** What can be added to a builder, beside the button that opened it. */
 export default function AddMenu<T extends string>({
@@ -35,6 +39,7 @@ export default function AddMenu<T extends string>({
   onClose: () => void;
 }) {
   const isMobile = useIsMobile();
+  const { currentLanguage } = useTranslation();
 
   useEffect(() => {
     if (isMobile) return;
@@ -91,6 +96,14 @@ export default function AddMenu<T extends string>({
     Math.min(anchor.top, window.innerHeight - MIN_HEIGHT - EDGE),
   );
 
+  // A wide button has nothing beside it: the menu starts where it starts.
+  const isWide = anchor.width > 2 * BESIDE;
+  const left = !isWide
+    ? anchor.left + BESIDE
+    : isRtl(currentLanguage)
+      ? anchor.right - WIDTH
+      : anchor.left;
+
   return (
     <>
       <div className="fixed inset-0 z-[79]" onClick={onClose} />
@@ -102,10 +115,7 @@ export default function AddMenu<T extends string>({
           width: WIDTH,
           top,
           maxHeight: window.innerHeight - top - EDGE,
-          left: Math.max(
-            EDGE,
-            Math.min(anchor.left + 26, window.innerWidth - WIDTH - 18),
-          ),
+          left: Math.max(EDGE, Math.min(left, window.innerWidth - WIDTH - 18)),
         }}
       >
         {groups.map(({ label, items }) => (

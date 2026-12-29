@@ -6,10 +6,22 @@ import BlockBody from "./BlockBody";
 import { blockTitle, MEASURES } from "./catalog";
 
 const WIDTHS: Record<DashboardBlock["size"], string> = {
-  1: "",
+  1: "@xl:col-span-1",
   2: "@xl:col-span-2",
   4: "@xl:col-span-2 @3xl:col-span-4",
 };
+
+/** On a phone two numbers share a row. One with no pair takes all of it. */
+export function pairedNumbers(blocks: DashboardBlock[]) {
+  const paired = new Set<string>();
+  for (let i = 0; i + 1 < blocks.length; i++) {
+    const pair = [blocks[i], blocks[i + 1]];
+    if (pair.some(({ view }) => view !== "number")) continue;
+    pair.forEach(({ id }) => paired.add(id));
+    i++;
+  }
+  return paired;
+}
 
 export type BlockEditing = {
   isSelected: boolean;
@@ -25,11 +37,13 @@ export default function BlockCard({
   block,
   flow,
   days,
+  isPaired,
   editing,
 }: {
   block: DashboardBlock;
   flow: LeadFlow | null;
   days: number;
+  isPaired: boolean;
   editing?: BlockEditing;
 }) {
   const { translate: t } = useTranslation();
@@ -49,7 +63,7 @@ export default function BlockCard({
       <BlockBody block={block} flow={flow} days={days} />
     </Card>
   );
-  const place = `min-w-0 ${WIDTHS[block.size] ?? ""}`;
+  const place = `min-w-0 ${isPaired ? "" : "col-span-2"} ${WIDTHS[block.size] ?? ""}`;
   if (!editing) return <div className={place}>{card}</div>;
 
   const { isSelected, isDropTarget, onSelect, ...drag } = editing;
@@ -59,7 +73,7 @@ export default function BlockCard({
       id={`block-${block.id}`}
       draggable
       onClick={onSelect}
-      className={`group relative cursor-grab rounded-[16px] ${place} ${
+      className={`group relative scroll-m-[16px] cursor-grab rounded-[16px] ${place} ${
         isDropTarget ? "outline-2 outline-dashed outline-primary" : ""
       }`}
     >

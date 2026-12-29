@@ -265,7 +265,7 @@ export default function PersonHistory({
                 : ""
             }`}
           >
-            <Send className="w-[15px] h-[15px] send-icon" />
+            <Send className="w-[15px] h-[15px]" />
           </IconBtn>
         </div>
         <div className="mt-[6px] ps-[14px] text-[12px] text-muted-foreground">

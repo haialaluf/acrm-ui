@@ -49,6 +49,13 @@ import MeetingModal, { MeetingForm, type MeetingDraft } from "./MeetingModal";
 import ShareBookingLinkModal from "./ShareBookingLinkModal";
 import SyncToPhoneModal from "./SyncToPhoneModal";
 
+/** With the timezone plugin, which other pages load, the library shows the grid
+ *  hours off. The board is always in the viewer's own time. */
+const localDayjs = new Proxy(dayjs, {
+  get: (target, key) =>
+    key === "tz" ? undefined : (Reflect.get(target, key) as unknown),
+});
+
 type CalEvent = {
   id: string;
   title: string;
@@ -128,7 +135,7 @@ export default function CalendarBoard({
   // the active UI language so weekday/month labels are localized.
   const localizer = useMemo(() => {
     dayjs.locale(currentLanguage);
-    return dayjsLocalizer(dayjs);
+    return dayjsLocalizer(localDayjs);
   }, [currentLanguage]);
 
   const messages = useMemo(

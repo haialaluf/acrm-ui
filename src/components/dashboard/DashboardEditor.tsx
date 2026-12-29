@@ -8,12 +8,13 @@ import HeaderButton from "@/components/HeaderButton";
 import { Btn } from "@/components/leads/LeadBits";
 import PageLoader from "@/components/PageLoader";
 import SectionHeader from "@/components/SectionHeader";
+import { useIsMobile } from "@/hooks/useIsMobile";
 import { useTranslation } from "@/hooks/useTranslation";
 import { useSaveDashboard } from "@/queries/useDashboard";
 import type { DashboardBlock, LeadFlow } from "@/supabase/client";
 import { DEFAULT_PERIOD } from "@/utils/dashboardPeriod";
 import { fill } from "@/utils/fill";
-import BlockCard from "./BlockCard";
+import BlockCard, { pairedNumbers } from "./BlockCard";
 import BlockPanel from "./BlockPanel";
 import {
   blockTitle,
@@ -53,6 +54,7 @@ function Editor({
 }) {
   const { translate: t } = useTranslation();
   const navigate = useNavigate();
+  const isMobile = useIsMobile();
   const save = useSaveDashboard();
   const [initial] = useState(saved);
   const [blocks, setBlocks] = useState(initial);
@@ -62,17 +64,20 @@ function Editor({
   const draggedId = useRef<string | null>(null);
   const [overId, setOverId] = useState<string | null>(null);
 
+  const paired = pairedNumbers(blocks);
   const isDirty = JSON.stringify(blocks) !== JSON.stringify(initial);
   const at = blocks.findIndex(({ id }) => id === selectedId);
   const selected = blocks[at];
   const search = days === DEFAULT_PERIOD ? {} : { days };
   const show = (id: string) => {
     setSelectedId(id);
-    // A new block is on the page only after the next draw.
+    // A new block is on the page only after the next draw. On a phone the
+    // settings cover the bottom of the page.
     requestAnimationFrame(() =>
-      document
-        .getElementById(`block-${id}`)
-        ?.scrollIntoView({ block: "nearest", behavior: "smooth" }),
+      document.getElementById(`block-${id}`)?.scrollIntoView({
+        block: isMobile ? "start" : "nearest",
+        behavior: "smooth",
+      }),
     );
   };
   const missing = blocks
@@ -183,7 +188,11 @@ function Editor({
               : missing
           }
         />
-        <div className="grow min-h-0 overflow-y-auto [scrollbar-gutter:stable]">
+        <div
+          className={`grow min-h-0 overflow-y-auto [scrollbar-gutter:stable] ${
+            selected ? "max-md:pb-[50dvh]" : ""
+          }`}
+        >
           <DashboardFrame days={days} onDaysChange={onDaysChange}>
             {blocks.map((block, i) => (
               <BlockCard
@@ -191,10 +200,11 @@ function Editor({
                 block={block}
                 flow={flow}
                 days={days}
+                isPaired={paired.has(block.id)}
                 editing={{
                   isSelected: block.id === selectedId,
                   isDropTarget: block.id === overId,
-                  onSelect: () => setSelectedId(block.id),
+                  onSelect: () => show(block.id),
                   onDragStart: (e) => {
                     draggedId.current = block.id;
                     e.dataTransfer.effectAllowed = "move";
@@ -222,7 +232,7 @@ function Editor({
                 onClick={(e) =>
                   setMenuAt(e.currentTarget.getBoundingClientRect())
                 }
-                className="min-h-[112px] flex items-center justify-center gap-[8px] rounded-[16px] border-2 border-dashed border-input text-[14px] text-primary hover:bg-accent"
+                className="col-span-2 @xl:col-span-1 min-h-[112px] flex items-center justify-center gap-[8px] rounded-[16px] border-2 border-dashed border-input text-[14px] text-primary hover:bg-accent"
               >
                 <Plus className="h-[17px] w-[17px]" />
                 {t("Add block")}
@@ -232,7 +242,7 @@ function Editor({
               <button
                 type="button"
                 onClick={() => edit(ready)}
-                className="min-h-[112px] rounded-[16px] border border-border text-[14px] text-primary hover:bg-accent"
+                className="col-span-2 @xl:col-span-1 min-h-[112px] rounded-[16px] border border-border text-[14px] text-primary hover:bg-accent"
               >
                 {t("Start from the ready-made dashboard")}
               </button>
