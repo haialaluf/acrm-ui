@@ -20,7 +20,7 @@ import {
   stageOf,
   waitingSince,
 } from "./leads";
-import { dealFields, fieldValueText } from "./deals";
+import { dealFields, fieldValueText, statusRank } from "./deals";
 import { groupBy } from "./groups";
 import { sessionStats } from "./sessions";
 
@@ -446,12 +446,12 @@ export const fieldValue = (p: Person, fieldId: string) =>
 
 /** Where a person's deals stand on a status such as payment: the least advanced
  *  of them, so an older deal that is still unpaid is not lost behind a new one. */
-export function dealStatus({ deals }: Person, { id, options = [] }: LeadField) {
-  const steps = deals.flatMap((d) => {
-    const step = options.indexOf(fieldValueText(d.pipeline.fields[id]));
-    return step < 0 ? [] : step;
-  });
-  return steps.length ? options[Math.min(...steps)] : "";
+export function dealStatus({ deals }: Person, field: LeadField) {
+  const [least = ""] = deals
+    .map((d) => fieldValueText(d.pipeline.fields[field.id]))
+    .filter(Boolean)
+    .sort((a, b) => statusRank(field, a) - statusRank(field, b));
+  return least;
 }
 
 /** The value a person is filtered and counted by. */
@@ -543,7 +543,7 @@ export function peopleMatcher(
   };
 }
 
-/** Fields a person can be filtered by: the ones with a fixed set of options. */
+/** Fields a person can be filtered by: the ones with options. */
 export const filterFields = (flow: LeadFlow | null) =>
   (flow?.fields ?? []).filter((f) => f.type === "select" && f.options?.length);
 

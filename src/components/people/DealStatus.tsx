@@ -1,9 +1,12 @@
-import { Dropdown } from "antd";
+import { useState } from "react";
+import { Dropdown, Menu } from "antd";
 import { Check, ChevronDown } from "lucide-react";
+import NewOptionInput from "@/components/leads/NewOptionInput";
 import { useTranslation } from "@/hooks/useTranslation";
 import { useWorkspace } from "@/hooks/useWorkspace";
+import { useFieldOptions } from "@/queries/useFieldOptions";
 import type { LeadField } from "@/supabase/client";
-import { statusTone, type DealFields } from "@/utils/deals";
+import { findOption, statusTone, type DealFields } from "@/utils/deals";
 import { dealStatus, fieldText, type Person } from "@/utils/people";
 
 const TONES = {
@@ -58,6 +61,37 @@ export function DealLine({
   );
 }
 
+function StatusMenu({
+  field,
+  value,
+  onPick,
+}: {
+  field: LeadField;
+  value: string;
+  onPick: (value: string) => void;
+}) {
+  const { translate: t } = useTranslation();
+  const options = useFieldOptions(field);
+  return (
+    <div className="rounded-xl bg-popover shadow-lg border border-border overflow-hidden min-w-[190px]">
+      <Menu
+        className="!shadow-none max-h-[260px] overflow-y-auto"
+        items={options.map((option) => ({
+          key: option,
+          label: <DealStatusPill field={field} value={option} />,
+          extra: option === value && <Check className="w-[15px] h-[15px]" />,
+        }))}
+        onClick={({ key }) => onPick(key)}
+      />
+      <NewOptionInput
+        placeholder={t("New status")}
+        onAdd={(typed) => onPick(findOption(options, typed) ?? typed)}
+        className="!h-[40px] border-t border-border px-[14px]"
+      />
+    </div>
+  );
+}
+
 /** The status, which opens the list of statuses to change it to. */
 export default function DealStatus({
   field,
@@ -69,21 +103,25 @@ export default function DealStatus({
   onPick: (value: string) => void;
 }) {
   const { translate: t } = useTranslation();
+  const [isOpen, setIsOpen] = useState(false);
   return (
     // The menu is a portal, but its clicks still bubble here through React.
     <div className="flex min-w-0" onClick={(e) => e.stopPropagation()}>
       <Dropdown
         trigger={["click"]}
-        menu={{
-          items: (field.options ?? []).map((option) => ({
-            key: option,
-            label: <DealStatusPill field={field} value={option} />,
-            extra: option === value && <Check className="w-[15px] h-[15px]" />,
-          })),
-          onClick: ({ key }) => {
-            if (key !== value) onPick(key);
-          },
-        }}
+        open={isOpen}
+        onOpenChange={setIsOpen}
+        destroyOnHidden
+        popupRender={() => (
+          <StatusMenu
+            field={field}
+            value={value}
+            onPick={(picked) => {
+              setIsOpen(false);
+              if (picked !== value) onPick(picked);
+            }}
+          />
+        )}
       >
         <button
           type="button"

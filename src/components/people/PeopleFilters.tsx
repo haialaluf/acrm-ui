@@ -8,7 +8,7 @@ import { useTranslation } from "@/hooks/useTranslation";
 import { useSourceLabel } from "@/queries/useContactSources";
 import type { LeadField, LeadFlow } from "@/supabase/client";
 import { activeFilterCount } from "@/utils/contactFilter";
-import { dealFields } from "@/utils/deals";
+import { dealFields, knownOptions } from "@/utils/deals";
 import { stageOf } from "@/utils/leads";
 import {
   filterFields,
@@ -139,7 +139,10 @@ export default function PeopleFilters({
       <FilterSelect
         key={field.id}
         label={field.label}
-        options={field.options!.map((option) => ({
+        options={knownOptions(
+          field,
+          people.flatMap((p) => p.deals),
+        ).map((option) => ({
           value: option,
           label: option,
           count: counts[option] ?? 0,

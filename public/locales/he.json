@@ -2866,9 +2866,9 @@
   "Every product needs a name": "לכל מוצר צריך שם",
   "Fill in a name, quantity and price": "צריך למלא שם, כמות ומחיר",
   "Followed up after closing": "מה עוקבים אחריו אחרי הסגירה",
-  "In a choice, the first option is what is still left to do and the last is done. Every new deal starts at the first.": "בשדה בחירה, האפשרות הראשונה היא מה שעוד נשאר לעשות והאחרונה היא שהכול הושלם. כל עסקה חדשה מתחילה מהראשונה.",
+  "In a choice, the first option is what is still left to do and the last is done. Every new deal starts at the first. Other statuses can be typed while working.": "בשדה בחירה, האפשרות הראשונה היא מה שעוד נשאר לעשות והאחרונה היא שהכול הושלם. כל עסקה חדשה מתחילה מהראשונה. סטטוסים נוספים אפשר להקליד תוך כדי עבודה.",
   "Invoice number": "מספר חשבונית",
-  "Keep it short, so closing a deal stays quick.": "כדאי לשמור על זה קצר, כדי שסגירת עסקה תישאר מהירה.",
+  "Keep it short, so closing a deal stays quick. In a choice, a missing option can be typed while closing.": "כדאי לשמור על זה קצר, כדי שסגירת עסקה תישאר מהירה. בשדה בחירה, אפשרות שחסרה מקלידים תוך כדי הסגירה.",
   "Long text": "טקסט ארוך",
   "New deal": "עסקה חדשה",
   "No amount": "אין סכום",
@@ -2890,5 +2890,7 @@
   "Street and house number": "רחוב ומספר בית",
   "Waiting for payment": "ממתין לתשלום",
   "What is recorded when someone buys: what they bought, how they pay, and what is left to do until it is paid and delivered.": "מה מתעדים כשמישהו קונה: מה הוא קנה, איך הוא משלם, ומה עוד נשאר לעשות עד שהכול שולם ונמסר.",
-  "Handed over": "נמסר"
+  "Handed over": "נמסר",
+  "New option": "אפשרות חדשה",
+  "New status": "סטטוס חדש"
 }

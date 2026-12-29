@@ -170,7 +170,9 @@ export default function StepDeal({
             <Card>
               <CardTitle
                 title={t("Asked when closing")}
-                hint={t("Keep it short, so closing a deal stays quick.")}
+                hint={t(
+                  "Keep it short, so closing a deal stays quick. In a choice, a missing option can be typed while closing.",
+                )}
               />
               {deal.close.map((field) => {
                 const isRequired = isRequiredToWin(flow, field.id);
@@ -205,7 +207,7 @@ export default function StepDeal({
               <CardTitle
                 title={t("Followed up after closing")}
                 hint={t(
-                  "In a choice, the first option is what is still left to do and the last is done. Every new deal starts at the first.",
+                  "In a choice, the first option is what is still left to do and the last is done. Every new deal starts at the first. Other statuses can be typed while working.",
                 )}
               />
               {deal.after.map((field) => row(field))}

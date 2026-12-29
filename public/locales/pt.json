@@ -2810,9 +2810,9 @@
   "Every product needs a name": "Cada produto precisa de um nome",
   "Fill in a name, quantity and price": "Preencha nome, quantidade e preço",
   "Followed up after closing": "O que é acompanhado após fechar",
-  "In a choice, the first option is what is still left to do and the last is done. Every new deal starts at the first.": "Em um campo de escolha, a primeira opção é o que ainda falta fazer e a última é concluído. Cada nova venda começa na primeira.",
+  "In a choice, the first option is what is still left to do and the last is done. Every new deal starts at the first. Other statuses can be typed while working.": "Em um campo de escolha, a primeira opção é o que ainda falta fazer e a última é concluído. Cada nova venda começa na primeira. Outros status podem ser digitados durante o trabalho.",
   "Invoice number": "Número da fatura",
-  "Keep it short, so closing a deal stays quick.": "Mantenha curto, para que fechar uma venda continue rápido.",
+  "Keep it short, so closing a deal stays quick. In a choice, a missing option can be typed while closing.": "Mantenha curto, para que fechar uma venda continue rápido. Em um campo de escolha, uma opção que falta pode ser digitada ao fechar.",
   "Long text": "Texto longo",
   "New deal": "Nova venda",
   "No amount": "Sem valor",
@@ -2834,5 +2834,7 @@
   "Street and house number": "Rua e número",
   "Waiting for payment": "Aguardando pagamento",
   "What is recorded when someone buys: what they bought, how they pay, and what is left to do until it is paid and delivered.": "O que é registrado quando alguém compra: o que comprou, como paga e o que falta até estar pago e entregue.",
-  "Handed over": "Entregue"
+  "Handed over": "Entregue",
+  "New option": "Nova opção",
+  "New status": "Novo status"
 }

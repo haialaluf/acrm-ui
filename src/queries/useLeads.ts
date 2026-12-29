@@ -78,7 +78,13 @@ export type PipelineLead = Awaited<ReturnType<typeof fetchLeads>>[number] & {
  * filtering client-side beats a query per view. No staleTime: several reps
  * work the same queue, so a refocus refetches.
  */
-export function useLeads() {
+export const useLeads = () => useLeadList(true);
+
+/** The same list as it is already loaded, for parts that open and close often:
+ *  opening one does not fetch every lead again. */
+export const useLoadedLeads = () => useLeadList(false);
+
+function useLeadList(refetchOnMount: boolean) {
   const userId = useBoundStore((state) => state.ui.user?.id);
   const orgId = useBoundStore((state) => state.ui.activeOrgId);
 
@@ -86,6 +92,7 @@ export function useLeads() {
     queryKey: queryKeys.leads.pipeline(orgId),
     queryFn: async () => (await fetchLeads(orgId!)) as PipelineLead[],
     enabled: !!userId && !!orgId,
+    refetchOnMount,
   });
 }
 

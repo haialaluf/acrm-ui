@@ -78,26 +78,51 @@ export const lineTotal = (line: LineDraft) => {
 export const draftTotal = (lines: LineDraft[]) =>
   roundMoney(lines.reduce((sum, line) => sum + lineTotal(line), 0));
 
-const productKey = (name: string) => name.trim().toLowerCase();
+const nameKey = (name: string) => name.trim().toLowerCase();
 
 export const findProduct = (products: LeadProduct[], name: string) =>
-  products.find((p) => productKey(p.name) === productKey(name));
+  products.find((p) => nameKey(p.name) === nameKey(name));
+
+export const findOption = (options: string[], name: string) =>
+  options.find((option) => nameKey(option) === nameKey(name));
+
+type ClosedLead = { pipeline: Pick<LeadPipeline, "fields" | "closed_at"> };
+
+/** What a field held in every lead that has it, the latest deal first. */
+const usedValues = (field: LeadField, leads: ClosedLead[]) =>
+  leads
+    .filter(({ pipeline }) => pipeline.fields[field.id])
+    .sort((a, b) =>
+      (b.pipeline.closed_at ?? "").localeCompare(a.pipeline.closed_at ?? ""),
+    )
+    .map(({ pipeline }) => pipeline.fields[field.id]);
+
+/** The listed options and, about a deal, the others that were typed. */
+export function knownOptions(field: LeadField, leads: ClosedLead[]): string[] {
+  const listed = field.options ?? [];
+  if (!field.deal) return listed;
+
+  const known = new Map(listed.map((option) => [nameKey(option), option]));
+  for (const value of usedValues(field, leads)) {
+    const option = fieldValueText(value).trim();
+    const key = nameKey(option);
+    if (key && !known.has(key)) known.set(key, option);
+  }
+  return [...known.values()];
+}
 
 /** The listed products, then the others that were sold, the latest first and
  *  at the price they last went for. */
 export function knownProducts(
   field: LeadField,
-  leads: { pipeline: Pick<LeadPipeline, "fields" | "closed_at"> }[],
+  leads: ClosedLead[],
 ): LeadProduct[] {
-  const sold = leads
-    .filter(({ pipeline }) => Array.isArray(pipeline.fields[field.id]))
-    .sort((a, b) =>
-      (b.pipeline.closed_at ?? "").localeCompare(a.pipeline.closed_at ?? ""),
-    )
-    .flatMap(({ pipeline }) => pipeline.fields[field.id] as LeadProductLine[]);
+  const sold = usedValues(field, leads).flatMap((value) =>
+    Array.isArray(value) ? value : [],
+  );
   const known = new Map<string, LeadProduct>();
   for (const { name, price } of [...(field.products ?? []), ...sold]) {
-    const key = productKey(name);
+    const key = nameKey(name);
     if (key && !known.has(key)) known.set(key, { name: name.trim(), price });
   }
   return [...known.values()];
@@ -214,10 +239,17 @@ export function closingFields(
   };
 }
 
+/** How far along a status is. One that was typed is past the first option, and
+ *  not known to be done. */
+export function statusRank({ options = [] }: LeadField, value: string) {
+  const at = options.indexOf(value);
+  return at < 0 ? 0.5 : at;
+}
+
 /** The first option is what still has to be done, the last is all done. */
 export function statusTone(field: LeadField, value: string) {
   if (!value) return "unset";
-  const at = field.options?.indexOf(value) ?? -1;
-  if (at === 0) return "waiting";
-  return at > 0 && at === field.options!.length - 1 ? "done" : "underway";
+  const rank = statusRank(field, value);
+  if (rank === 0) return "waiting";
+  return rank === (field.options?.length ?? 0) - 1 ? "done" : "underway";
 }

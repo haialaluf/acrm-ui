@@ -45,6 +45,7 @@ import {
   OutcomeIcon,
   StagePill,
 } from "./LeadBits";
+import ChoicePicker from "./ChoicePicker";
 import ProductLines from "./ProductLines";
 
 export type OutcomeIntent = {
@@ -137,19 +138,7 @@ export function FieldInput({
   }
 
   if (field.type === "select") {
-    return (
-      <div className="flex flex-wrap gap-[6px]">
-        {(field.options ?? []).map((option) => (
-          <Chip
-            key={option}
-            active={value === option}
-            onClick={() => onChange(option)}
-          >
-            {option}
-          </Chip>
-        ))}
-      </div>
-    );
+    return <ChoicePicker field={field} value={value} onChange={onChange} />;
   }
 
   if (field.type === "date") {
