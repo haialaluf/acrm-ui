@@ -37,7 +37,7 @@ export default function NumberTile({
       )}
       <div className="flex items-baseline gap-x-[8px] flex-wrap">
         <span
-          className={`text-[24px] @max-[150px]:text-[20px] leading-[30px] font-semibold ${tone ? TONE[tone].text : ""}`}
+          className={`text-[clamp(14px,16cqi,24px)] leading-[30px] font-semibold ${tone ? TONE[tone].text : ""}`}
         >
           {value == null ? "-" : full(value)}
         </span>
