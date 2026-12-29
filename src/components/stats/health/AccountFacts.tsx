@@ -5,15 +5,11 @@ import {
   toneFor,
   type AccountHealthState,
 } from "./healthState";
-import {
-  Card,
-  CardHead,
-  Chip,
-  Fact,
-  Ltr,
-  TONE,
-  formatNumber,
-} from "./primitives";
+import { Card, CardHead, Fact } from "@/components/Card";
+import Chip from "@/components/Chip";
+import Ltr from "@/components/Ltr";
+import { TONE } from "@/components/tones";
+import { formatNumber } from "@/utils/numbers";
 
 const time = (iso: string | null) =>
   iso

@@ -1,5 +1,7 @@
 import { useTranslation } from "@/hooks/useTranslation";
-import { Card, CardHead, Chip, Fact, Ltr } from "../primitives";
+import { Card, CardHead, Fact } from "@/components/Card";
+import Chip from "@/components/Chip";
+import Ltr from "@/components/Ltr";
 import type { EmailHealthState } from "./emailHealthState";
 import {
   SENDING_STATUS_LABEL,

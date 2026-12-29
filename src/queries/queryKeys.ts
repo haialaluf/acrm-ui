@@ -227,6 +227,7 @@ export const queryKeys = {
       [orgId, "onboarding_tokens", service] as const,
   },
   whatsappHealth: {
+    all: (orgId: NullableId) => [orgId, "whatsapp_health"] as const,
     /** Poll + webhook snapshots for one number, newest first. */
     snapshots: (orgId: NullableId, address: NullableId) =>
       [orgId, "whatsapp_health", "snapshots", address] as const,
@@ -247,6 +248,7 @@ export const queryKeys = {
       [orgId, "whatsapp_health", "template_sends", days] as const,
   },
   emailHealth: {
+    all: (orgId: NullableId) => [orgId, "email_health"] as const,
     /** Poll + webhook snapshots for one sending domain, newest first. */
     snapshots: (orgId: NullableId, address: NullableId) =>
       [orgId, "email_health", "snapshots", address] as const,
@@ -256,9 +258,10 @@ export const queryKeys = {
     /** Bounce/complaint/poll events from `logs`. */
     events: (orgId: NullableId, address: NullableId) =>
       [orgId, "email_health", "events", address] as const,
-    /** Addresses this org may no longer email (contacts_addresses). */
+    /** Addresses this org may no longer email. Under `contacts_addresses`, so
+     *  whatever changes an address also refreshes this. */
     suppressed: (orgId: NullableId, limit: number) =>
-      [orgId, "email_health", "suppressed", limit] as const,
+      [orgId, "contacts_addresses", "suppressed", limit] as const,
   },
   billing: {
     products: () => ["billing", "products"] as const,

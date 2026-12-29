@@ -2,7 +2,10 @@ import { useState } from "react";
 import { Check, ChevronDown } from "lucide-react";
 import { useTranslation } from "@/hooks/useTranslation";
 import type { HealthIssue, Severity } from "./healthState";
-import { Card, CardHead, Chip, Ltr, TONE, type Tone } from "./primitives";
+import { Card, CardHead } from "@/components/Card";
+import Chip from "@/components/Chip";
+import Ltr from "@/components/Ltr";
+import { TONE, type Tone } from "@/components/tones";
 
 const SEVERITY_TONE: Record<Severity, Tone> = {
   high: "destructive",

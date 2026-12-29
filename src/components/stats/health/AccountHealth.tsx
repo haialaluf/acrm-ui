@@ -2,6 +2,9 @@ import { useMemo, useState, type ReactNode } from "react";
 import { LoaderCircle, ShieldAlert } from "lucide-react";
 import { useTranslation } from "@/hooks/useTranslation";
 import { useIntegrations } from "@/hooks/useIntegrations";
+import { usePageRefresh } from "@/hooks/usePageRefresh";
+import { queryKeys } from "@/queries/queryKeys";
+import useBoundStore from "@/stores/useBoundStore";
 import { useWabaSpend } from "@/queries/useWabaSpend";
 import {
   useHealthEvents,
@@ -23,14 +26,18 @@ import AccountFacts from "./AccountFacts";
 import ColdChart from "./ColdChart";
 import ErrorBreakdown from "./ErrorBreakdown";
 import EventsTimeline from "./EventsTimeline";
+import HealthPage, {
+  HealthLoading,
+  NothingConnected,
+  NotYetChecked,
+} from "./HealthPage";
 import HealthHero from "./HealthHero";
 import HealthIssues from "./HealthIssues";
 import RateTiles from "./RateTiles";
 import TemplatesTable from "./TemplatesTable";
 import VolumeChart from "./VolumeChart";
-import { FilterPill, Ltr, TONE } from "./primitives";
+import { TONE } from "@/components/tones";
 
-const RANGES = [7, 30, 90] as const;
 /** Meta's own quality window is 30 days, so template volume matches it. */
 const TEMPLATE_SEND_DAYS = 30;
 
@@ -42,7 +49,8 @@ const TEMPLATE_SEND_DAYS = 30;
  * is this number at risk, and what should be done about it.
  */
 export default function AccountHealth() {
-  const { translate: t, currentLanguage } = useTranslation();
+  const { translate: t } = useTranslation();
+  const orgId = useBoundStore((state) => state.ui.activeOrgId);
   const [range, setRange] = useState<number>(30);
   const [selected, setSelected] = useState<string | null>(null);
 
@@ -62,6 +70,11 @@ export default function AccountHealth() {
   const { data: templateSends } = useTemplateSends(TEMPLATE_SEND_DAYS);
   const { data: spend } = useWabaSpend(address ?? undefined, range);
   const live = useLiveHealthCheck(address);
+
+  const refresh = usePageRefresh([
+    queryKeys.whatsappHealth.all(orgId),
+    [orgId, "organizations_addresses", address, "spend"],
+  ]);
 
   const { current, currentAgg, previousAgg } = useMemo(() => {
     const rows = filterByAddress(metricRows ?? [], address);
@@ -86,11 +99,12 @@ export default function AccountHealth() {
   const risk = deriveRisk(state, issues);
   const todayVolume = current.at(-1)?.outgoing_count ?? 0;
 
-  if (addressesLoading) return <Loading />;
+  if (addressesLoading) return <HealthLoading />;
 
   if (!whatsappNumbers.length) {
     return (
-      <EmptyState
+      <NothingConnected
+        icon={ShieldAlert}
         title={t("No WhatsApp number connected")}
         body={t(
           "Connect a WhatsApp number to start monitoring its quality rating, sending limits and template health.",
@@ -107,131 +121,84 @@ export default function AccountHealth() {
   const hasNeverBeenChecked = !snapshotsLoading && !state;
 
   return (
-    <div className="@container flex flex-col gap-[16px] p-[20px] max-w-[1320px] w-full">
-      <header className="flex items-center justify-between gap-[16px] flex-wrap">
-        <div className="min-w-0">
-          <div className="flex items-center gap-[8px] text-[13px] text-muted-foreground flex-wrap">
-            <Ltr>{address}</Ltr>
-            {state?.displayName && (
-              <>
-                <span>·</span>
-                <span>{state.displayName}</span>
-              </>
-            )}
-            {state?.lastCheckedAt && (
-              <>
-                <span>·</span>
-                <span>
-                  {t("Last checked")}{" "}
-                  {new Date(state.lastCheckedAt).toLocaleString(
-                    currentLanguage,
-                    {
-                      day: "numeric",
-                      month: "short",
-                      hour: "2-digit",
-                      minute: "2-digit",
-                    },
-                  )}
-                </span>
-              </>
-            )}
-            <LiveCheckStatus
-              checking={live.isFetching}
-              check={live.data}
-              error={live.error}
-            />
-          </div>
-        </div>
-        <div className="flex gap-[6px] shrink-0">
-          {RANGES.map((n) => (
-            <FilterPill
-              key={n}
-              label={`${n} ${t("days")}`}
-              active={range === n}
-              onClick={() => setRange(n)}
-            />
-          ))}
-        </div>
-      </header>
-
-      {whatsappNumbers.length > 1 && (
-        <div className="flex gap-[6px] flex-wrap">
-          {whatsappNumbers.map((number) => (
-            <FilterPill
-              key={number.address}
-              label={number.address}
-              active={address === number.address}
-              onClick={() => setSelected(number.address)}
-            />
-          ))}
-        </div>
-      )}
-
-      {isLoading ? (
-        <Loading />
-      ) : (
+    <HealthPage
+      address={address}
+      addresses={whatsappNumbers.map((number) => number.address)}
+      onAddressChange={setSelected}
+      days={range}
+      onDaysChange={setRange}
+      refresh={refresh}
+      lastCheckedAt={state?.lastCheckedAt}
+      details={
         <>
-          {hasNeverBeenChecked ? (
-            live.isFetching ? (
-              <NotYetChecked
-                title={t("Checking this number with Meta…")}
-                body={t(
-                  "Quality rating, sending limits and restrictions appear here in a moment. Your sending behaviour below is measured from your own messages and is already up to date.",
-                )}
-              />
-            ) : (
-              <NotYetChecked
-                title={t("No health check has run for this number yet")}
-                body={t(
-                  "The health check runs every 4 hours. Quality rating, sending limits and restrictions appear here once it has run. Your sending behaviour below is measured from your own messages and is already up to date.",
-                )}
-              />
-            )
-          ) : (
-            <HealthHero
-              state={state}
-              risk={risk}
-              issues={issues}
-              current={currentAgg}
-              todayVolume={todayVolume}
-              spend={spend}
-              spendDays={range}
-            />
+          {state?.displayName && (
+            <>
+              <span>·</span>
+              <span>{state.displayName}</span>
+            </>
           )}
-
-          <div className="grid gap-[16px] items-start grid-cols-1">
-            <aside className="flex flex-col gap-[16px] order-2 @3xl:order-1">
-              {!hasNeverBeenChecked && <AccountFacts state={state} />}
-              <EventsTimeline events={events ?? []} />
-            </aside>
-            <div className="flex flex-col gap-[16px] min-w-0 order-1 @3xl:order-2">
-              {!hasNeverBeenChecked && <HealthIssues issues={issues} />}
-              <VolumeChart days={current} />
-              <RateTiles
-                days={current}
-                current={currentAgg}
-                previous={previousAgg.outgoing > 0 ? previousAgg : null}
-              />
-              <ColdChart days={current} />
-              <ErrorBreakdown aggregate={currentAgg} />
-              <TemplatesTable
-                templates={templates ?? []}
-                sends={templateSends ?? []}
-                sendWindowDays={TEMPLATE_SEND_DAYS}
-              />
-            </div>
-          </div>
+          <LiveCheckStatus
+            checking={live.isFetching}
+            check={live.data}
+            error={live.error}
+          />
         </>
+      }
+      isLoading={isLoading}
+    >
+      {hasNeverBeenChecked ? (
+        live.isFetching ? (
+          <NotYetChecked
+            icon={ShieldAlert}
+            title={t("Checking this number with Meta…")}
+            body={t(
+              "Quality rating, sending limits and restrictions appear here in a moment. Your sending behaviour below is measured from your own messages and is already up to date.",
+            )}
+          />
+        ) : (
+          <NotYetChecked
+            icon={ShieldAlert}
+            title={t("No health check has run for this number yet")}
+            body={t(
+              "The health check runs every 4 hours. Quality rating, sending limits and restrictions appear here once it has run. Your sending behaviour below is measured from your own messages and is already up to date.",
+            )}
+          />
+        )
+      ) : (
+        <HealthHero
+          state={state}
+          risk={risk}
+          issues={issues}
+          current={currentAgg}
+          todayVolume={todayVolume}
+          spend={spend}
+          spendDays={range}
+        />
       )}
-    </div>
-  );
-}
 
-function Loading() {
-  return (
-    <div className="flex justify-center p-[32px] appear-late">
-      <LoaderCircle className="w-[24px] h-[24px] animate-spin text-muted-foreground" />
-    </div>
+      <div className="grid gap-[16px] items-start grid-cols-1">
+        <aside className="flex flex-col gap-[16px] order-2 @3xl:order-1">
+          {!hasNeverBeenChecked && <AccountFacts state={state} />}
+          <EventsTimeline events={events ?? []} />
+        </aside>
+        <div className="flex flex-col gap-[16px] min-w-0 order-1 @3xl:order-2">
+          {!hasNeverBeenChecked && <HealthIssues issues={issues} />}
+          <VolumeChart days={current} />
+          <RateTiles
+            days={current}
+            current={currentAgg}
+            previous={previousAgg.outgoing > 0 ? previousAgg : null}
+          />
+          <ColdChart days={current} />
+          <ErrorBreakdown aggregate={currentAgg} />
+          <TemplatesTable
+            templates={templates ?? []}
+            sends={templateSends ?? []}
+            sendWindowDays={TEMPLATE_SEND_DAYS}
+          />
+        </div>
+      </div>
+    </HealthPage>
   );
 }
 
@@ -281,36 +248,5 @@ function LiveCheckStatus({
       <span>·</span>
       {status}
     </>
-  );
-}
-
-/** Stands in for the hero when the poller has no data on this number yet. */
-function NotYetChecked({ title, body }: { title: string; body: string }) {
-  return (
-    <section className="bg-popover border border-border rounded-[16px] p-[20px] flex items-start gap-[12px]">
-      <span className="rounded-full bg-muted p-[8px] shrink-0">
-        <ShieldAlert className="w-[18px] h-[18px] text-muted-foreground" />
-      </span>
-      <div className="min-w-0">
-        <div className="text-[14px] font-semibold">{title}</div>
-        <div className="text-[13px] text-muted-foreground mt-[2px] leading-relaxed">
-          {body}
-        </div>
-      </div>
-    </section>
-  );
-}
-
-function EmptyState({ title, body }: { title: string; body: string }) {
-  return (
-    <div className="flex flex-col items-center text-center gap-[10px] p-[32px] max-w-[420px] mx-auto">
-      <span className="rounded-full bg-muted p-[12px]">
-        <ShieldAlert className="w-[24px] h-[24px] text-muted-foreground" />
-      </span>
-      <div className="text-[15px] font-medium">{title}</div>
-      <div className="text-[13px] text-muted-foreground leading-relaxed">
-        {body}
-      </div>
-    </div>
   );
 }

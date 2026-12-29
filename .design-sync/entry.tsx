@@ -93,7 +93,11 @@ export { default as HealthIssues } from "@/components/stats/health/HealthIssues"
 export { default as RateTiles } from "@/components/stats/health/RateTiles";
 export { default as TemplatesTable } from "@/components/stats/health/TemplatesTable";
 export { default as VolumeChart } from "@/components/stats/health/VolumeChart";
-export { Card, CardHead, Chip, FilterPill, Delta, Ltr } from "@/components/stats/health/primitives";
+export { Card, CardHead } from "@/components/Card";
+export { default as Chip } from "@/components/Chip";
+export { default as FilterPill } from "@/components/FilterPill";
+export { default as Delta } from "@/components/charts/Delta";
+export { default as Ltr } from "@/components/Ltr";
 
 // ── email health ─────────────────────────────────────────────────────────
 export { default as EmailAccountFacts } from "@/components/stats/health/email/EmailAccountFacts";

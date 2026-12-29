@@ -135,6 +135,7 @@ export default function StatsUsage() {
                   </span>
                   <UsageChart
                     data={fillSeries(months, monthUsage, product.id, carry)}
+                    name={name}
                     unit={product.unit}
                     periodLabel={t("Month")}
                     formatLabel={(p) => formatMonth(p, t)}
@@ -146,6 +147,7 @@ export default function StatsUsage() {
                   </span>
                   <UsageChart
                     data={fillSeries(days, dayUsage, product.id, carry)}
+                    name={name}
                     unit={product.unit}
                     periodLabel={t("Day")}
                     formatLabel={formatDay}

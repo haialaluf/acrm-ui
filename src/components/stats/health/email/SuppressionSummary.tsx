@@ -2,7 +2,9 @@ import { useMemo } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { useTranslation } from "@/hooks/useTranslation";
 import { useSuppressedAddresses } from "@/queries/useEmailHealth";
-import { Card, CardHead, formatNumber, TONE } from "../primitives";
+import { Card, CardHead } from "@/components/Card";
+import { TONE } from "@/components/tones";
+import { formatNumber } from "@/utils/numbers";
 import { suppressionReason, type SuppressionKind } from "./suppressionReason";
 
 const ORDER: SuppressionKind[] = ["complaint", "hard_bounce", "other"];

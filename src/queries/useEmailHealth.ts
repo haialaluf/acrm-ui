@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/supabase/client";
 import type { Database, Tables } from "@/supabase/client";
 import useBoundStore from "@/stores/useBoundStore";
+import { REPORT_STALE_TIME } from "./cacheConfig";
 import { queryKeys } from "./queryKeys";
 
 export type EmailHealthSnapshotRow = Tables<"email_health_snapshots">;
@@ -46,6 +47,7 @@ export function useEmailHealthSnapshots(address: string | null | undefined) {
         .throwOnError(),
     enabled: !!orgId && !!address,
     select: (data) => data.data ?? [],
+    staleTime: REPORT_STALE_TIME,
   });
 }
 
@@ -71,6 +73,7 @@ export function useEmailDailyMetrics(days: number) {
         .throwOnError(),
     enabled: !!orgId,
     select: (data) => data.data ?? [],
+    staleTime: REPORT_STALE_TIME,
   });
 }
 
@@ -99,6 +102,7 @@ export function useEmailHealthEvents(address: string | null | undefined) {
         .throwOnError(),
     enabled: !!orgId && !!address,
     select: (data) => data.data ?? [],
+    staleTime: REPORT_STALE_TIME,
   });
 }
 
@@ -133,6 +137,7 @@ export function useSuppressedAddresses(limit = 200) {
         .throwOnError(),
     enabled: !!orgId,
     select: (data) => data.data ?? [],
+    staleTime: REPORT_STALE_TIME,
   });
 }
 
@@ -178,14 +183,9 @@ export function useUnsuppressAddress() {
 
       return data as { address: string; removed_from_ses: boolean };
     },
-    // Every page size shares the `suppressed` prefix, so this invalidates the
-    // list however it was requested. The address row's `status` also feeds the
-    // composer's "unreachable" banner via `useContactAddress`, which is cached
-    // for minutes - clear it too.
+    // Covers the list of blocked addresses, and the composer's "unreachable"
+    // banner, which reads the same row through `useContactAddress`.
     onSuccess: () => {
-      void queryClient.invalidateQueries({
-        queryKey: [orgId, "email_health", "suppressed"],
-      });
       void queryClient.invalidateQueries({
         queryKey: [orgId, "contacts_addresses"],
       });

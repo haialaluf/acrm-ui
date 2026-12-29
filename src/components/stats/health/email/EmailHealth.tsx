@@ -1,7 +1,10 @@
 import { useMemo, useState } from "react";
-import { LoaderCircle, MailWarning } from "lucide-react";
+import { MailWarning } from "lucide-react";
 import { useTranslation } from "@/hooks/useTranslation";
 import { useIntegrations } from "@/hooks/useIntegrations";
+import { usePageRefresh } from "@/hooks/usePageRefresh";
+import { queryKeys } from "@/queries/queryKeys";
+import useBoundStore from "@/stores/useBoundStore";
 import {
   useEmailDailyMetrics,
   useEmailHealthEvents,
@@ -9,7 +12,11 @@ import {
 } from "@/queries/useEmailHealth";
 import EventsTimeline from "../EventsTimeline";
 import HealthIssues from "../HealthIssues";
-import { FilterPill, Ltr } from "../primitives";
+import HealthPage, {
+  HealthLoading,
+  NothingConnected,
+  NotYetChecked,
+} from "../HealthPage";
 import EmailAccountFacts from "./EmailAccountFacts";
 import EmailHero from "./EmailHero";
 import EmailRateTiles from "./EmailRateTiles";
@@ -26,8 +33,6 @@ import {
   splitEmailWindows,
 } from "./emailMetrics";
 
-const RANGES = [7, 30, 90] as const;
-
 /**
  * Per-domain email deliverability.
  *
@@ -37,7 +42,8 @@ const RANGES = [7, 30, 90] as const;
  * captured - by email-webhook, from SNS - and then read by nothing.
  */
 export default function EmailHealth() {
-  const { translate: t, currentLanguage } = useTranslation();
+  const { translate: t } = useTranslation();
+  const orgId = useBoundStore((state) => state.ui.activeOrgId);
   const [range, setRange] = useState<number>(30);
   const [selected, setSelected] = useState<string | null>(null);
 
@@ -54,6 +60,11 @@ export default function EmailHealth() {
   const { data: snapshots, isLoading: snapshotsLoading } =
     useEmailHealthSnapshots(address);
   const { data: events } = useEmailHealthEvents(address);
+
+  const refresh = usePageRefresh([
+    queryKeys.emailHealth.all(orgId),
+    [orgId, "contacts_addresses", "suppressed"],
+  ]);
 
   const { current, currentAgg, previousAgg } = useMemo(() => {
     const rows = filterByAddress(metricRows ?? [], address);
@@ -78,11 +89,12 @@ export default function EmailHealth() {
 
   const risk = deriveEmailRisk(state, issues);
 
-  if (addressesLoading) return <Loading />;
+  if (addressesLoading) return <HealthLoading />;
 
   if (!domains.length) {
     return (
-      <EmptyState
+      <NothingConnected
+        icon={MailWarning}
         title={t("No sending domain connected")}
         body={t(
           "Connect a domain to start sending email and monitoring its bounce rate, spam complaints and blocked addresses.",
@@ -99,136 +111,53 @@ export default function EmailHealth() {
   const hasNeverBeenChecked = !snapshotsLoading && !snapshots?.length;
 
   return (
-    <div className="@container flex flex-col gap-[16px] p-[20px] max-w-[1320px] w-full">
-      <header className="flex items-center justify-between gap-[16px] flex-wrap">
-        <div className="min-w-0">
-          <div className="flex items-center gap-[8px] text-[13px] text-muted-foreground flex-wrap">
-            <Ltr>{address}</Ltr>
-            {state?.lastCheckedAt && (
-              <>
-                <span>·</span>
-                <span>
-                  {t("Last checked")}{" "}
-                  {new Date(state.lastCheckedAt).toLocaleString(
-                    currentLanguage,
-                    {
-                      day: "numeric",
-                      month: "short",
-                      hour: "2-digit",
-                      minute: "2-digit",
-                    },
-                  )}
-                </span>
-              </>
-            )}
-          </div>
-        </div>
-        <div className="flex gap-[6px] shrink-0">
-          {RANGES.map((n) => (
-            <FilterPill
-              key={n}
-              label={`${n} ${t("days")}`}
-              active={range === n}
-              onClick={() => setRange(n)}
-            />
-          ))}
-        </div>
-      </header>
-
-      {domains.length > 1 && (
-        <div className="flex gap-[6px] flex-wrap">
-          {domains.map((domain) => (
-            <FilterPill
-              key={domain.address}
-              label={domain.address}
-              active={address === domain.address}
-              onClick={() => setSelected(domain.address)}
-            />
-          ))}
-        </div>
-      )}
-
-      {isLoading ? (
-        <Loading />
-      ) : (
-        <>
-          {hasNeverBeenChecked ? (
-            <NotYetChecked
-              title={t("No health check has run for this domain yet")}
-              body={t(
-                "The health check runs every 4 hours. Amazon SES's own verdict on your sending appears here once it has run. The figures below are measured from your own messages and are already up to date.",
-              )}
-            />
-          ) : (
-            <EmailHero
-              state={state}
-              risk={risk}
-              issues={issues}
-              current={currentAgg}
-            />
+    <HealthPage
+      address={address}
+      addresses={domains.map((domain) => domain.address)}
+      onAddressChange={setSelected}
+      days={range}
+      onDaysChange={setRange}
+      refresh={refresh}
+      lastCheckedAt={state?.lastCheckedAt}
+      isLoading={isLoading}
+    >
+      {hasNeverBeenChecked ? (
+        <NotYetChecked
+          icon={MailWarning}
+          title={t("No health check has run for this domain yet")}
+          body={t(
+            "The health check runs every 4 hours. Amazon SES's own verdict on your sending appears here once it has run. The figures below are measured from your own messages and are already up to date.",
           )}
-
-          <div className="grid gap-[16px] items-start grid-cols-1">
-            <aside className="flex flex-col gap-[16px] order-2 @3xl:order-1">
-              {!hasNeverBeenChecked && <EmailAccountFacts state={state} />}
-              <SuppressionSummary />
-              <EventsTimeline events={events ?? []} />
-            </aside>
-            <div className="flex flex-col gap-[16px] min-w-0 order-1 @3xl:order-2">
-              <HealthIssues
-                issues={issues}
-                emptyBody={t(
-                  "No deliverability problems reported by Amazon SES, and your bounce and spam-complaint rates are within the safe range.",
-                )}
-              />
-              <EmailRateTiles
-                current={currentAgg}
-                previous={previousAgg.sent > 0 ? previousAgg : null}
-              />
-              <EmailVolumeChart days={current} />
-            </div>
-          </div>
-        </>
+        />
+      ) : (
+        <EmailHero
+          state={state}
+          risk={risk}
+          issues={issues}
+          current={currentAgg}
+        />
       )}
-    </div>
-  );
-}
 
-function Loading() {
-  return (
-    <div className="flex justify-center p-[32px] appear-late">
-      <LoaderCircle className="w-[24px] h-[24px] animate-spin text-muted-foreground" />
-    </div>
-  );
-}
-
-/** Stands in for the hero when the poller has no data on this domain yet. */
-function NotYetChecked({ title, body }: { title: string; body: string }) {
-  return (
-    <section className="bg-popover border border-border rounded-[16px] p-[20px] flex items-start gap-[12px]">
-      <span className="rounded-full bg-muted p-[8px] shrink-0">
-        <MailWarning className="w-[18px] h-[18px] text-muted-foreground" />
-      </span>
-      <div className="min-w-0">
-        <div className="text-[14px] font-semibold">{title}</div>
-        <div className="text-[13px] text-muted-foreground mt-[2px] leading-relaxed">
-          {body}
+      <div className="grid gap-[16px] items-start grid-cols-1">
+        <aside className="flex flex-col gap-[16px] order-2 @3xl:order-1">
+          {!hasNeverBeenChecked && <EmailAccountFacts state={state} />}
+          <SuppressionSummary />
+          <EventsTimeline events={events ?? []} />
+        </aside>
+        <div className="flex flex-col gap-[16px] min-w-0 order-1 @3xl:order-2">
+          <HealthIssues
+            issues={issues}
+            emptyBody={t(
+              "No deliverability problems reported by Amazon SES, and your bounce and spam-complaint rates are within the safe range.",
+            )}
+          />
+          <EmailRateTiles
+            current={currentAgg}
+            previous={previousAgg.sent > 0 ? previousAgg : null}
+          />
+          <EmailVolumeChart days={current} />
         </div>
       </div>
-    </section>
-  );
-}
-
-function EmptyState({ title, body }: { title: string; body: string }) {
-  return (
-    <div className="flex flex-col items-center text-center gap-[10px] p-[32px] max-w-[420px] mx-auto">
-      <span className="rounded-full bg-muted p-[12px]">
-        <MailWarning className="w-[24px] h-[24px] text-muted-foreground" />
-      </span>
-      <div className="text-[15px] font-medium">{title}</div>
-      <div className="text-[13px] text-muted-foreground leading-relaxed">
-        {body}
-      </div>
-    </div>
+    </HealthPage>
   );
 }
