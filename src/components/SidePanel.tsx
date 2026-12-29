@@ -60,7 +60,7 @@ export default function SidePanel({
       <div
         className={
           onClose
-            ? "flex items-center gap-[2px] h-[52px] px-[10px] shrink-0"
+            ? "flex items-center gap-[2px] h-[52px] px-[10px] shrink-0 solid:h-[60px] solid:mb-[16px] solid:border-b solid:border-tonal solid:bg-secondary"
             : // The first thing in the card keeps its distance from the edge.
               isFlush
               ? "hidden"

@@ -58,7 +58,7 @@ export default function ListRow({
             ? "cursor-pointer "
             : "") +
         (active
-          ? "bg-accent "
+          ? "bg-accent solid:bg-tonal solid:shadow-[inset_5px_0_0_var(--primary)] solid:rtl:shadow-[inset_-5px_0_0_var(--primary)] "
           : selected
             ? "bg-primary/8 "
             : interactive
@@ -84,7 +84,7 @@ export default function ListRow({
           <div className="flex items-center gap-[8px] min-w-0">
             <NameTag
               dir="auto"
-              className={`truncate text-start text-foreground ${dense ? "text-[14px]" : "text-[16px]"}`}
+              className={`truncate text-start text-foreground solid:font-semibold ${dense ? "text-[14px]" : "text-[16px]"}`}
             >
               {name}
             </NameTag>

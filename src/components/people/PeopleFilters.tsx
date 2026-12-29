@@ -203,7 +203,7 @@ export default function PeopleFilters({
           <span>
             <Chip active={moreCount > 0} count={moreCount || undefined}>
               {t("More filters")}
-              <ChevronDown className="w-[13px] h-[13px] text-muted-foreground" />
+              <ChevronDown className="w-[13px] h-[13px] text-muted-foreground solid:text-current" />
             </Chip>
           </span>
         </Popover>

@@ -104,13 +104,19 @@ export default function NextCard({
   return (
     <div
       className={`rounded-2xl px-[16px] py-[14px] ${
-        overdue ? "bg-destructive/10" : "bg-accent"
-      }`}
+        overdue
+          ? "bg-destructive/10 solid:border-destructive"
+          : "bg-accent solid:border-primary"
+      } solid:border-2`}
     >
       <div className="flex items-center gap-[12px]">
-        <span className="w-[38px] h-[38px] rounded-full flex items-center justify-center shrink-0 bg-background">
+        <span
+          className={`w-[38px] h-[38px] rounded-full flex items-center justify-center shrink-0 bg-background ${
+            overdue ? "solid:bg-destructive" : "solid:bg-primary"
+          }`}
+        >
           <Icon
-            className={`w-[18px] h-[18px] ${overdue ? "text-destructive" : "text-primary"}`}
+            className={`w-[18px] h-[18px] ${overdue ? "text-destructive solid:text-on-color" : "text-primary solid:text-primary-foreground"}`}
           />
         </span>
         <div className="grow min-w-0">

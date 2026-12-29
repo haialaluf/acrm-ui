@@ -175,3 +175,54 @@
   ) {
   border-color: var(--border);
 }
+
+[data-fill="solid"] {
+  .rbc-header {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--tonal-foreground);
+    background: var(--accent);
+  }
+  .rbc-time-header-gutter {
+    background: var(--accent);
+  }
+  .rbc-header.rbc-today {
+    color: var(--primary-foreground);
+    background: var(--primary);
+  }
+  .rbc-today,
+  .rbc-today .board-closed {
+    background: var(--accent);
+  }
+  .rbc-label {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--foreground);
+  }
+  .rbc-current-time-indicator {
+    height: 3px;
+    background: var(--destructive);
+  }
+
+  .rbc-calendar .rbc-event,
+  .rbc-calendar .rbc-day-slot .rbc-event {
+    font-weight: 500;
+    color: var(--primary-foreground);
+    background: var(--primary);
+    border-inline-start: 1px solid var(--card);
+  }
+  .rbc-calendar .rbc-event:hover,
+  .rbc-calendar .rbc-event.rbc-selected {
+    background: color-mix(in oklab, var(--primary) 85%, var(--foreground));
+  }
+  .rbc-calendar .rbc-day-slot .rbc-event-label {
+    font-size: 12px;
+    color: inherit;
+    white-space: normal;
+  }
+  .rbc-calendar .rbc-event.board-past {
+    color: var(--tonal-foreground);
+    background: var(--tonal);
+    opacity: 1;
+  }
+}

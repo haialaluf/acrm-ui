@@ -76,7 +76,7 @@ export function StageTrack({
               style={stageToneStyle(s)}
               className={`stage-tone grow basis-0 h-[30px] px-[8px] text-[12px] truncate first:rounded-s-full last:rounded-e-full transition-colors ${
                 current
-                  ? "bg-[var(--stage-dot)] text-on-color font-semibold cursor-default"
+                  ? "bg-[var(--stage-dot)] text-(--stage-on) font-semibold cursor-default"
                   : past
                     ? "bg-[var(--stage-line)] text-[var(--stage-fg)]"
                     : "bg-muted text-muted-foreground hover:brightness-95"
@@ -137,7 +137,7 @@ export function OutcomeGrid({
             key={outcome.id}
             type="button"
             onClick={() => onPick({ outcome })}
-            className={`flex text-start border border-border bg-background hover:border-primary hover:bg-primary/5 active:scale-[.98] transition ${
+            className={`flex text-start border border-border bg-background solid:border-input hover:border-primary hover:bg-primary/5 active:scale-[.98] transition ${
               compact
                 ? "items-center gap-[8px] rounded-full ps-[5px] pe-[13px] py-[4px]"
                 : "flex-col items-start gap-[8px] rounded-xl p-[12px]"
@@ -150,7 +150,9 @@ export function OutcomeGrid({
                   ? "w-[26px] h-[26px] rounded-full"
                   : "w-[30px] h-[30px] rounded-lg"
               } ${
-                to ? "bg-[var(--stage-bg)] text-[var(--stage-fg)]" : "bg-muted"
+                to
+                  ? "bg-[var(--stage-bg)] text-[var(--stage-fg)] solid:bg-(--stage-dot) solid:text-(--stage-on)"
+                  : "bg-muted solid:bg-tonal solid:text-tonal-foreground"
               }`}
             >
               <OutcomeIcon name={outcome.icon} className="w-[16px] h-[16px]" />

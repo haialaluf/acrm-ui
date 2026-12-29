@@ -38,7 +38,9 @@ const Avatar = ({
   return (
     <div
       className={`rounded-full flex items-center justify-center font-bold uppercase ${
-        hue != null ? "avatar-tint " : ""
+        hue != null
+          ? "avatar-tint solid:bg-(--avatar-fill) solid:text-(--avatar-ink) "
+          : ""
       }${className}`}
       style={
         {

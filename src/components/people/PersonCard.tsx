@@ -386,8 +386,8 @@ export default function PersonCard({
                 aria-selected={tab === key}
                 className={`text-[14px] py-[10px] border-b-2 -mb-px ${
                   tab === key
-                    ? "text-primary border-primary"
-                    : "text-muted-foreground border-transparent"
+                    ? "text-primary border-primary solid:border-b-[3px] solid:font-bold"
+                    : "text-muted-foreground border-transparent solid:font-medium solid:text-foreground"
                 }`}
                 onClick={() => onTab(key)}
               >

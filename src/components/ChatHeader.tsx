@@ -4,7 +4,8 @@ import {
   instagramHandle,
   ltrIsolate,
 } from "@/utils/FormatUtils";
-import Avatar from "./Avatar";
+import Avatar, { avatarHue } from "./Avatar";
+import { useTheme } from "@/contexts/ThemeContext";
 import useBoundStore from "@/stores/useBoundStore";
 import { useTranslation } from "@/hooks/useTranslation";
 import { ArrowLeft, ChevronRight, Link2 } from "lucide-react";
@@ -87,6 +88,7 @@ export default function ChatHeader({
   const convInitials = nameInitials(convName || "?");
 
   const { translate: t } = useTranslation();
+  const { isSolid } = useTheme();
   const [linking, setLinking] = useState(false);
 
   // Threads worth pointing at a different contact. Two cases, one button:
@@ -172,6 +174,7 @@ export default function ChatHeader({
                 src={addressPicture(contactAddress) ?? contactPicture(contact)}
                 fallback={convInitials}
                 size={40}
+                hue={isSolid && contact?.name ? avatarHue(contact.id) : null}
                 className="bg-accent text-accent-foreground border border-border text-[16px]"
               />
               {/* 12px rather than the list's 14: the header avatar is 40px to
@@ -190,7 +193,7 @@ export default function ChatHeader({
               type="button"
               dir="auto"
               className={
-                "text-[16px] text-foreground truncate text-start " +
+                "text-[16px] text-foreground truncate text-start solid:font-semibold " +
                 (contact?.id ? "cursor-pointer" : "cursor-default")
               }
               title={contact?.id ? t("Contact details") : undefined}

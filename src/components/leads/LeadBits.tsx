@@ -70,14 +70,14 @@ export function StagePill({
   const { translate: t } = useTranslation();
   return (
     <span
-      className={`stage-tone inline-flex max-w-full min-w-0 items-center gap-[6px] rounded-full whitespace-nowrap font-medium leading-[18px] bg-[var(--stage-bg)] text-[var(--stage-fg)] ${
+      className={`stage-tone inline-flex max-w-full min-w-0 items-center gap-[6px] rounded-full whitespace-nowrap font-medium leading-[18px] bg-[var(--stage-bg)] text-[var(--stage-fg)] solid:bg-(--stage-dot) solid:text-(--stage-on) solid:font-semibold ${
         size === "sm"
           ? "text-[12px] px-[8px] py-[1px]"
           : "text-[13px] px-[10px] py-[3px]"
       }`}
       style={stageToneStyle(stage)}
     >
-      <span className="shrink-0 w-[6px] h-[6px] rounded-full bg-[var(--stage-dot)]" />
+      <span className="shrink-0 w-[6px] h-[6px] rounded-full bg-[var(--stage-dot)] solid:hidden" />
       <span className="truncate">{stage?.name || t("No stage")}</span>
     </span>
   );
@@ -173,9 +173,9 @@ export function NextLine({
   const Icon = NEXT_TYPE_ICONS[pipeline.next.type];
   const color =
     due === "overdue"
-      ? "text-destructive"
+      ? "text-destructive solid:font-semibold"
       : due === "today"
-        ? "text-success-strong"
+        ? "text-success-strong solid:font-semibold"
         : "text-muted-foreground";
 
   return (
@@ -208,13 +208,15 @@ export function Chip({
       onClick={onClick}
       className={`inline-flex items-center gap-[6px] rounded-full whitespace-nowrap shrink-0 h-[32px] px-[14px] text-[14px] border transition-colors ${
         active
-          ? "border-primary bg-accent text-accent-foreground"
-          : "border-border bg-background text-foreground hover:bg-muted"
+          ? "border-primary bg-accent text-accent-foreground solid:bg-primary solid:text-primary-foreground solid:font-semibold"
+          : "border-border bg-background text-foreground hover:bg-muted solid:border-input solid:font-medium"
       }`}
     >
       {children}
       {count != null && (
-        <span className="text-[12px] text-muted-foreground">{count}</span>
+        <span className="text-[12px] text-muted-foreground solid:text-inherit">
+          {count}
+        </span>
       )}
     </button>
   );
@@ -229,8 +231,10 @@ export const maxAttemptsOf = (flow: LeadFlow | null | undefined) =>
 
 const BTN_KINDS = {
   primary: "bg-primary text-primary-foreground hover:bg-primary/90",
-  tonal: "bg-accent text-tonal-foreground hover:bg-accent/70",
-  outline: "border border-border bg-background hover:bg-muted",
+  tonal:
+    "bg-accent text-tonal-foreground hover:bg-accent/70 solid:bg-tonal solid:font-semibold",
+  outline:
+    "border border-border bg-background hover:bg-muted solid:border-primary solid:text-tonal-foreground solid:font-semibold",
   ghost: "hover:bg-muted",
 };
 
@@ -258,7 +262,7 @@ export function IconBtn({
     <button
       type="button"
       {...props}
-      className={`inline-flex items-center justify-center w-[36px] h-[36px] rounded-full shrink-0 text-muted-foreground hover:bg-muted disabled:opacity-30 ${className}`}
+      className={`inline-flex items-center justify-center w-[36px] h-[36px] rounded-full shrink-0 text-muted-foreground hover:bg-muted disabled:opacity-30 solid:text-tonal-foreground ${className}`}
     />
   );
 }

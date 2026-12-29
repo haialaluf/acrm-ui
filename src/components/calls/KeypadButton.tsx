@@ -19,7 +19,7 @@ export default function KeypadButton() {
       <button
         ref={button}
         type="button"
-        className={`w-[36px] h-[36px] rounded-[10px] flex items-center justify-center gap-[7px] whitespace-nowrap text-[14px] font-semibold border border-border text-tonal-foreground hover:bg-accent @min-[760px]:w-auto @min-[760px]:px-[14px] @min-[760px]:rounded-full @min-[760px]:border-transparent @min-[760px]:bg-accent @min-[760px]:hover:bg-accent/70${
+        className={`w-[36px] h-[36px] rounded-[10px] flex items-center justify-center gap-[7px] whitespace-nowrap text-[14px] font-semibold border border-border text-tonal-foreground solid:border-primary solid:bg-background hover:bg-accent @min-[760px]:w-auto @min-[760px]:px-[14px] @min-[760px]:rounded-full @min-[760px]:border-transparent @min-[760px]:bg-accent @min-[760px]:hover:bg-accent/70${
           open ? " bg-accent" : ""
         }`}
         title={t("Keypad")}

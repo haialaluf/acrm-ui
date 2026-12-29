@@ -76,7 +76,7 @@ export function Segmented<T extends string>({
           className={
             "flex-1 whitespace-nowrap rounded-[7px] px-2 py-[6px] text-[12.5px] max-md:py-2 max-md:text-[13.5px] " +
             (value === option.value
-              ? "bg-card font-semibold text-card-foreground shadow-sm"
+              ? "bg-card font-semibold text-card-foreground shadow-sm solid:bg-primary solid:text-primary-foreground"
               : "text-muted-foreground")
           }
         >

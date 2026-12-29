@@ -41,7 +41,7 @@ export default function DataTable<Row>({
               <th
                 key={head.column.id}
                 style={columnWidth(head.column.id)}
-                className="relative px-[10px] py-[8px] text-start text-[13px] font-medium text-muted-foreground bg-background border-b border-border"
+                className="relative px-[10px] py-[8px] text-start text-[13px] font-medium text-muted-foreground bg-background border-b border-border solid:bg-accent solid:border-tonal solid:font-semibold solid:text-tonal-foreground"
               >
                 <ColumnTitle head={head} wraps />
               </th>

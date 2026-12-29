@@ -12,7 +12,7 @@ import { useTranslation } from "@/hooks/useTranslation";
 /** The square before the name of anything that has no picture. */
 export function RowIcon({ icon: Icon }: { icon: LucideIcon }) {
   return (
-    <span className="shrink-0 w-[34px] h-[34px] max-md:w-[40px] max-md:h-[40px] rounded-[10px] flex items-center justify-center bg-accent text-primary">
+    <span className="shrink-0 w-[34px] h-[34px] max-md:w-[40px] max-md:h-[40px] rounded-[10px] flex items-center justify-center bg-accent text-primary solid:bg-primary solid:text-primary-foreground">
       <Icon className="w-[17px] h-[17px]" />
     </span>
   );

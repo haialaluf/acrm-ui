@@ -1,5 +1,6 @@
 import { useContext } from "react";
-import Avatar from "./Avatar";
+import Avatar, { avatarHue } from "./Avatar";
+import { useTheme } from "@/contexts/ThemeContext";
 import { getStatusPresentation } from "@/utils/MessageStatusUtils";
 import useBoundStore from "@/stores/useBoundStore";
 import {
@@ -190,6 +191,7 @@ export default function ChatListItem({ itemId }: { itemId: string }) {
       : "?");
 
   const { translate: t, currentLanguage } = useTranslation();
+  const { isSolid } = useTheme();
 
   function formatTime(timestamp: string): string {
     const dayjsTs = dayjs(timestamp).locale(currentLanguage);
@@ -221,7 +223,9 @@ export default function ChatListItem({ itemId }: { itemId: string }) {
         <div
           className={
             "chat-list-item h-[72px] flex cursor-pointer rounded-xl group" +
-            (active ? " bg-accent" : " hover:bg-accent")
+            (active
+              ? " bg-accent solid:bg-tonal solid:shadow-[inset_5px_0_0_var(--primary)] solid:rtl:shadow-[inset_-5px_0_0_var(--primary)]"
+              : " hover:bg-accent")
           }
           onClick={(e) => {
             e.stopPropagation();
@@ -242,6 +246,7 @@ export default function ChatListItem({ itemId }: { itemId: string }) {
                 src={addressPicture(contactAddress) ?? contactPicture(contact)}
                 fallback={nameInitials(name || "?")}
                 size={49}
+                hue={isSolid && contact?.name ? avatarHue(contact.id) : null}
                 className="bg-accent text-accent-foreground border border-border text-[16px]"
               />
               <ServiceBadge service={conversation.service} />
@@ -250,7 +255,10 @@ export default function ChatListItem({ itemId }: { itemId: string }) {
           <div className="info flex flex-col justify-center grow min-w-0 pe-[10px]">
             {/* Upper row */}
             <div className="flex justify-between items-baseline">
-              <div dir="auto" className="truncate text-foreground text-[16px]">
+              <div
+                dir="auto"
+                className="truncate text-foreground text-[16px] solid:font-semibold"
+              >
                 {displayName}
               </div>
               <div

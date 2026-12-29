@@ -94,7 +94,10 @@ function Conversations() {
       {invitations && invitations.length > 0 && (
         <div className="pt-[10px] pb-[5px] px-[20px] flex flex-col gap-[4px]">
           {invitations.map((invitation) => (
-            <div key={invitation.id} className="bg-primary/10 rounded-lg">
+            <div
+              key={invitation.id}
+              className="bg-primary/10 rounded-lg solid:bg-secondary"
+            >
               <SectionItem
                 className="h-[92px]"
                 title={t("Pending invitation")}

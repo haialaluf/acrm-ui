@@ -7,6 +7,10 @@
 @import "tailwindcss";
 @import "./themes/index.css";
 
+/* Under a theme whose `fill` is "solid": color fills the thing it marks, where
+   other themes only tint it. */
+@custom-variant solid (&:where([data-fill="solid"] *):not(:where([data-fill="soft"] *)));
+
 html,
 body {
   padding: 0;
@@ -237,16 +241,30 @@ html.dark {
      The theme sets lightness and chroma, so a column of these reads as one
      family. */
   .avatar-tint {
-    background: oklch(var(--avatar-bg-tone) var(--avatar-hue));
-    color: oklch(var(--avatar-fg-tone) var(--avatar-hue));
+    --is-warm: clamp(
+      0,
+      (cos((var(--avatar-hue) - 82) * 1deg) - 0.74) * 1000,
+      1
+    );
+    --avatar-fill: oklch(
+      calc(var(--avatar-bg-l) + var(--warm-lift) * var(--is-warm))
+        var(--avatar-bg-c) var(--avatar-hue)
+    );
+    --avatar-ink: oklch(
+      calc(var(--avatar-fg-l) - var(--warm-ink-drop) * var(--is-warm))
+        var(--avatar-fg-c) var(--avatar-hue)
+    );
+    background: var(--avatar-fill);
+    color: var(--avatar-ink);
   }
 
   /* Lead stages: an org picks a hue per stage (--stage-hue); --stage-c is 1,
      or near 0 for the neutral, uncoloured stage. */
   .stage-tone {
+    --is-warm: clamp(0, (cos((var(--stage-hue) - 82) * 1deg) - 0.74) * 1000, 1);
     --stage-dot: oklch(
-      var(--stage-dot-l) calc(var(--stage-dot-c) * var(--stage-c))
-        var(--stage-hue)
+      calc(var(--stage-dot-l) + var(--warm-lift) * var(--is-warm))
+        calc(var(--stage-dot-c) * var(--stage-c)) var(--stage-hue)
     );
     --stage-bg: oklch(
       var(--stage-bg-l) calc(var(--stage-bg-c) * var(--stage-c))
@@ -256,10 +274,31 @@ html.dark {
       var(--stage-fg-l) calc(var(--stage-fg-c) * var(--stage-c))
         var(--stage-hue)
     );
+    --stage-on: oklch(
+      calc(var(--stage-on-l) - var(--warm-ink-drop) * var(--is-warm)) 0 0
+    );
     --stage-line: oklch(
       var(--stage-line-l) calc(var(--stage-line-c) * var(--stage-c))
         var(--stage-hue)
     );
+  }
+
+  [data-fill="solid"] {
+    .header {
+      @apply bg-secondary border-tonal;
+    }
+
+    .header-title {
+      @apply font-bold text-tonal-foreground;
+    }
+
+    .label {
+      @apply font-semibold text-tonal-foreground;
+    }
+
+    .bg-chat {
+      @apply bg-accent;
+    }
   }
 
   /* What is inside keeps using the ordinary color classes. */
@@ -420,6 +459,28 @@ input[type="range"]::-moz-range-track {
 .filter-pill.filter-pill-on.ant-select-multiple {
   background: var(--accent);
   border-color: var(--primary);
+}
+
+[data-fill="solid"] .ant-segmented .ant-segmented-item-selected {
+  color: var(--primary-foreground);
+  font-weight: 600;
+  background: var(--primary);
+}
+
+[data-fill="solid"] .filter-pill.ant-select-multiple {
+  border-color: var(--input);
+  font-weight: 500;
+}
+
+[data-fill="solid"] .filter-pill.filter-pill-on.ant-select-multiple {
+  background: var(--primary);
+  border-color: var(--primary);
+}
+
+[data-fill="solid"]
+  .filter-pill.filter-pill-on
+  :is(.ant-select-selection-item, .ant-select-suffix, .ant-select-arrow) {
+  color: var(--primary-foreground);
 }
 
 .filter-pill.ant-select-multiple .ant-select-selection-item {

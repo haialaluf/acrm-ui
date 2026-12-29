@@ -14,7 +14,7 @@ export default function IconTile({
       className={`shrink-0 w-[40px] h-[40px] rounded-[10px] flex items-center justify-center ${
         isPlain
           ? "bg-card border border-border text-muted-foreground"
-          : "bg-accent text-primary"
+          : "bg-accent text-primary solid:bg-primary solid:text-primary-foreground"
       }`}
     >
       {children}

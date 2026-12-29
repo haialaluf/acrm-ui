@@ -137,7 +137,7 @@ export default function Keypad({
                 className={
                   "grow basis-0 h-[38px] rounded-full text-[15px] font-semibold " +
                   (tab === key
-                    ? "bg-popover text-foreground shadow-sm"
+                    ? "bg-popover text-foreground shadow-sm solid:bg-primary solid:text-primary-foreground"
                     : "text-accent-foreground")
                 }
               >

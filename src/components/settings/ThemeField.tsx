@@ -2,7 +2,8 @@ import { useEffect, type CSSProperties } from "react";
 import { Check } from "lucide-react";
 import { useTheme } from "@/contexts/ThemeContext";
 import { useTranslation } from "@/hooks/useTranslation";
-import { THEMES, type ThemeId } from "@/themes/registry";
+import { stageToneStyle } from "@/utils/leads";
+import { findTheme, THEMES, type ThemeId } from "@/themes/registry";
 
 /** Shown at once on the whole app, and dropped again unless it is saved. */
 export default function ThemeField({
@@ -91,6 +92,7 @@ function ThemeSample({ theme }: { theme: ThemeId }) {
   return (
     <span
       data-theme={theme}
+      data-fill={findTheme(theme)?.fill}
       aria-hidden
       className="flex h-[104px] rounded-[8px] overflow-hidden border border-border bg-background"
     >
@@ -105,13 +107,20 @@ function ThemeSample({ theme }: { theme: ThemeId }) {
           />
         ))}
       </span>
-      <span className="grow flex flex-col justify-between p-[10px]">
-        <span className="flex flex-col gap-[6px]">
-          <span className="h-[6px] w-[55%] rounded-full bg-foreground" />
-          <span className="h-[4px] w-[85%] rounded-full bg-muted-foreground" />
-          <span className="h-[4px] w-[70%] rounded-full bg-muted-foreground" />
+      <span className="grow flex flex-col">
+        <span className="h-[24px] px-[10px] flex items-center border-b border-border solid:border-tonal solid:bg-secondary">
+          <span className="h-[6px] w-[45%] rounded-full bg-foreground" />
         </span>
-        <span className="flex items-center justify-between">
+        <span className="grow flex items-center gap-[6px] px-[10px]">
+          {[60, 250, 300].map((hue) => (
+            <span
+              key={hue}
+              className="stage-tone grow h-[16px] rounded-full bg-(--stage-bg) solid:bg-(--stage-dot)"
+              style={stageToneStyle({ hue })}
+            />
+          ))}
+        </span>
+        <span className="flex items-center justify-between px-[10px] pb-[10px]">
           <span className="flex gap-[4px]">
             {[75, 292, 248].map((hue) => (
               <span

@@ -179,7 +179,7 @@ export default function ContactList({
       className={`grow min-h-0 overflow-y-auto ${isTable ? "overflow-x-auto" : ""} [scrollbar-gutter:stable] w-full px-[10px] ${className ?? ""}`}
     >
       {nameLabel && rows.length > 0 && (
-        <div className="sticky top-0 z-10 flex items-center h-[32px] min-w-(--table-width) px-[10px] bg-background border-b border-border text-[13px] text-muted-foreground">
+        <div className="sticky top-0 z-10 flex items-center h-[32px] min-w-(--table-width) px-[10px] bg-background border-b border-border text-[13px] text-muted-foreground solid:bg-accent solid:border-tonal solid:font-semibold solid:text-tonal-foreground">
           {selectedKeys && onToggle && (
             <span className="shrink-0 flex w-[30px]">
               {onToggleAll && (
@@ -235,7 +235,7 @@ export default function ContactList({
                 {row.kind === "letter" ? (
                   // Aligned with the avatars: the list's px-[10px] plus the
                   // row's own px-[10px].
-                  <div className="h-full flex items-center px-[10px] text-[12px] font-semibold tracking-[0.08em] text-muted-foreground">
+                  <div className="h-full flex items-center px-[10px] text-[12px] font-semibold tracking-[0.08em] text-muted-foreground solid:text-[14px] solid:text-primary">
                     {row.letter}
                   </div>
                 ) : row.kind === "heading" ? (

@@ -266,7 +266,7 @@ function ButtonCard({
                 className={
                   "px-[10px] py-[4px] text-[12px] rounded-full " +
                   (urlMode === "STATIC"
-                    ? "bg-background text-foreground shadow"
+                    ? "bg-background text-foreground shadow solid:bg-primary solid:text-primary-foreground"
                     : "text-muted-foreground")
                 }
                 onClick={() => setUrlMode("STATIC")}
@@ -278,7 +278,7 @@ function ButtonCard({
                 className={
                   "px-[10px] py-[4px] text-[12px] rounded-full " +
                   (urlMode === "DYNAMIC"
-                    ? "bg-background text-foreground shadow"
+                    ? "bg-background text-foreground shadow solid:bg-primary solid:text-primary-foreground"
                     : "text-muted-foreground")
                 }
                 onClick={() => setUrlMode("DYNAMIC")}

@@ -18,6 +18,9 @@ const PAIRS = [
   ["card-foreground", "card", BODY_TEXT],
   ["accent-foreground", "accent", BODY_TEXT],
   ["secondary-foreground", "secondary", BODY_TEXT],
+  ["muted-foreground", "secondary", TEXT],
+  ["tonal-foreground", "secondary", TEXT],
+  ["primary", "secondary", OUTLINE],
   ["sidebar-foreground", "sidebar", BODY_TEXT],
   ["sidebar-accent-foreground", "sidebar-accent", BODY_TEXT],
   ["foreground", "chat-in", BODY_TEXT],
@@ -33,6 +36,8 @@ const PAIRS = [
   ["primary", "muted", TEXT],
   ["tonal-foreground", "tonal", TEXT],
   ["tonal-foreground", "accent", TEXT],
+  ["foreground", "tonal", BODY_TEXT],
+  ["muted-foreground", "tonal", TEXT],
   ["destructive", "background", TEXT],
   ["success-strong", "background", TEXT],
   ["warning-strong", "background", TEXT],
@@ -115,6 +120,28 @@ function readColor(tokens, name) {
   return parts.slice(1).map(Number);
 }
 
+/** The colors `.stage-tone` and `.avatar-tint` in global.css make of a hue. */
+function huePairs(tokens, hue) {
+  const n = (name) => Number(tokens[name]);
+  const isWarm = Math.cos(((hue - 82) * Math.PI) / 180) > 0.74 ? 1 : 0;
+  const lift = n("warm-lift") * isWarm;
+  const drop = n("warm-ink-drop") * isWarm;
+  return {
+    "stage text on its fill": [
+      [n("stage-on-l") - drop, 0, 0],
+      [n("stage-dot-l") + lift, n("stage-dot-c"), hue],
+    ],
+    "stage text on its tint": [
+      [n("stage-fg-l"), n("stage-fg-c"), hue],
+      [n("stage-bg-l"), n("stage-bg-c"), hue],
+    ],
+    "avatar initials": [
+      [n("avatar-fg-l") - drop, n("avatar-fg-c"), hue],
+      [n("avatar-bg-l") + lift, n("avatar-bg-c"), hue],
+    ],
+  };
+}
+
 const problems = [];
 const registry = fs.readFileSync(path.join(DIR, "registry.ts"), "utf8");
 const themes = [...registry.matchAll(/^\s+id: "(\w+)",$/gm)].map((m) => m[1]);
@@ -153,6 +180,16 @@ for (const theme of themes) {
         problems.push(
           `${theme} ${mode}: ${front} on ${back} is ${ratio.toFixed(2)}, needs ${least}`,
         );
+      }
+    }
+    for (let hue = 0; hue < 360; hue += 5) {
+      for (const [name, colors] of Object.entries(huePairs(tokens, hue))) {
+        const ratio = contrast(...colors);
+        if (ratio < TEXT) {
+          problems.push(
+            `${theme} ${mode}: ${name} at hue ${hue} is ${ratio.toFixed(2)}, needs ${TEXT}`,
+          );
+        }
       }
     }
   }

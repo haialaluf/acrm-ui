@@ -127,13 +127,21 @@ function SectionTitle({
   const { translate: t } = useTranslation();
   const text = (
     <span
-      className={`text-[14px] font-semibold ${isLate ? "text-destructive" : "text-foreground"}`}
+      className={`text-[14px] font-semibold ${isLate ? "text-destructive" : "text-foreground solid:text-primary"} solid:text-[15px] solid:font-bold`}
     >
       {title}
     </span>
   );
   const size = (
-    <span className="text-[13px] text-muted-foreground">{count}</span>
+    <span
+      className={`text-[13px] text-muted-foreground solid:rounded-full solid:px-[8px] solid:font-semibold ${
+        isLate
+          ? "solid:bg-destructive solid:text-on-color"
+          : "solid:bg-tonal solid:text-tonal-foreground"
+      }`}
+    >
+      {count}
+    </span>
   );
 
   return (
@@ -671,7 +679,7 @@ export default function PeoplePage({
               >
                 <button
                   type="button"
-                  className="w-[36px] h-[36px] rounded-[10px] flex items-center justify-center border border-border text-tonal-foreground hover:bg-accent"
+                  className="w-[36px] h-[36px] rounded-[10px] flex items-center justify-center border border-border text-tonal-foreground solid:border-primary solid:bg-background hover:bg-accent"
                   title={t("Options")}
                 >
                   <MoreVertical className="w-[17px] h-[17px]" />

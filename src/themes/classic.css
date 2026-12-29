@@ -83,8 +83,10 @@
   --step-extra-2: oklch(0.62 0.16 330);
 
   /* Lightness and chroma only: each avatar brings its own hue. */
-  --avatar-bg-tone: 0.92 0.035;
-  --avatar-fg-tone: 0.45 0.09;
+  --avatar-bg-l: 0.92;
+  --avatar-bg-c: 0.035;
+  --avatar-fg-l: 0.45;
+  --avatar-fg-c: 0.09;
 
   /* The same for lead stages. Chroma is apart because `--stage-c` scales it. */
   --stage-dot-l: 0.74;
@@ -95,6 +97,12 @@
   --stage-fg-c: 0.1;
   --stage-line-l: 0.84;
   --stage-line-c: 0.08;
+  --stage-on-l: 1;
+
+  /* Yellow and orange turn brown when they are dark enough for white text. A
+     theme with strong fills lifts them and darkens their text instead. */
+  --warm-lift: 0;
+  --warm-ink-drop: 0;
 
   /* The main menu, which a theme may color apart from the pages. */
   --menu-background: var(--sidebar);
@@ -177,8 +185,10 @@
   --step-extra-1: oklch(0.66 0.13 200);
   --step-extra-2: oklch(0.62 0.16 330);
 
-  --avatar-bg-tone: 0.34 0.045;
-  --avatar-fg-tone: 0.84 0.08;
+  --avatar-bg-l: 0.34;
+  --avatar-bg-c: 0.045;
+  --avatar-fg-l: 0.84;
+  --avatar-fg-c: 0.08;
 
   --stage-dot-l: 0.7;
   --stage-dot-c: 0.12;
@@ -188,6 +198,10 @@
   --stage-fg-c: 0.08;
   --stage-line-l: 0.46;
   --stage-line-c: 0.07;
+  --stage-on-l: 1;
+
+  --warm-lift: 0;
+  --warm-ink-drop: 0;
 
   --menu-background: var(--sidebar);
   --menu-foreground: var(--sidebar-foreground);

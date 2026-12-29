@@ -7,10 +7,13 @@ export type StatusTone =
 
 const TONE_CLASSES: Record<StatusTone, string> = {
   primary: "bg-primary/20 text-primary",
-  warning: "bg-warning/20 text-warning-strong",
-  success: "bg-success/20 text-success-strong",
+  warning:
+    "bg-warning/20 text-warning-strong solid:bg-warning solid:text-black",
+  success:
+    "bg-success/20 text-success-strong solid:bg-primary solid:text-primary-foreground",
   neutral: "bg-muted text-muted-foreground",
-  destructive: "bg-destructive/20 text-destructive-strong",
+  destructive:
+    "bg-destructive/20 text-destructive-strong solid:bg-destructive solid:text-on-color",
 };
 
 export default function StatusBadge({

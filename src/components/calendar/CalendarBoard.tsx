@@ -313,7 +313,7 @@ export default function CalendarBoard({
               >
                 <button
                   type="button"
-                  className="w-[36px] h-[36px] rounded-[10px] flex items-center justify-center border border-border text-tonal-foreground hover:bg-accent"
+                  className="w-[36px] h-[36px] rounded-[10px] flex items-center justify-center border border-border text-tonal-foreground solid:border-primary solid:bg-background hover:bg-accent"
                   title={t("Options")}
                 >
                   <MoreVertical className="w-[17px] h-[17px]" />

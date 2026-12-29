@@ -136,8 +136,8 @@ export function useSessionEntries({
                 title={isPaid ? t("Mark as unpaid") : t("Mark as paid")}
                 className={`self-center shrink-0 h-[28px] px-[12px] rounded-full text-[13px] ${
                   isPaid
-                    ? "bg-success/15 text-success-strong"
-                    : "bg-warning/20 text-warning-strong"
+                    ? "bg-success/15 text-success-strong solid:bg-primary solid:text-primary-foreground"
+                    : "bg-warning/20 text-warning-strong solid:bg-warning solid:text-black"
                 }`}
                 disabled={updateAppointment.isPending}
                 onClick={() =>

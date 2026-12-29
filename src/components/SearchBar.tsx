@@ -24,7 +24,7 @@ export default function SearchBar({
   return (
     <div className={className ?? "px-[20px] flex"}>
       <div
-        className={`flex items-center w-full bg-incoming-chat-bubble rounded-full ring-border hover:ring-1 focus-within:ring-2 focus-within:ring-primary/60 transition-shadow px-[12px] text-foreground ${isSmall ? "h-[32px]" : "h-[40px] md:h-[36px]"}`}
+        className={`flex items-center w-full bg-incoming-chat-bubble rounded-full ring-border hover:ring-1 solid:bg-background solid:ring-1 solid:ring-input focus-within:ring-2 focus-within:ring-primary/60 transition-shadow px-[12px] text-foreground ${isSmall ? "h-[32px]" : "h-[40px] md:h-[36px]"}`}
       >
         <Search className="text-muted-foreground w-[16px] h-[16px] stroke-[3px] shrink-0" />
         <input

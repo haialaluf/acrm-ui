@@ -13,6 +13,9 @@ export const THEMES: {
   /** English; translated where shown. */
   name: string;
   description: string;
+  /** How far color goes: a tint of what it marks, or all of it (`solid:` in
+   *  class names). */
+  fill: "soft" | "solid";
   /** `--primary` as a hex: antd derives its shades from it, which it cannot do
    *  from a CSS variable. */
   antdPrimary: { light: string; dark: string };
@@ -21,13 +24,15 @@ export const THEMES: {
     id: "classic",
     name: "Classic colors",
     description: "Soft, light greens.",
+    fill: "soft",
     antdPrimary: { light: "#0ea053", dark: "#46b86e" },
   },
   {
     id: "bold",
     name: "Bold colors",
     description: "Strong colors and darker text. Easier to read.",
-    antdPrimary: { light: "#00762f", dark: "#47e684" },
+    fill: "solid",
+    antdPrimary: { light: "#007e43", dark: "#4bdba0" },
   },
 ];
 

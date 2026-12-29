@@ -15,7 +15,7 @@ export default function RemovedBadge({ size = "sm" }: { size?: "sm" | "md" }) {
     <span
       title={t("This contact asked to be removed")}
       className={
-        "inline-flex items-center shrink-0 rounded-full font-medium leading-none bg-destructive/12 text-destructive " +
+        "inline-flex items-center shrink-0 rounded-full font-medium leading-none bg-destructive/12 text-destructive solid:bg-destructive solid:text-on-color " +
         (md
           ? "gap-[5px] text-[12px] px-[9px] py-[4px]"
           : "gap-[4px] text-[11px] px-[7px] py-[3px]")

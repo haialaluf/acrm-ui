@@ -20,6 +20,8 @@ const DARK_QUERY = "(prefers-color-scheme: dark)";
 type ThemeContextValue = {
   theme: ThemeId;
   isDark: boolean;
+  /** Color fills what it marks (see `fill` in the registry). */
+  isSolid: boolean;
   /** Shows a theme before it is saved; `null` goes back to the saved one. */
   setPreview: (theme: ThemeId | null) => void;
 };
@@ -27,6 +29,7 @@ type ThemeContextValue = {
 const ThemeContext = createContext<ThemeContextValue>({
   theme: DEFAULT_THEME,
   isDark: false,
+  isSolid: false,
   setPreview: () => {},
 });
 
@@ -49,6 +52,7 @@ function rememberTheme(theme: ThemeId) {
 function paintTheme(theme: ThemeId, isDark: boolean) {
   const root = document.documentElement;
   root.dataset.theme = theme;
+  root.dataset.fill = findTheme(theme)?.fill;
   root.classList.toggle("dark", isDark);
 
   const background = getComputedStyle(root).getPropertyValue("--background");
@@ -82,7 +86,15 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   useLayoutEffect(() => rememberTheme(saved), [saved]);
   useLayoutEffect(() => paintTheme(theme, isDark), [theme, isDark]);
 
-  const value = useMemo(() => ({ theme, isDark, setPreview }), [theme, isDark]);
+  const value = useMemo(
+    () => ({
+      theme,
+      isDark,
+      isSolid: findTheme(theme)?.fill === "solid",
+      setPreview,
+    }),
+    [theme, isDark],
+  );
 
   return (
     <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>

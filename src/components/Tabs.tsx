@@ -27,21 +27,25 @@ export function Tab({
       type="button"
       aria-pressed={active}
       onClick={onClick}
-      className={`-mb-px shrink-0 inline-flex items-center gap-[7px] h-[44px] px-[12px] border-b-2 whitespace-nowrap text-[15px] ${
+      style={tone}
+      className={`${tone ? "stage-tone" : ""} -mb-px shrink-0 inline-flex items-center gap-[7px] h-[44px] px-[12px] border-b-2 whitespace-nowrap text-[15px] ${
         active
-          ? "border-primary text-foreground font-semibold"
-          : "border-transparent text-muted-foreground hover:text-foreground"
+          ? `border-primary text-foreground font-semibold solid:rounded-t-[10px] ${
+              tone
+                ? "solid:border-(--stage-dot) solid:bg-(--stage-dot) solid:text-(--stage-on)"
+                : "solid:bg-primary solid:text-primary-foreground"
+            }`
+          : "border-transparent text-muted-foreground hover:text-foreground solid:font-medium solid:text-foreground"
       }`}
     >
       {tone && (
         <span
-          style={tone}
-          className="stage-tone w-[8px] h-[8px] rounded-full bg-[var(--stage-dot)]"
+          className={`w-[8px] h-[8px] rounded-full bg-[var(--stage-dot)] solid:w-[10px] solid:h-[10px] ${active ? "solid:hidden" : ""}`}
         />
       )}
       {children}
       {count !== undefined && (
-        <span className="text-[13px] font-normal text-muted-foreground">
+        <span className="text-[13px] font-normal text-muted-foreground solid:font-medium solid:text-inherit">
           {count}
         </span>
       )}

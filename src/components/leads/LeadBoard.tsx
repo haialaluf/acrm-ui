@@ -61,10 +61,12 @@ export function BoardColumn({
     style: stageToneStyle(stage ?? undefined),
   };
   const tone = `stage-tone flex flex-col rounded-2xl shrink-0 snap-start transition-colors ${
-    isOver ? "bg-[var(--stage-bg)]" : "bg-muted"
+    isOver
+      ? "bg-[var(--stage-bg)] solid:ring-2 solid:ring-(--stage-dot)"
+      : "bg-muted solid:bg-(--stage-bg)"
   }`;
   const dot = (
-    <span className="shrink-0 w-[8px] h-[8px] rounded-full bg-[var(--stage-dot)]" />
+    <span className="shrink-0 w-[8px] h-[8px] rounded-full bg-[var(--stage-dot)] solid:hidden" />
   );
 
   if (!isOpen) {
@@ -75,10 +77,12 @@ export function BoardColumn({
         aria-expanded={false}
         aria-label={`${name}: ${count}`}
         onClick={onOpen}
-        className={`${tone} items-center gap-[10px] w-[52px] py-[14px] hover:bg-accent`}
+        className={`${tone} items-center gap-[10px] w-[52px] py-[14px] hover:bg-accent solid:bg-(--stage-dot) solid:text-(--stage-on)`}
       >
         {dot}
-        <span className="text-[14px] text-muted-foreground">{count}</span>
+        <span className="text-[14px] text-muted-foreground solid:font-semibold solid:text-inherit">
+          {count}
+        </span>
         <span className="min-h-0 truncate [writing-mode:vertical-rl] text-[14px] font-semibold">
           {name}
         </span>
@@ -92,17 +96,19 @@ export function BoardColumn({
       aria-label={name}
       className={`${tone} w-[82vw] max-w-[300px] md:w-[272px]`}
     >
-      <div className="flex items-center gap-[8px] px-[14px] pt-[12px] pb-[8px]">
+      <div className="flex items-center gap-[8px] px-[14px] pt-[12px] pb-[8px] solid:mb-[8px] solid:rounded-t-2xl solid:pb-[12px] solid:bg-(--stage-dot) solid:text-(--stage-on)">
         {dot}
         <span className="text-[14px] font-semibold truncate">{name}</span>
-        <span className="text-[12px] text-muted-foreground">{count}</span>
+        <span className="text-[12px] text-muted-foreground solid:text-[14px] solid:font-semibold solid:text-inherit">
+          {count}
+        </span>
         {onClose && (
           <button
             type="button"
             title={t("Collapse")}
             aria-label={`${t("Collapse")}: ${name}`}
             onClick={onClose}
-            className="ms-auto -me-[6px] -my-[4px] p-[5px] rounded-full text-muted-foreground hover:bg-background"
+            className="ms-auto -me-[6px] -my-[4px] p-[5px] rounded-full text-muted-foreground hover:bg-background solid:text-inherit solid:hover:bg-current/20"
           >
             <X className="w-[15px] h-[15px]" />
           </button>
@@ -139,12 +145,17 @@ export function BoardCard({
       onDragStart={(e) => e.dataTransfer.setData(DRAG_TYPE, id)}
       onClick={onOpen}
       className={`h-full rounded-xl p-[10px] cursor-pointer bg-background border hover:shadow-md transition-shadow ${
-        isActive ? "border-primary ring-1 ring-primary" : "border-border"
-      }`}
+        isActive
+          ? "border-primary ring-1 ring-primary solid:ring-2"
+          : "border-border solid:border-(--stage-line)"
+      } solid:border-s-[6px] solid:border-s-(--stage-dot)`}
     >
       <div className="flex items-center gap-[8px]">
         {avatar}
-        <button type="button" className="text-start text-[14px] grow min-w-0">
+        <button
+          type="button"
+          className="text-start text-[14px] grow min-w-0 solid:font-semibold"
+        >
           <span dir="auto" className="block w-fit max-w-full truncate">
             {name}
           </span>
