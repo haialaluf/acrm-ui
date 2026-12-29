@@ -523,9 +523,8 @@ function ImportContacts() {
                   <div className="label" style={{ margin: 0 }}>
                     {t("Automatically detected fields")}
                   </div>
-                  <span className="row-tag ok inline-flex items-center gap-1">
-                    <Check className="w-[10px] h-[10px]" />
-                    AI
+                  <span className="row-tag ok shrink-0 whitespace-nowrap">
+                    ✓ AI
                   </span>
                 </div>
                 <div className="text-[12px] -mt-1 text-muted-foreground">

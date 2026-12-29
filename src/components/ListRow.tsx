@@ -81,7 +81,7 @@ export default function ListRow({
       >
         {aside}
         <div className="flex flex-col justify-center grow min-w-0">
-          <div className="flex items-center gap-[8px] min-w-0">
+          <div className="@container flex items-center gap-[8px] min-w-0">
             <NameTag
               dir="auto"
               className={`truncate text-start text-foreground solid:font-semibold ${dense ? "text-[14px]" : "text-[16px]"}`}

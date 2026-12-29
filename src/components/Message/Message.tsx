@@ -22,6 +22,7 @@ import {
   useState,
 } from "react";
 import { prettyPrintJson } from "pretty-print-json";
+import { replyText } from "@/utils/replyText";
 import { useTranslation } from "@/hooks/useTranslation";
 import AvatarComponent from "@/components/Avatar";
 import { useAgent } from "@/queries/useAgents";
@@ -660,7 +661,7 @@ function TextContent({ message, header, fixedWidth }: MessageContentProps) {
   // for it - draw the same card here rather than leaving a bare URL. When the
   // message is nothing but the link, WhatsApp drops the URL text too: the card
   // already carries it, so all that is left is the raw token.
-  const text = message.content.text;
+  const text = message.content.text ?? "";
   const bookingLink = bookingLinkIn(text);
   const body = text.trim() === bookingLink ? "" : text;
   const email = (message.content as { email?: EmailEnvelope }).email;
@@ -707,23 +708,15 @@ function EmailSubject({ subject }: { subject: string }) {
   );
 }
 
-function ButtonReplyContent({
-  message,
-  header,
-  fixedWidth,
-}: MessageContentProps) {
-  // Incoming reply produced when the contact taps a template quick-reply
-  // button - WhatsApp surfaces it as a plain text message.
-  if (message.content.type !== "data" || message.content.kind !== "button") {
-    return null;
-  }
+function ReplyContent({ message, header, fixedWidth }: MessageContentProps) {
   return (
     <TextMessage
       header={header}
-      body={message.content.data.text}
+      body={replyText(message.content) ?? ""}
       type="markdown"
       direction={message.direction}
       timestamp={message.timestamp}
+      status={message.direction === "outgoing" ? message.status : undefined}
       fixedWidth={fixedWidth}
     />
   );
@@ -811,17 +804,17 @@ function FileContent({ message, orgName, convName }: MessageContentProps) {
   }
 }
 
-function MediaPlaceholderContent({
-  message,
-  header,
-  fixedWidth,
-}: MessageContentProps) {
+function MissingContent({ message, header, fixedWidth }: MessageContentProps) {
   const { translate: t } = useTranslation();
   if (message.content.type !== "data") return null;
+  const label =
+    message.content.kind === "media_placeholder"
+      ? t("Unavailable media")
+      : t("Unavailable message");
   return (
     <TextMessage
       header={header}
-      body={`_${t("Unavailable media")}_`}
+      body={`_${label}_`}
       type="markdown"
       direction={message.direction}
       timestamp={message.timestamp}
@@ -843,14 +836,19 @@ type MessageStrategy = {
 const MESSAGE_STRATEGIES: MessageStrategy[] = [
   { matches: (c) => c.type === "text", text: true, Component: TextContent },
   {
-    matches: (c) => c.type === "data" && c.kind === "template",
+    matches: (c) => c.type === "data" && !c.data && !c.text,
+    text: true,
+    Component: MissingContent,
+  },
+  {
+    matches: (c) => c.type === "data" && c.kind === "template" && !!c.data,
     text: true,
     Component: TemplateMessage,
   },
   {
-    matches: (c) => c.type === "data" && c.kind === "button",
+    matches: (c) => !!replyText(c),
     text: true,
-    Component: ButtonReplyContent,
+    Component: ReplyContent,
   },
   {
     matches: (c) =>
@@ -861,7 +859,7 @@ const MESSAGE_STRATEGIES: MessageStrategy[] = [
   {
     matches: (c) => c.type === "data" && c.kind === "media_placeholder",
     text: true,
-    Component: MediaPlaceholderContent,
+    Component: MissingContent,
   },
   {
     matches: (c) => c.type === "data" && !!c.text,

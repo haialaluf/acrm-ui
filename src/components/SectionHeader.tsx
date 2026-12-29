@@ -56,7 +56,7 @@ export default function SectionHeader({
     (!!onBack || location.pathname.split("/").filter(Boolean).length >= 2);
 
   return (
-    <div className="@container header gap-[12px]">
+    <div className="@container header gap-[12px] max-[380px]:gap-[6px]">
       {showBackButton &&
         (onBack ? (
           <button
@@ -91,7 +91,10 @@ export default function SectionHeader({
             className="header-title @max-[560px]:text-[17px] block w-full max-w-[320px] -mx-[7px] px-[6px] rounded-[7px] border border-transparent bg-transparent outline-none hover:border-border focus:border-primary focus:bg-background"
           />
         ) : (
-          <h1 dir="auto" className="header-title w-fit max-w-full">
+          <h1
+            dir="auto"
+            className="header-title w-fit max-w-full @max-[480px]:text-[17px] @max-[480px]:leading-[19px] @max-[480px]:whitespace-normal @max-[480px]:line-clamp-2 max-[380px]:text-[14px]"
+          >
             {t(title)}
           </h1>
         )}

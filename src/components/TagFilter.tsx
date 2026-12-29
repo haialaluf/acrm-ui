@@ -39,7 +39,8 @@ interface TagFilterProps {
 /**
  * Multi-select to filter by contact tags. Options come from `useContactTags`
  * (the unique set of tags across the org's contacts) and the built-in search
- * box filters that dropdown by text. Renders nothing when no tags exist.
+ * box filters that dropdown by text. Renders nothing when no tags exist, but
+ * holds its place while they load so the list below does not jump.
  */
 export default function TagFilter({
   value,
@@ -48,9 +49,9 @@ export default function TagFilter({
   className,
 }: TagFilterProps) {
   const { translate: t } = useTranslation();
-  const { data: tags } = useContactTags();
+  const { data: tags, isPending } = useContactTags();
 
-  if (!tags.length) return null;
+  if (!tags.length && !isPending) return null;
 
   return (
     <div className={className ?? "px-[20px] pb-[12px]"}>

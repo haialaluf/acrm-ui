@@ -22,7 +22,7 @@ export default function RemovedBadge({ size = "sm" }: { size?: "sm" | "md" }) {
       }
     >
       <BellOff className={md ? "w-[12px] h-[12px]" : "w-[11px] h-[11px]"} />
-      {t("Removed")}
+      <span className="@max-[180px]:sr-only">{t("Removed")}</span>
     </span>
   );
 }

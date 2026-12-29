@@ -3,6 +3,7 @@ import { type MessageRow } from "@/supabase/client";
 import { getHighestStatus } from "@/utils/MessageStatusUtils";
 import { mediaCategory } from "@/components/Message/media";
 import { sharedContactName } from "@/components/Message/SharedContactCard";
+import { replyText } from "@/utils/replyText";
 import { UserRound } from "lucide-react";
 
 /**
@@ -40,6 +41,14 @@ export function mediaPreview(
     );
     mediaPreviewContent = t("Unavailable media");
     return { mediaIcon, mediaPreviewContent };
+  }
+
+  if (
+    message.content.type === "data" &&
+    !message.content.data &&
+    !message.content.text
+  ) {
+    return { mediaIcon, mediaPreviewContent: t("Unavailable message") };
   }
 
   if (
@@ -157,7 +166,13 @@ export function messagePreviewText(
     )
       return mediaPreviewContent;
 
-    return message.content.text || JSON.stringify(message.content.data);
+    return (
+      message.content.text ||
+      replyText(message.content) ||
+      (message.content.data
+        ? JSON.stringify(message.content.data)
+        : mediaPreviewContent)
+    );
   }
 
   return mediaPreviewContent;
