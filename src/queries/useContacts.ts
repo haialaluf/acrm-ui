@@ -359,7 +359,8 @@ const asListed = (orgId: string, contacts: object[]) =>
 
 const contactKey = (contact: ListedContact) => contact.id;
 
-const NAME_ORDER = new Intl.Collator();
+/** The order of the database, whatever the language of the browser. */
+const NAME_ORDER = new Intl.Collator("en");
 
 const contactSource = (orgId: string): ListSource<ListedContact> => ({
   keyOf: contactKey,
