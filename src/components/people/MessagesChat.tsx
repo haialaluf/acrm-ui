@@ -14,7 +14,9 @@ export default function MessagesChat({
 }) {
   const navigate = useNavigate();
   const isNarrow = useMediaQuery("(max-width: 1023px)");
-  const { people, flow, isTherapy, isPending } = usePeople();
+  const { people, flow, isTherapy, isPending } = usePeople({
+    needsActivity: !!contactId,
+  });
   const chatPerson = useChatPerson(people);
   const work = usePersonWork({ flow, personId: contactId, onOpen: goTo });
 
