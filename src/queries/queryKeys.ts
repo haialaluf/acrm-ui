@@ -127,6 +127,8 @@ export const queryKeys = {
   leads: {
     all: (orgId: NullableId) => [orgId, "leads"] as const,
     pipeline: (orgId: NullableId) => [orgId, "leads", "pipeline"] as const,
+    dueToday: (orgId: NullableId, since: string) =>
+      [orgId, "leads", "due_today", since] as const,
     submissions: (orgId: NullableId, leadId: NullableId) =>
       [orgId, "leads", leadId, "submissions"] as const,
     flow: (orgId: NullableId) => [orgId, "lead_flow"] as const,

@@ -1,28 +1,46 @@
 /** The most rows the API returns in one response. */
 const PAGE_SIZE = 1000;
 
-/** The database is small: more at once makes each page slower, not the read. */
-const CONCURRENT_PAGES = 2;
+export type PageRequest = {
+  ascending: boolean;
+  /** Read on from this key, or from the end of the table. */
+  after: string | null;
+  limit: number;
+};
 
-/** Reads a whole table, a page at a time. `fetchPage` must sort by something
- *  unique, or rows can repeat or go missing between pages. */
+/** The `.or()` filter that starts a page where the one before it ended. */
+export const pastKey = (column: string, { ascending, after }: PageRequest) =>
+  after === null
+    ? `${column}.not.is.null`
+    : `${column}.${ascending ? "gt" : "lt"}.${JSON.stringify(after)}`;
+
+/**
+ * Reads a whole table by its unique key, from both ends until they meet. Each
+ * page starts from a key, so the database never sorts or skips the rows before
+ * it, and rows written meanwhile cannot shift others between pages. Two at a
+ * time: the database is small, and more makes each page slower, not the read.
+ */
 export async function fetchAllPages<T>(
-  fetchPage: (from: number, to: number) => Promise<T[]>,
+  keyOf: (row: T) => string,
+  fetchPage: (request: PageRequest) => Promise<T[]>,
 ): Promise<T[]> {
-  const pages: T[][] = [];
-  let next = 0;
+  const rows = new Map<string, T>();
   let isDone = false;
 
-  async function loadNext() {
-    const page = next++;
-    const from = page * PAGE_SIZE;
-    pages[page] = await fetchPage(from, from + PAGE_SIZE - 1);
-    if (pages[page].length < PAGE_SIZE) isDone = true;
+  /** Returns the key to read on from. */
+  async function loadPage(ascending: boolean, after: string | null) {
+    const page = await fetchPage({ ascending, after, limit: PAGE_SIZE });
+    if (page.length < PAGE_SIZE || page.some((row) => rows.has(keyOf(row)))) {
+      isDone = true;
+    }
+    for (const row of page) rows.set(keyOf(row), row);
+    return page.length ? keyOf(page[page.length - 1]) : after;
   }
 
-  async function loadRest() {
+  async function loadFrom(ascending: boolean, start: string | null) {
+    let after = start;
     try {
-      while (!isDone) await loadNext();
+      while (!isDone) after = await loadPage(ascending, after);
     } catch (error) {
       isDone = true;
       throw error;
@@ -30,7 +48,7 @@ export async function fetchAllPages<T>(
   }
 
   // Alone, so the many workspaces that fit in one page send one request.
-  await loadNext();
-  await Promise.all(Array.from({ length: CONCURRENT_PAGES }, loadRest));
-  return pages.flat();
+  const first = await loadPage(true, null);
+  await Promise.all([loadFrom(true, first), loadFrom(false, null)]);
+  return [...rows.values()];
 }

@@ -1,3 +1,4 @@
+import { useContext } from "react";
 import {
   type QueryClient,
   useMutation,
@@ -16,29 +17,96 @@ import {
   type LeadPipeline,
 } from "@/supabase/client";
 import useBoundStore from "@/stores/useBoundStore";
+import { TickContext } from "@/contexts/useTick";
+import { countDueToday, WAITING_AFTER_DAYS } from "@/utils/leads";
+import { isAdminRole } from "@/utils/roles";
+import { useCurrentAgent } from "./useAgents";
 import { CONFIG_STALE_TIME } from "./cacheConfig";
 import { inChunks } from "@/utils/groups";
-import { fetchAllPages } from "./fetchAllPages";
+import { fetchAllPages, pastKey, type PageRequest } from "./fetchAllPages";
 import { queryKeys } from "./queryKeys";
+import { readList, type ListOptions, type ListSource } from "./readList";
 import { throwFunctionError } from "./throwFunctionError";
 
 const LEAD_COLUMNS =
   "leadgen_id, contact_id, created_time, form_name, campaign_id, ad_id, pipeline";
 
-const fetchLeads = (orgId: string) =>
-  fetchAllPages(async (from, to) => {
+async function fetchLeadPage(orgId: string, page: PageRequest) {
+  const { data } = await supabase
+    .from("leads")
+    .select(LEAD_COLUMNS)
+    .eq("organization_id", orgId)
+    .is("merged_into", null)
+    .not("pipeline", "is", null)
+    .or(pastKey("leadgen_id", page))
+    .order("leadgen_id", { ascending: page.ascending })
+    .limit(page.limit)
+    .throwOnError();
+  return data;
+}
+
+type LeadRow = Awaited<ReturnType<typeof fetchLeadPage>>[number];
+
+async function fetchChangedLeadPage(
+  orgId: string,
+  since: string,
+  page: PageRequest,
+) {
+  const { data } = await supabase
+    .from("leads")
+    .select(`${LEAD_COLUMNS}, merged_into`)
+    .eq("organization_id", orgId)
+    .gt("updated_at", since)
+    .or(pastKey("leadgen_id", page))
+    .order("leadgen_id", { ascending: page.ascending })
+    .limit(page.limit)
+    .throwOnError();
+  return data;
+}
+
+const leadKey = (lead: { leadgen_id: string }) => lead.leadgen_id;
+
+const leadSource = (orgId: string): ListSource<LeadRow> => ({
+  keyOf: leadKey,
+  fetchPage: (page) => fetchLeadPage(orgId, page),
+
+  fetchLastChange: async () => {
     const { data } = await supabase
       .from("leads")
-      .select(LEAD_COLUMNS)
+      .select("updated_at")
+      .eq("organization_id", orgId)
+      .order("updated_at", { ascending: false })
+      .limit(1)
+      .throwOnError();
+    return data[0]?.updated_at ?? null;
+  },
+
+  fetchChanges: async (since) => {
+    const changed = await fetchAllPages(leadKey, (page) =>
+      fetchChangedLeadPage(orgId, since, page),
+    );
+    const rows: LeadRow[] = [];
+    const gone: string[] = [];
+    for (const { merged_into, ...lead } of changed) {
+      if (merged_into || !lead.pipeline) gone.push(lead.leadgen_id);
+      else rows.push(lead);
+    }
+    return { rows, gone };
+  },
+
+  isComplete: async (leads) => {
+    const { count } = await supabase
+      .from("leads")
+      .select("leadgen_id", { count: "exact", head: true })
       .eq("organization_id", orgId)
       .is("merged_into", null)
       .not("pipeline", "is", null)
-      .order("created_time", { ascending: false })
-      .order("leadgen_id")
-      .range(from, to)
       .throwOnError();
-    return data;
-  });
+    return count === leads.length;
+  },
+
+  compare: (a, b) => Date.parse(b.created_time) - Date.parse(a.created_time),
+});
 
 /** Small enough for one request to finish well within the time limit. */
 const BULK_SIZE = 200;
@@ -68,32 +136,96 @@ async function fetchLead(orgId: string, leadId: string) {
   return data as PipelineLead;
 }
 
-export type PipelineLead = Awaited<ReturnType<typeof fetchLeads>>[number] & {
+export type PipelineLead = LeadRow & {
   pipeline: LeadPipeline;
 };
 
+type DueLead = Pick<
+  PipelineLead,
+  "leadgen_id" | "contact_id" | "created_time" | "pipeline"
+>;
+
 /**
  * Every lead of the org (merged submissions excluded). The queue, list, board
- * and stage counts are all views of this one list; orgs are small enough that
- * filtering client-side beats a query per view. No staleTime: several reps
- * work the same queue, so a refocus refetches.
+ * and stage counts are all views of this one list. No staleTime: several reps
+ * work the same queue, so a refocus refetches, but only what changed.
  */
-export const useLeads = () => useLeadList(true);
+export const useLeads = (options?: ListOptions) =>
+  useLeadList({ refetchOnMount: true, ...options });
 
 /** The same list as it is already loaded, for parts that open and close often:
  *  opening one does not fetch every lead again. */
-export const useLoadedLeads = () => useLeadList(false);
+export const useLoadedLeads = () => useLeadList({ refetchOnMount: false });
 
-function useLeadList(refetchOnMount: boolean) {
+function useLeadList({
+  refetchOnMount,
+  load = true,
+}: ListOptions & { refetchOnMount: boolean }) {
   const userId = useBoundStore((state) => state.ui.user?.id);
   const orgId = useBoundStore((state) => state.ui.activeOrgId);
+  const { data: me } = useCurrentAgent();
+  // Contacts handed to or taken from a member change which leads they see
+  // without changing the leads, so members read all of theirs.
+  const canReadChanges = isAdminRole(me?.extra?.role);
+  const queryKey = queryKeys.leads.pipeline(orgId);
 
   return useQuery({
-    queryKey: queryKeys.leads.pipeline(orgId),
-    queryFn: async () => (await fetchLeads(orgId!)) as PipelineLead[],
-    enabled: !!userId && !!orgId,
+    queryKey,
+    queryFn: async ({ client, signal }) =>
+      (await readList(
+        `${userId}:leads:${orgId}`,
+        leadSource(orgId!),
+        canReadChanges
+          ? client.getQueryData<PipelineLead[]>(queryKey)
+          : undefined,
+        signal,
+      )) as PipelineLead[],
+    enabled: ({ state }) =>
+      !!userId && !!orgId && (load || state.data !== undefined),
     refetchOnMount,
   });
+}
+
+/** How many people "To do today" would show, without the list it is on. The
+ *  dates only narrow the read, with room for any timezone. */
+export function useDueTodayCount(enabled: boolean) {
+  const orgId = useBoundStore((state) => state.ui.activeOrgId);
+  const now = useContext(TickContext);
+  const { data: flow } = useLeadFlow();
+  const today = now.startOf("day");
+  const from = today.subtract(WAITING_AFTER_DAYS + 2, "day");
+  const [since, until] = [from, today.add(2, "day")].map((day) =>
+    day.format("YYYY-MM-DD"),
+  );
+
+  const { data: leads } = useQuery({
+    queryKey: queryKeys.leads.dueToday(orgId, since),
+    queryFn: () =>
+      fetchAllPages(leadKey, async (page) => {
+        const { data } = await supabase
+          .from("leads")
+          .select("leadgen_id, contact_id, created_time, pipeline")
+          .eq("organization_id", orgId!)
+          .is("merged_into", null)
+          .not("contact_id", "is", null)
+          .in("pipeline->>phase", ["new", "open"])
+          .or(
+            [
+              `and(pipeline->next->>at.gte.${since},pipeline->next->>at.lt.${until})`,
+              `and(pipeline->next->>at.is.null,created_time.gte.${since})`,
+              `and(pipeline->next->>at.is.null,pipeline->>stage_since.gte.${since})`,
+            ].join(),
+          )
+          .or(pastKey("leadgen_id", page))
+          .order("leadgen_id", { ascending: page.ascending })
+          .limit(page.limit)
+          .throwOnError();
+        return data as DueLead[];
+      }),
+    enabled: enabled && !!orgId && !!flow,
+  });
+
+  return countDueToday(leads ?? [], flow ?? null, now);
 }
 
 /** Submissions folded into a lead (a contact who filled the form again). */

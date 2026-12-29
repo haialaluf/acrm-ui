@@ -1,5 +1,11 @@
 import PageLoader from "@/components/PageLoader";
-import { useCallback, useState } from "react";
+import {
+  startTransition,
+  useCallback,
+  useOptimistic,
+  useState,
+  type ComponentProps,
+} from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { Dropdown } from "antd";
 import {
@@ -186,6 +192,28 @@ function SectionTitle({
         </span>
       )}
     </div>
+  );
+}
+
+/** Shows each letter at once, while the list of thousands catches up. */
+function ListSearch({
+  value,
+  onChange,
+  ...props
+}: ComponentProps<typeof SearchBar>) {
+  const [text, setText] = useOptimistic(value);
+
+  return (
+    <SearchBar
+      {...props}
+      value={text}
+      onChange={(next) =>
+        startTransition(() => {
+          setText(next);
+          onChange(next);
+        })
+      }
+    />
   );
 }
 
@@ -611,7 +639,7 @@ export default function PeoplePage({
   const openNew = () => void navigate({ to: "/contacts/new" });
 
   const searchBar = (
-    <SearchBar
+    <ListSearch
       value={query}
       onChange={setQuery}
       placeholder={t("Search by name, phone, email...")}
