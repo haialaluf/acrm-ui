@@ -2809,5 +2809,12 @@
   "Already assigned to another team member": "Ya está asignado a otro miembro del equipo",
   "Busy": "Ocupado",
   "Contacts are handed out in turn, in this order.": "Los contactos se reparten por turnos, en este orden.",
-  "Members see only the contacts assigned to them. Administrators and owners see everything.": "Los miembros solo ven los contactos que tienen asignados. Los administradores y propietarios lo ven todo."
+  "Members see only the contacts assigned to them. Administrators and owners see everything.": "Los miembros solo ven los contactos que tienen asignados. Los administradores y propietarios lo ven todo.",
+  "App colors": "Colores de la aplicación",
+  "Classic colors": "Colores clásicos",
+  "Bold colors": "Colores intensos",
+  "Soft, light greens.": "Verdes suaves y claros.",
+  "Strong colors and darker text. Easier to read.": "Colores fuertes y texto más oscuro. Más fácil de leer.",
+  "This is how it will look. Press Update to use it for everyone in the organization.": "Así se verá. Pulsa \"Actualizar\" para usarlo en toda la organización.",
+  "Everyone in the organization sees these colors.": "Toda la organización ve estos colores."
 }

@@ -4,11 +4,15 @@ import "./global.css";
 import { ConfigProvider } from "antd";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { RouterProvider, createRouter } from "@tanstack/react-router";
+import {
+  paintRememberedTheme,
+  ThemeProvider,
+  useTheme,
+} from "./contexts/ThemeContext";
 import { TickProvider } from "./contexts/useTick";
 import { WhatsAppIntegrationProvider } from "./contexts/WhatsAppIntegrationContext";
 import { antdLocales } from "./i18n/antdLocales";
 import { loadTranslations } from "./i18n/translations";
-import { useMediaQuery } from "./hooks/useMediaQuery";
 import { appTheme } from "./components/antdTokens";
 import useBoundStore from "./stores/useBoundStore";
 import { detectDefaultLanguage, isRtl, type Language } from "./stores/uiSlice";
@@ -39,23 +43,6 @@ const queryClient = new QueryClient({
   defaultOptions: { queries: { gcTime: 30 * 60 * 1000 } },
 });
 
-// Dark mode detection
-const darkModeMediaQuery = window.matchMedia("(prefers-color-scheme: dark)");
-
-function updateTheme(e: MediaQueryListEvent | MediaQueryList) {
-  if (e.matches) {
-    document.documentElement.classList.add("dark");
-  } else {
-    document.documentElement.classList.remove("dark");
-  }
-}
-
-// Initial check
-updateTheme(darkModeMediaQuery);
-
-// Listen for changes
-darkModeMediaQuery.addEventListener("change", updateTheme);
-
 // Preload translations before rendering
 function detectLanguage(): Language {
   try {
@@ -77,8 +64,8 @@ function applyDirection(lang: Language) {
 
 function App() {
   const language = useBoundStore((state) => state.ui.language);
-  const isDark = useMediaQuery("(prefers-color-scheme: dark)");
-  const theme = useMemo(() => appTheme(isDark), [isDark]);
+  const { theme, isDark } = useTheme();
+  const antdTheme = useMemo(() => appTheme(theme, isDark), [theme, isDark]);
 
   useEffect(() => {
     applyDirection(language);
@@ -88,13 +75,15 @@ function App() {
     <ConfigProvider
       direction={isRtl(language) ? "rtl" : "ltr"}
       locale={antdLocales[language]}
-      theme={theme}
+      theme={antdTheme}
       button={{ shape: "round" }}
     >
       <RouterProvider router={router} />
     </ConfigProvider>
   );
 }
+
+paintRememberedTheme();
 
 const initialLang = detectLanguage();
 await loadTranslations(initialLang);
@@ -105,7 +94,9 @@ createRoot(document.getElementById("root")!).render(
     <QueryClientProvider client={queryClient}>
       <TickProvider>
         <WhatsAppIntegrationProvider>
-          <App />
+          <ThemeProvider>
+            <App />
+          </ThemeProvider>
         </WhatsAppIntegrationProvider>
       </TickProvider>
     </QueryClientProvider>

@@ -6,9 +6,10 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
-    "lint": "eslint .",
+    "lint": "eslint . && npm run themes:check",
     "preview": "vite preview",
     "prepare": "husky",
+    "themes:check": "node scripts/check-themes.mjs",
     "types:sync-check": "bash scripts/check-type-sync.sh",
     "build:booking": "vite build --config vite.booking.config.ts",
     "preview:booking": "wrangler pages dev dist-booking",

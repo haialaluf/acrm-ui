@@ -21,7 +21,7 @@ export default function MobileMenu() {
   return (
     <nav
       aria-label={t("Main menu")}
-      className="shrink-0 grid grid-flow-col auto-cols-fr gap-[2px] px-[6px] pt-[4px] pb-[calc(4px+env(safe-area-inset-bottom))] bg-sidebar border-t border-sidebar-border"
+      className="main-menu shrink-0 grid grid-flow-col auto-cols-fr gap-[2px] px-[6px] pt-[4px] pb-[calc(4px+env(safe-area-inset-bottom))] bg-sidebar border-t border-sidebar-border"
     >
       {inBar.map((item) => (
         <MenuLink key={item.to} item={item} layout="stacked" />

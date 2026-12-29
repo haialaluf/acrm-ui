@@ -1,0 +1,204 @@
+:root,
+[data-theme="classic"] {
+  --background: oklch(0.98 0.008 150);
+  --foreground: oklch(0.32 0.015 152);
+  --card: oklch(0.98 0.008 150);
+  --card-foreground: oklch(0.19 0.01 152);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.27 0.012 152);
+  --primary: oklch(0.62 0.16 152);
+  --primary-foreground: oklch(1 0 0);
+  --secondary: oklch(0.92 0.035 152);
+  --secondary-foreground: oklch(0.4 0.02 152);
+  --muted: oklch(0.94 0.03 150);
+  --muted-foreground: oklch(0.55 0.015 152);
+  --accent: oklch(0.92 0.035 152);
+  --accent-foreground: oklch(0.27 0.02 152);
+  --destructive: oklch(0.55 0.2 27);
+  --border: oklch(0.88 0.02 150);
+  --input: oklch(0.8 0.015 152);
+  --ring: oklch(0.62 0.16 152);
+  --sidebar: oklch(0.97 0.012 150);
+  --sidebar-foreground: oklch(0.36 0.012 152);
+  --sidebar-primary: oklch(0.62 0.16 152);
+  --sidebar-primary-foreground: oklch(0.99 0 0);
+  --sidebar-accent: oklch(0.92 0.035 152);
+  --sidebar-accent-foreground: oklch(0.33 0.01 152);
+  --sidebar-border: oklch(0.93 0.012 150);
+  --sidebar-ring: oklch(0.77 0 0);
+
+  --chat-out: oklch(0.95 0.05 145);
+  --chat-in: oklch(1 0 0);
+
+  --success: oklch(0.65 0.14 150);
+  --warning: oklch(0.72 0.16 75);
+
+  /* Readable foregrounds for tinted status chips and large stat numbers.
+     `--success` and especially `--warning` are mid-lightness hues chosen to
+     work as *fills*; used as text on a pale tint they fall below contrast.
+     Light mode darkens them, dark mode lightens them (see .dark). */
+  --success-strong: oklch(from var(--success) calc(l - 0.12) c h);
+  --warning-strong: oklch(from var(--warning) calc(l - 0.28) c h);
+  --destructive-strong: var(--destructive);
+
+  /* Automation step categories, matching the editor's insert menu: Messaging,
+     Timing, Logic, CRM. Same lightness and chroma as --primary with only the
+     hue varying, so four coloured tiles on one canvas read as one family
+     rather than as four unrelated brand colours. */
+  --step-messaging: oklch(0.62 0.16 152);
+  --step-timing: oklch(0.62 0.16 75);
+  --step-logic: oklch(0.62 0.16 292);
+  --step-crm: oklch(0.62 0.16 248);
+  /* Connector strokes on the flow canvas - lighter than --border, which is
+     doing edge work rather than drawing lines across open background. */
+  --flow-line: oklch(0.86 0.01 150);
+
+  /* Text and icons on the step, stage and destructive colors. */
+  --on-color: oklch(1 0 0);
+
+  /* Tonal green surface for icon tiles and the contacts Select chip.
+     Same rule as `.avatar-tint` - hue and chroma are fixed, only lightness
+     moves between themes. */
+  --tonal: oklch(0.92 0.035 152);
+  --tonal-foreground: oklch(0.45 0.13 152);
+
+  /* Depth for the one dominant action on a screen. The stops stay inside the
+     --primary hue (151–154), so this is --primary with a light source rather
+     than a second brand colour. */
+  --primary-gradient: linear-gradient(
+    180deg,
+    oklch(0.665 0.16 151),
+    oklch(0.578 0.155 154)
+  );
+  --primary-glow:
+    0 4px 14px oklch(0.62 0.16 152 / 0.3), inset 0 1px 0 oklch(1 0 0 / 0.22);
+  --primary-glow-pressed:
+    0 2px 7px oklch(0.62 0.16 152 / 0.26), inset 0 1px 0 oklch(1 0 0 / 0.16);
+  /* Icon tile sitting on --primary-gradient. Lightens the green in light mode
+     and darkens it in dark, where --primary itself is the lighter surface. */
+  --tile-on-primary: oklch(1 0 0 / 0.2);
+
+  /* Split paths on the automation canvas, after --step-logic and --step-crm. */
+  --step-extra-1: oklch(0.66 0.13 200);
+  --step-extra-2: oklch(0.62 0.16 330);
+
+  /* Lightness and chroma only: each avatar brings its own hue. */
+  --avatar-bg-tone: 0.92 0.035;
+  --avatar-fg-tone: 0.45 0.09;
+
+  /* The same for lead stages. Chroma is apart because `--stage-c` scales it. */
+  --stage-dot-l: 0.74;
+  --stage-dot-c: 0.13;
+  --stage-bg-l: 0.95;
+  --stage-bg-c: 0.04;
+  --stage-fg-l: 0.42;
+  --stage-fg-c: 0.1;
+  --stage-line-l: 0.84;
+  --stage-line-c: 0.08;
+
+  /* The main menu, which a theme may color apart from the pages. */
+  --menu-background: var(--sidebar);
+  --menu-foreground: var(--sidebar-foreground);
+  --menu-title: var(--foreground);
+  --menu-muted-foreground: var(--muted-foreground);
+  --menu-border: var(--sidebar-border);
+  --menu-line: var(--border);
+  --menu-hover: var(--muted);
+  --menu-active: var(--tonal);
+  --menu-active-foreground: var(--tonal-foreground);
+  --menu-badge: var(--primary);
+  --menu-badge-foreground: var(--primary-foreground);
+  --menu-ring: var(--ring);
+}
+
+.dark,
+.dark [data-theme="classic"] {
+  --background: oklch(0.22 0.01 160);
+  --foreground: oklch(0.86 0.01 150);
+  --card: oklch(0.22 0.01 160);
+  --card-foreground: oklch(0.98 0.005 150);
+  --popover: oklch(0.27 0.01 160);
+  --popover-foreground: oklch(0.92 0.008 150);
+  --primary: oklch(0.7 0.15 152);
+  --primary-foreground: oklch(0.16 0.02 160);
+  --secondary: oklch(0.33 0.03 160);
+  --secondary-foreground: oklch(0.92 0.012 150);
+  --muted: oklch(0.26 0.025 160);
+  --muted-foreground: oklch(0.74 0.012 150);
+  --accent: oklch(0.3 0.03 160);
+  --accent-foreground: oklch(0.97 0.006 150);
+  --destructive: oklch(0.64 0.21 25.33);
+  --border: oklch(0.36 0.022 160);
+  --input: oklch(0.43 0.012 160);
+  --ring: oklch(0.7 0.15 152);
+  --sidebar: oklch(0.18 0.015 160);
+  --sidebar-foreground: oklch(0.86 0.01 150);
+  --sidebar-primary: oklch(0.7 0.15 152);
+  --sidebar-primary-foreground: oklch(0.16 0.02 160);
+  --sidebar-accent: oklch(0.26 0.03 160);
+  --sidebar-accent-foreground: oklch(0.86 0.01 150);
+  --sidebar-border: oklch(0.36 0.012 160);
+  --sidebar-ring: oklch(0.77 0 0);
+
+  --chat-out: oklch(0.45 0.07 165);
+  --chat-in: oklch(0.27 0.01 160);
+
+  --success: oklch(0.7 0.14 150);
+  --warning: oklch(0.78 0.16 75);
+
+  --success-strong: oklch(from var(--success) calc(l + 0.06) c h);
+  --warning-strong: oklch(from var(--warning) calc(l + 0.04) c h);
+  --destructive-strong: oklch(from var(--destructive) calc(l + 0.08) c h);
+
+  /* Lifted to match the dark --primary, so the four step tints stay a family
+     with it here too. */
+  --step-messaging: oklch(0.7 0.15 152);
+  --step-timing: oklch(0.7 0.15 75);
+  --step-logic: oklch(0.7 0.15 292);
+  --step-crm: oklch(0.7 0.15 248);
+  --flow-line: oklch(0.4 0.02 160);
+
+  --on-color: oklch(1 0 0);
+
+  --tonal: oklch(0.34 0.045 152);
+  --tonal-foreground: oklch(0.84 0.08 152);
+
+  --primary-gradient: linear-gradient(
+    180deg,
+    oklch(0.735 0.15 151),
+    oklch(0.662 0.148 154)
+  );
+  --primary-glow:
+    0 4px 14px oklch(0.16 0.02 160 / 0.5), inset 0 1px 0 oklch(1 0 0 / 0.14);
+  --primary-glow-pressed:
+    0 2px 7px oklch(0.16 0.02 160 / 0.45), inset 0 1px 0 oklch(1 0 0 / 0.1);
+  --tile-on-primary: oklch(0.16 0.02 160 / 0.18);
+
+  --step-extra-1: oklch(0.66 0.13 200);
+  --step-extra-2: oklch(0.62 0.16 330);
+
+  --avatar-bg-tone: 0.34 0.045;
+  --avatar-fg-tone: 0.84 0.08;
+
+  --stage-dot-l: 0.7;
+  --stage-dot-c: 0.12;
+  --stage-bg-l: 0.33;
+  --stage-bg-c: 0.05;
+  --stage-fg-l: 0.86;
+  --stage-fg-c: 0.08;
+  --stage-line-l: 0.46;
+  --stage-line-c: 0.07;
+
+  --menu-background: var(--sidebar);
+  --menu-foreground: var(--sidebar-foreground);
+  --menu-title: var(--foreground);
+  --menu-muted-foreground: var(--muted-foreground);
+  --menu-border: var(--sidebar-border);
+  --menu-line: var(--border);
+  --menu-hover: var(--muted);
+  --menu-active: var(--tonal);
+  --menu-active-foreground: var(--tonal-foreground);
+  --menu-badge: var(--primary);
+  --menu-badge-foreground: var(--primary-foreground);
+  --menu-ring: var(--ring);
+}

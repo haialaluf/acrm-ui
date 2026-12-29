@@ -31,7 +31,10 @@ export default function Checkbox({
       }}
     >
       {checked && (
-        <Check className="w-[12px] h-[12px] text-white" strokeWidth={3} />
+        <Check
+          className="w-[12px] h-[12px] text-primary-foreground"
+          strokeWidth={3}
+        />
       )}
     </button>
   );

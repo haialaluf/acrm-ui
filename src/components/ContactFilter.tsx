@@ -360,7 +360,7 @@ export default function ContactFilter({
                     />
                     {t("Filters")}
                     {count > 0 && (
-                      <span className="inline-flex items-center justify-center rounded-full text-[11px] font-semibold text-white bg-primary min-w-[18px] h-[18px] px-[5px]">
+                      <span className="inline-flex items-center justify-center rounded-full text-[11px] font-semibold text-primary-foreground bg-primary min-w-[18px] h-[18px] px-[5px]">
                         {count}
                       </span>
                     )}

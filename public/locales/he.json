@@ -2840,5 +2840,12 @@
   "Already assigned to another team member": "כבר באחריות של חבר צוות אחר",
   "Busy": "תפוס",
   "Contacts are handed out in turn, in this order.": "אנשי הקשר מחולקים בתורות, לפי הסדר הזה.",
-  "Members see only the contacts assigned to them. Administrators and owners see everything.": "חברים רואים רק את אנשי הקשר שבאחריותם. מנהלים ובעלים רואים הכול."
+  "Members see only the contacts assigned to them. Administrators and owners see everything.": "חברים רואים רק את אנשי הקשר שבאחריותם. מנהלים ובעלים רואים הכול.",
+  "App colors": "צבעי האפליקציה",
+  "Classic colors": "צבעים קלאסיים",
+  "Bold colors": "צבעים בולטים",
+  "Soft, light greens.": "גוונים ירוקים, רכים ובהירים.",
+  "Strong colors and darker text. Easier to read.": "צבעים חזקים וטקסט כהה יותר. קל יותר לקריאה.",
+  "This is how it will look. Press Update to use it for everyone in the organization.": "כך זה ייראה. לחיצה על \"עדכון\" תחיל את הצבעים על כל הארגון.",
+  "Everyone in the organization sees these colors.": "כל מי שבארגון רואה את הצבעים האלה."
 }

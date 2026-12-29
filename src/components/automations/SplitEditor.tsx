@@ -17,10 +17,10 @@ import { inputBase } from "./Fields";
 /** Distinct hues at the same lightness/chroma, so the segments read as one
  *  family with the rest of the canvas rather than as four alert colours. */
 const SPLIT_TINTS = [
-  "oklch(0.62 0.16 292)",
-  "oklch(0.62 0.16 248)",
-  "oklch(0.66 0.13 200)",
-  "oklch(0.62 0.16 330)",
+  "var(--step-logic)",
+  "var(--step-crm)",
+  "var(--step-extra-1)",
+  "var(--step-extra-2)",
 ];
 
 export default function SplitEditor({
@@ -107,7 +107,7 @@ export default function SplitEditor({
         {branches.map((branch, index) => (
           <div
             key={branch.id}
-            className="flex min-w-0 items-center justify-center overflow-hidden text-xs font-semibold text-white"
+            className="flex min-w-0 items-center justify-center overflow-hidden text-xs font-semibold text-on-color"
             style={{
               width: `${branch.pct}%`,
               background: SPLIT_TINTS[index % SPLIT_TINTS.length],

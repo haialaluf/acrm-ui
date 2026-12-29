@@ -147,7 +147,7 @@ export default function CallPanel() {
             title={t("Hang up")}
             aria-label={t("Hang up")}
             onClick={hangUp}
-            className="w-[40px] h-[40px] rounded-full inline-flex items-center justify-center shrink-0 bg-destructive text-white"
+            className="w-[40px] h-[40px] rounded-full inline-flex items-center justify-center shrink-0 bg-destructive text-on-color"
           >
             <PhoneOff className="w-[18px] h-[18px]" />
           </button>

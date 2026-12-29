@@ -165,7 +165,7 @@ export default function ContactSessionsTab({
 
       <button
         type="button"
-        className="h-[48px] rounded-full bg-destructive text-white text-[15px] font-medium flex items-center justify-center gap-[8px]"
+        className="h-[48px] rounded-full bg-destructive text-on-color text-[15px] font-medium flex items-center justify-center gap-[8px]"
         onClick={() =>
           void navigate({
             to: "/contacts/$contactId/record",

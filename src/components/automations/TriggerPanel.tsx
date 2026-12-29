@@ -380,7 +380,7 @@ export default function TriggerPanel({
                     className={
                       "flex-1 rounded-lg border px-0 py-[6px] text-[12.5px] " +
                       (on
-                        ? "border-primary bg-primary text-white"
+                        ? "border-primary bg-primary text-primary-foreground"
                         : "border-border bg-card text-muted-foreground")
                     }
                     onClick={() =>
