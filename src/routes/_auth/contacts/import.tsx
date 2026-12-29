@@ -8,7 +8,9 @@ import {
   Upload,
   X,
 } from "lucide-react";
-import SectionHeader from "@/components/SectionHeader";
+import ChoiceCard from "@/components/builder/ChoiceCard";
+import { Select } from "@/components/builder/Fields";
+import StepsHeader from "@/components/builder/StepsHeader";
 import SectionBody from "@/components/SectionBody";
 import DataTable from "@/components/table/DataTable";
 import HeaderButton from "@/components/HeaderButton";
@@ -358,8 +360,20 @@ function ImportContacts() {
 
   return (
     <>
-      <SectionHeader
+      <StepsHeader
         title={t("Import contacts")}
+        steps={[
+          { id: "file", label: t("File") },
+          { id: "details", label: t("Details") },
+          { id: "summary", label: t("Summary") },
+        ]}
+        current={
+          state === "pick"
+            ? "file"
+            : state === "uploaded"
+              ? "details"
+              : "summary"
+        }
         onDelete={state === "uploaded" ? resetToPick : undefined}
         action={
           state === "uploaded" ? (
@@ -585,63 +599,26 @@ function ImportContacts() {
                 <div className="label" style={{ margin: 0 }}>
                   {t("Duplicate phone numbers")}
                 </div>
-                <div
-                  className="rounded-[12px] overflow-hidden"
-                  style={{
-                    background: "var(--background)",
-                    border: "1px solid var(--border)",
-                  }}
-                >
-                  <button
-                    type="button"
-                    onClick={() => setStrategy("skip")}
-                    className="w-full flex items-start gap-[10px] p-[12px] text-start border-none cursor-pointer"
-                    style={{
-                      background:
-                        strategy === "skip"
-                          ? "oklch(from var(--primary) l c h / 0.04)"
-                          : "transparent",
-                    }}
-                  >
-                    <div className="mt-[2px]">
-                      <Radio checked={strategy === "skip"} />
-                    </div>
-                    <div className="flex-1">
-                      <div className="text-[14px]">{t("Skip duplicates")}</div>
-                      <div className="text-[12px] text-muted-foreground">
-                        {t(
-                          "Contacts with a phone number that already exists will be skipped",
-                        )}
-                      </div>
-                    </div>
-                  </button>
-                  <div style={{ height: 1, background: "var(--border)" }} />
-                  <button
-                    type="button"
-                    onClick={() => setStrategy("merge")}
-                    className="w-full flex items-start gap-[10px] p-[12px] text-start border-none cursor-pointer"
-                    style={{
-                      background:
-                        strategy === "merge"
-                          ? "oklch(from var(--primary) l c h / 0.04)"
-                          : "transparent",
-                    }}
-                  >
-                    <div className="mt-[2px]">
-                      <Radio checked={strategy === "merge"} />
-                    </div>
-                    <div className="flex-1">
-                      <div className="text-[14px]">
-                        {t("Merge into existing")}
-                      </div>
-                      <div className="text-[12px] text-muted-foreground">
-                        {t(
-                          "Contacts with a phone number that already exists will be merged into the existing contact - filling in blanks, adding the email and the new tags, without overwriting anything",
-                        )}
-                      </div>
-                    </div>
-                  </button>
-                </div>
+                <ChoiceCard
+                  isDense
+                  icon={<Radio checked={strategy === "skip"} />}
+                  title={t("Skip duplicates")}
+                  description={t(
+                    "Contacts with a phone number that already exists will be skipped",
+                  )}
+                  isSelected={strategy === "skip"}
+                  onClick={() => setStrategy("skip")}
+                />
+                <ChoiceCard
+                  isDense
+                  icon={<Radio checked={strategy === "merge"} />}
+                  title={t("Merge into existing")}
+                  description={t(
+                    "Contacts with a phone number that already exists will be merged into the existing contact - filling in blanks, adding the email and the new tags, without overwriting anything",
+                  )}
+                  isSelected={strategy === "merge"}
+                  onClick={() => setStrategy("merge")}
+                />
               </div>
             </div>
           )}
@@ -822,8 +799,6 @@ function ImportContacts() {
           )}
         </div>
       </SectionBody>
-
-      {/* ─────────── FOOTER ─────────── */}
     </>
   );
 }
@@ -1096,8 +1071,8 @@ function FieldMapRow({
         {label}
         {required && <span style={{ color: "var(--destructive)" }}> *</span>}
       </div>
-      <select
-        className="mapping"
+      <Select
+        aria-label={label}
         value={value ?? ""}
         onChange={(e) =>
           onChange(e.target.value === "" ? null : Number(e.target.value))
@@ -1109,7 +1084,7 @@ function FieldMapRow({
             {h}
           </option>
         ))}
-      </select>
+      </Select>
     </>
   );
 }

@@ -2896,5 +2896,6 @@
   "The broadcast was not sent, and what you chose is not saved.": "השליחה לא יצאה, והבחירות שלך לא נשמרות.",
   "Choose who gets this broadcast.": "בחר למי לשלוח.",
   "Choose when to send it.": "בחר מתי לשלוח.",
-  "Choose a calendar for the booking link.": "בחר יומן לקישור לקביעת פגישה."
+  "Choose a calendar for the booking link.": "בחר יומן לקישור לקביעת פגישה.",
+  "This template has unsaved changes. Leaving now will discard them.": "יש בתבנית שינויים שלא נשמרו. יציאה עכשיו תמחק אותם."
 }

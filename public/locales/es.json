@@ -2865,5 +2865,6 @@
   "The broadcast was not sent, and what you chose is not saved.": "La difusión no se ha enviado y lo que elegiste no se guarda.",
   "Choose who gets this broadcast.": "Elige quién recibe esta difusión.",
   "Choose when to send it.": "Elige cuándo enviarla.",
-  "Choose a calendar for the booking link.": "Elige un calendario para el enlace de reserva."
+  "Choose a calendar for the booking link.": "Elige un calendario para el enlace de reserva.",
+  "This template has unsaved changes. Leaving now will discard them.": "Esta plantilla tiene cambios sin guardar. Si sales ahora, se perderán."
 }

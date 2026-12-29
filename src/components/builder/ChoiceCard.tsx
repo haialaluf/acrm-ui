@@ -11,6 +11,7 @@ export default function ChoiceCard({
   icon,
   end,
   isSelected,
+  isDense = false,
   onClick,
   children,
 }: {
@@ -19,6 +20,8 @@ export default function ChoiceCard({
   icon?: ReactNode;
   end?: ReactNode;
   isSelected?: boolean;
+  /** For a setting among others, where the options are not the whole page. */
+  isDense?: boolean;
   onClick: () => void;
   /** What the option needs once it is chosen. */
   children?: ReactNode;
@@ -33,13 +36,21 @@ export default function ChoiceCard({
         type="button"
         aria-pressed={isSelected}
         onClick={onClick}
-        className="w-full h-full flex items-start gap-[12px] p-[16px] text-start rounded-2xl"
+        className={`w-full h-full flex items-start text-start rounded-2xl ${isDense ? "gap-[10px] p-[12px]" : "gap-[12px] p-[16px]"}`}
       >
         {icon && <span className="shrink-0 mt-[2px]">{icon}</span>}
-        <span className="grow min-w-0 flex flex-col gap-[4px]">
-          <span className="text-[15px] font-semibold">{title}</span>
+        <span
+          className={`grow min-w-0 flex flex-col ${isDense ? "" : "gap-[4px]"}`}
+        >
+          <span
+            className={isDense ? "text-[14px]" : "text-[15px] font-semibold"}
+          >
+            {title}
+          </span>
           {description && (
-            <span className="text-[13px] text-muted-foreground">
+            <span
+              className={`${isDense ? "text-[12px]" : "text-[13px]"} text-muted-foreground`}
+            >
               {description}
             </span>
           )}
@@ -48,7 +59,15 @@ export default function ChoiceCard({
           <span className="shrink-0 mt-[2px] text-muted-foreground">{end}</span>
         )}
       </button>
-      {children && <div className="px-[16px] pb-[16px]">{children}</div>}
+      {children && (
+        <div
+          className={
+            isDense ? "ps-[40px] pe-[12px] pb-[12px]" : "px-[16px] pb-[16px]"
+          }
+        >
+          {children}
+        </div>
+      )}
     </div>
   );
 }

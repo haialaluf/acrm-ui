@@ -39,7 +39,11 @@ function EditTemplate() {
             { template, organizationAddress: orgAddressId },
             {
               onSuccess: () =>
-                navigate({ to: "..", hash: (prevHash) => prevHash! }),
+                navigate({
+                  to: "..",
+                  hash: (prevHash) => prevHash!,
+                  ignoreBlocker: true,
+                }),
               onError,
             },
           );

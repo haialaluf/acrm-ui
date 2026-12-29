@@ -2,6 +2,31 @@ import { useBlocker } from "@tanstack/react-router";
 import ConfirmModal from "@/components/ConfirmModal";
 import { useTranslation } from "@/hooks/useTranslation";
 
+/** The question itself, for leaving something that is not a page. */
+export function LeaveConfirm({
+  isOpen,
+  body,
+  onLeave,
+  onStay,
+}: {
+  isOpen: boolean;
+  body: string;
+  onLeave: () => void;
+  onStay: () => void;
+}) {
+  const { translate: t } = useTranslation();
+  return (
+    <ConfirmModal
+      open={isOpen}
+      title={t("Discard unsaved changes?")}
+      body={body}
+      confirmLabel={t("Discard changes")}
+      onConfirm={onLeave}
+      onCancel={onStay}
+    />
+  );
+}
+
 /** Asks before leaving throws away what was not saved. Going on after a save
  *  needs `ignoreBlocker`, since the page still holds the changes then. */
 export default function LeaveGuard({
@@ -11,7 +36,6 @@ export default function LeaveGuard({
   isDirty: boolean;
   body: string;
 }) {
-  const { translate: t } = useTranslation();
   const leaving = useBlocker({
     shouldBlockFn: () => isDirty,
     enableBeforeUnload: isDirty,
@@ -19,13 +43,11 @@ export default function LeaveGuard({
   });
 
   return (
-    <ConfirmModal
-      open={leaving.status === "blocked"}
-      title={t("Discard unsaved changes?")}
+    <LeaveConfirm
+      isOpen={leaving.status === "blocked"}
       body={body}
-      confirmLabel={t("Discard changes")}
-      onConfirm={() => leaving.proceed?.()}
-      onCancel={() => leaving.reset?.()}
+      onLeave={() => leaving.proceed?.()}
+      onStay={() => leaving.reset?.()}
     />
   );
 }

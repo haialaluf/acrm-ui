@@ -10,6 +10,7 @@ import Button from "./Button";
 import ConfirmModal from "./ConfirmModal";
 import HeaderButton from "./HeaderButton";
 import WithPreview from "./WithPreview";
+import LeaveGuard, { LeaveConfirm } from "./builder/LeaveGuard";
 import SelectField from "./SelectField";
 import FieldError from "./FieldError";
 import TemplateButtonsField from "./TemplateButtonsField";
@@ -72,6 +73,7 @@ export default function TemplateEditor({
   const isPending = createMutation.isPending || updateMutation.isPending;
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [isConfirmingDelete, setIsConfirmingDelete] = useState(false);
+  const [isConfirmingBack, setIsConfirmingBack] = useState(false);
   const [utilityWarning, setUtilityWarning] = useState<TemplateFormData | null>(
     null,
   );
@@ -125,10 +127,12 @@ export default function TemplateEditor({
       },
     });
   const { isDirty, isValid, errors } = formState;
+  const keepsDraft = !!persistDraft && !existingTemplate;
+  const unsavedText = t(
+    "This template has unsaved changes. Leaving now will discard them.",
+  );
   const clearDraft = useFormDraft(
-    persistDraft && !existingTemplate
-      ? newTemplateDraftKey(organizationAddress)
-      : undefined,
+    keepsDraft ? newTemplateDraftKey(organizationAddress) : undefined,
     { watch, reset },
   );
 
@@ -305,7 +309,13 @@ export default function TemplateEditor({
         onSuccess: () => {
           clearDraft();
           if (onSaved) onSaved();
-          else void navigate({ to: "..", hash: (prevHash) => prevHash! });
+          else {
+            void navigate({
+              to: "..",
+              hash: (prevHash) => prevHash!,
+              ignoreBlocker: true,
+            });
+          }
         },
         onError: (error) =>
           setSubmitError(
@@ -327,6 +337,11 @@ export default function TemplateEditor({
     <>
       <SectionHeader
         {...header}
+        onBack={
+          header.onBack && isDirty
+            ? () => setIsConfirmingBack(true)
+            : header.onBack
+        }
         onDelete={header.onDelete && (() => setIsConfirmingDelete(true))}
         action={
           <HeaderButton
@@ -438,7 +453,7 @@ export default function TemplateEditor({
               setValue("mediaName", name);
             }}
             onClearMedia={() => {
-              setValue("mediaUrl", "");
+              setValue("mediaUrl", "", { shouldDirty: true });
               setValue("mediaName", "");
             }}
             dark={appDark}
@@ -540,6 +555,18 @@ export default function TemplateEditor({
           </div>
         </Modal>
       </ConfigProvider>
+      {/* A new template is kept as a draft wherever they go, except for the
+          back arrow, which throws it away. */}
+      <LeaveGuard isDirty={isDirty && !keepsDraft} body={unsavedText} />
+      <LeaveConfirm
+        isOpen={isConfirmingBack}
+        body={unsavedText}
+        onLeave={() => {
+          setIsConfirmingBack(false);
+          header.onBack?.();
+        }}
+        onStay={() => setIsConfirmingBack(false)}
+      />
       <ConfirmModal
         open={isConfirmingDelete}
         title={t("Delete this template?")}

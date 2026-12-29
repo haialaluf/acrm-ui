@@ -218,19 +218,8 @@ export default function ReviewStep({
   if (effective === "later" && !scheduledAt) {
     missing.push({ text: t("Choose when to send it.") });
   }
-  if (needsCalendar) {
-    missing.push({
-      text: hasNoCalendars
-        ? t(
-            "This template sends a booking link, but you have no calendar yet. Create one to send it.",
-          )
-        : t("Choose a calendar for the booking link."),
-    });
-  }
-  if (needsFrom) {
-    missing.push({
-      text: t("Set a default sender address on the domain before sending."),
-    });
+  if (needsCalendar && !hasNoCalendars && !booking.calendarsLoading) {
+    missing.push({ text: t("Choose a calendar for the booking link.") });
   }
 
   return (
@@ -251,7 +240,7 @@ export default function ReviewStep({
             onClick={(e) => {
               if (e.detail < 2) onSend();
             }}
-            invalid={missing.length > 0}
+            invalid={missing.length > 0 || needsCalendar || needsFrom}
           />
         }
       />
@@ -337,18 +326,23 @@ export default function ReviewStep({
 
             {channel === "email" && (
               <div className="mt-[8px] flex flex-wrap items-center gap-x-[10px] gap-y-[4px] text-[11.5px] text-muted-foreground">
-                {email?.from && (
+                {email?.from ? (
                   <span>
                     {t("From")}{" "}
                     <span dir="ltr">
                       {email.from.name
                         ? `${email.from.name} <${email.from.address}>`
                         : email.from.address}
-                    </span>{" "}
-                    ·
+                    </span>
+                  </span>
+                ) : (
+                  <span className="text-destructive-strong">
+                    {t(
+                      "Set a default sender address on the domain before sending.",
+                    )}
                   </span>
                 )}
-                <span>{previewStatsLabel(previewStats, t)}</span>
+                <span>· {previewStatsLabel(previewStats, t)}</span>
               </div>
             )}
           </div>
@@ -423,6 +417,7 @@ export default function ReviewStep({
           {overLimit ? (
             <div className="flex flex-col gap-[10px]">
               <ChoiceCard
+                isDense
                 icon={<Radio checked={effective === "split"} />}
                 title={
                   <span className="flex flex-wrap items-center gap-x-[8px]">
@@ -454,6 +449,7 @@ export default function ReviewStep({
                 )}
               </ChoiceCard>
               <ChoiceCard
+                isDense
                 icon={<Radio checked={effective === "now"} />}
                 title={t("Send all now")}
                 description={
@@ -472,6 +468,7 @@ export default function ReviewStep({
           ) : (
             <div className="flex flex-col gap-[10px]">
               <ChoiceCard
+                isDense
                 icon={<Radio checked={scheduling === "now"} />}
                 title={t("Send now")}
                 description={t("Will be sent in a single batch")}
@@ -480,9 +477,12 @@ export default function ReviewStep({
                 onClick={() => setScheduling("now")}
               />
               <ChoiceCard
+                isDense
                 icon={<Radio checked={scheduling === "later"} />}
                 title={t("Schedule for later")}
-                description={t("Choose date and time")}
+                description={
+                  scheduling !== "later" && t("Choose date and time")
+                }
                 end={<Calendar className="w-[18px] h-[18px]" />}
                 isSelected={scheduling === "later"}
                 onClick={() => setScheduling("later")}
@@ -491,7 +491,6 @@ export default function ReviewStep({
                   <div dir="ltr">
                     <ConfigProvider theme={datePickerTheme}>
                       <DatePicker
-                        className="w-full"
                         showTime={{ format: "HH:mm" }}
                         format="YYYY-MM-DD HH:mm"
                         minuteStep={5}
@@ -510,42 +509,54 @@ export default function ReviewStep({
             </div>
           )}
         </div>
-        {booking && !hasNoCalendars && (
+        {booking && (
           <div className="pb-[12px]">
             <div className="flex items-center gap-[6px] text-[12px] text-muted-foreground mb-[6px]">
               <CalendarClock className="w-[14px] h-[14px]" />
               {t("Booking link")}
             </div>
-            <div className="flex gap-[8px]">
-              <Select
-                className="grow min-w-0"
-                value={booking.calendarId}
-                onChange={(e) => booking.setCalendarId(e.target.value)}
-                aria-label={t("Calendar for the booking link")}
-              >
-                <option value="">{t("Choose a calendar")}</option>
-                {booking.calendars.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.name}
-                  </option>
-                ))}
-              </Select>
-              <Select
-                className="w-[130px] shrink-0"
-                value={booking.duration}
-                onChange={(e) => booking.setDuration(Number(e.target.value))}
-                aria-label={t("Appointment duration")}
-              >
-                {BOOKING_DURATIONS.map((m) => (
-                  <option key={m} value={m}>
-                    {t("{{1}} minutes").replace("{{1}}", String(m))}
-                  </option>
-                ))}
-              </Select>
-            </div>
-            <div className="text-[11px] text-muted-foreground mt-[6px]">
-              {t("Each recipient gets their own link to this calendar.")}
-            </div>
+            {hasNoCalendars ? (
+              <div className="text-[12px] text-destructive">
+                {t(
+                  "This template sends a booking link, but you have no calendar yet. Create one to send it.",
+                )}
+              </div>
+            ) : (
+              <>
+                <div className="flex gap-[8px]">
+                  <Select
+                    className="grow min-w-0"
+                    value={booking.calendarId}
+                    onChange={(e) => booking.setCalendarId(e.target.value)}
+                    aria-label={t("Calendar for the booking link")}
+                  >
+                    <option value="">{t("Choose a calendar")}</option>
+                    {booking.calendars.map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {c.name}
+                      </option>
+                    ))}
+                  </Select>
+                  <Select
+                    className="w-[130px] shrink-0"
+                    value={booking.duration}
+                    onChange={(e) =>
+                      booking.setDuration(Number(e.target.value))
+                    }
+                    aria-label={t("Appointment duration")}
+                  >
+                    {BOOKING_DURATIONS.map((m) => (
+                      <option key={m} value={m}>
+                        {t("{{1}} minutes").replace("{{1}}", String(m))}
+                      </option>
+                    ))}
+                  </Select>
+                </div>
+                <div className="text-[11px] text-muted-foreground mt-[6px]">
+                  {t("Each recipient gets their own link to this calendar.")}
+                </div>
+              </>
+            )}
           </div>
         )}
         {effective === "split" && (

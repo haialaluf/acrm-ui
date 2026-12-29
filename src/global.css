@@ -699,8 +699,7 @@ input[type="range"]::-moz-range-track {
 
 /* ── Import contacts flow ──────────────────────────────────────────────────
    Component-scoped classes for routes/_auth/contacts/import.tsx. Unlayered so
-   `select.mapping` overrides the layered underlined `select` rule above, and
-   so the token-tinted surfaces win over Tailwind utilities used alongside. */
+   the token-tinted surfaces win over Tailwind utilities used alongside. */
 
 .dropzone {
   border: 2px dashed var(--input);
@@ -749,28 +748,6 @@ input[type="range"]::-moz-range-track {
 .row-tag.ok {
   background: oklch(from var(--success) l c h / 0.15);
   color: oklch(from var(--success) calc(l - 0.1) c h);
-}
-
-select.mapping {
-  width: 100%;
-  border: 1px solid var(--border);
-  background-color: var(--popover);
-  color: var(--foreground);
-  border-radius: 8px;
-  padding: 6px 10px;
-  font-size: 14px;
-  outline: none;
-  appearance: none;
-  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%239b9b96' stroke-width='2'><polyline points='6 9 12 15 18 9'/></svg>");
-  background-repeat: no-repeat;
-  background-position: left 8px center;
-  padding-inline-start: 28px;
-}
-select.mapping:hover {
-  border-color: var(--input);
-}
-select.mapping:focus {
-  border-color: var(--primary);
 }
 
 .progress-track {

@@ -26,7 +26,7 @@ export default function StepsHeader({
       <SectionHeader {...header} />
       {at >= 0 && (
         <div className="@container border-b border-border">
-          <ol className="flex items-center justify-center h-[45px] px-[16px] text-[14px]">
+          <ol className="flex items-center justify-center h-[44px] px-[16px] text-[14px]">
             {steps.map(({ id, label }, i) => {
               const isCurrent = i === at;
               const isDone = i < at;
@@ -37,7 +37,7 @@ export default function StepsHeader({
                   className={`flex items-center h-full ${isCurrent ? "min-w-0" : "shrink-0"}`}
                 >
                   {i > 0 && (
-                    <span className="w-[8px] @min-[800px]:w-[24px] h-px mx-[3px] shrink-0 bg-border" />
+                    <span className="w-[8px] @min-[800px]:w-[28px] h-px mx-[3px] @min-[800px]:mx-[6px] shrink-0 bg-border" />
                   )}
                   <button
                     type="button"
