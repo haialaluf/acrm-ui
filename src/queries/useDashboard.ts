@@ -111,8 +111,6 @@ function loadPart(
   });
 }
 
-/** The business's own timezone, else the viewer's. The server decides the same
- *  way. */
 /** Whether there were already numbers in all of the period before this one.
  *  Otherwise the comparison would show growth that did not happen. */
 export function useIsComparable(days: number, since = "") {
@@ -122,6 +120,8 @@ export function useIsComparable(days: number, since = "") {
   return started <= Date.now() - 2 * days * 24 * 60 * 60 * 1000;
 }
 
+/** The business's own timezone, else the viewer's. The server decides the same
+ *  way. */
 export function useDashboardTimezone() {
   const { data: org } = useCurrentOrganization();
   return (
