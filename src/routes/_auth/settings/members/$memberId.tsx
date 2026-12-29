@@ -150,21 +150,28 @@ function EditMember() {
             />
           </label>
 
-          <SelectField
-            name="extra.role"
-            control={control}
-            label={t("Role")}
-            options={[
-              { value: "member", label: t("Member") },
-              { value: "admin", label: t("Administrator") },
-              { value: "owner", label: t("Owner") },
-              ...(isGhost(agent.extra?.role)
-                ? [{ value: "super_admin", label: t("Super admin") }]
-                : []),
-            ]}
-            disabled={!isOwner}
-            required
-          />
+          <div className="flex flex-col gap-[8px]">
+            <SelectField
+              name="extra.role"
+              control={control}
+              label={t("Role")}
+              options={[
+                { value: "member", label: t("Member") },
+                { value: "admin", label: t("Administrator") },
+                { value: "owner", label: t("Owner") },
+                ...(isGhost(agent.extra?.role)
+                  ? [{ value: "super_admin", label: t("Super admin") }]
+                  : []),
+              ]}
+              disabled={!isOwner}
+              required
+            />
+            <p className="text-[12px] text-muted-foreground">
+              {t(
+                "Members see only the contacts assigned to them. Administrators and owners see everything.",
+              )}
+            </p>
+          </div>
 
           {invitation && invitation.email && (
             <label>

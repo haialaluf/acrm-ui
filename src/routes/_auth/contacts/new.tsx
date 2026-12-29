@@ -11,7 +11,7 @@ import { useTranslation } from "@/hooks/useTranslation";
 import { useWorkspace } from "@/hooks/useWorkspace";
 import NewLeadFields from "@/components/leads/NewLeadFields";
 import { useNewLead } from "@/components/leads/useNewLead";
-import { useCreateContact } from "@/queries/useContacts";
+import { isAssignedToOther, useCreateContact } from "@/queries/useContacts";
 import { useStartLead, type LeadStart } from "@/queries/useLeads";
 import { useForm, useFieldArray, Controller } from "react-hook-form";
 import ChatPane from "@/components/ChatPane";
@@ -400,7 +400,9 @@ function ContactNew() {
 
             {createContact.error && (
               <p className="text-destructive text-[13px]">
-                {t("Could not save the contact. Please try again.")}
+                {isAssignedToOther(createContact.error)
+                  ? t("Already assigned to another team member")
+                  : t("Could not save the contact. Please try again.")}
               </p>
             )}
             {createContact.data?.action === "skipped" && (

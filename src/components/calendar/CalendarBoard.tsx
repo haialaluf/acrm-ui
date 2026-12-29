@@ -23,10 +23,12 @@ import "./calendarBoard.css";
 
 import { useTranslation } from "@/hooks/useTranslation";
 import { isRtl } from "@/stores/uiSlice";
+import { useCurrentAgent } from "@/queries/useAgents";
 import { type CalendarRow, useDeleteCalendar } from "@/queries/useCalendars";
 import {
   type AppointmentRow,
   useAppointments,
+  useBusyTimes,
   useCreateAppointment,
   useDeleteAppointment,
   useUpdateAppointment,
@@ -37,6 +39,7 @@ import {
   workingDayIndexSet,
   workingHoursBounds,
 } from "@/utils/calendar";
+import { isAdminRole } from "@/utils/roles";
 import ConfirmModal from "@/components/ConfirmModal";
 import { Btn, IconBtn } from "@/components/leads/LeadBits";
 import SectionHeader from "@/components/SectionHeader";
@@ -51,6 +54,8 @@ type CalEvent = {
   title: string;
   start: Date;
   end: Date;
+  /** Someone else's contact: only the time is known. */
+  isBusy?: boolean;
 };
 
 const BOARD_COMPONENTS = {
@@ -87,6 +92,8 @@ export default function CalendarBoard({
   const { translate: t, currentLanguage } = useTranslation();
   const rtl = isRtl(currentLanguage);
 
+  const { data: me } = useCurrentAgent();
+  const isMember = !!me && !isAdminRole(me.extra?.role);
   const { data: appointments } = useAppointments(calendarId);
   const createAppointment = useCreateAppointment();
   const updateAppointment = useUpdateAppointment();
@@ -106,6 +113,16 @@ export default function CalendarBoard({
   const [sharing, setSharing] = useState(false);
   const [syncing, setSyncing] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
+
+  const { data: busyTimes } = useBusyTimes(
+    calendarId,
+    {
+      // The month view also shows the days around the month.
+      from: dayjs(date).startOf("month").subtract(1, "week").toISOString(),
+      to: dayjs(date).endOf("month").add(1, "week").toISOString(),
+    },
+    isMember,
+  );
 
   // dayjs is the shared instance the localizer formats through; align it with
   // the active UI language so weekday/month labels are localized.
@@ -132,16 +149,25 @@ export default function CalendarBoard({
     [t],
   );
 
-  const events = useMemo<CalEvent[]>(
-    () =>
-      (appointments ?? []).map((a: AppointmentRow) => ({
-        id: a.id,
-        title: a.title || t("(Untitled)"),
-        start: new Date(a.starts_at),
-        end: new Date(a.ends_at),
-      })),
-    [appointments, t],
-  );
+  const events = useMemo<CalEvent[]>(() => {
+    const own = (appointments ?? []).map((a: AppointmentRow) => ({
+      id: a.id,
+      title: a.title || t("(Untitled)"),
+      start: new Date(a.starts_at),
+      end: new Date(a.ends_at),
+    }));
+    const ownIds = new Set(own.map(({ id }) => id));
+    const busy = (isMember ? (busyTimes ?? []) : [])
+      .filter(({ id }) => !ownIds.has(id))
+      .map(({ id, starts_at, ends_at }) => ({
+        id,
+        title: t("Busy"),
+        start: new Date(starts_at),
+        end: new Date(ends_at),
+        isBusy: true,
+      }));
+    return [...own, ...busy];
+  }, [appointments, busyTimes, isMember, t]);
 
   const bounds = useMemo(
     () => workingHoursBounds(calendar.working_hours ?? {}),
@@ -278,13 +304,14 @@ export default function CalendarBoard({
                       icon: <Link2 className="w-[15px] h-[15px]" />,
                       onClick: () => setSharing(true),
                     },
-                    {
+                    // Phones are connected to the whole calendar.
+                    !isMember && {
                       key: "sync",
                       label: t("Sync with iPhone or Google Calendar"),
                       icon: <Smartphone className="w-[15px] h-[15px]" />,
                       onClick: () => setSyncing(true),
                     },
-                    { type: "divider" },
+                    { type: "divider" as const },
                     {
                       key: "edit",
                       label: t("Edit calendar"),
@@ -301,14 +328,14 @@ export default function CalendarBoard({
                       icon: <Plus className="w-[15px] h-[15px]" />,
                       onClick: () => void navigate({ to: "/calendars/new" }),
                     },
-                    {
+                    !isMember && {
                       key: "delete",
                       label: t("Delete calendar"),
                       icon: <Trash2 className="w-[15px] h-[15px]" />,
                       danger: true,
                       onClick: () => setIsDeleting(true),
                     },
-                  ],
+                  ].filter((item) => !!item),
                 }}
               >
                 <button
@@ -433,6 +460,7 @@ export default function CalendarBoard({
               openNew(start as Date, end as Date)
             }
             onSelectEvent={(ev) =>
+              !ev.isBusy &&
               setModal({
                 mode: "edit",
                 draft: {
@@ -446,9 +474,14 @@ export default function CalendarBoard({
             dayPropGetter={(d) =>
               workSet.has(d.getDay()) ? {} : { className: "board-closed" }
             }
-            eventPropGetter={({ end }) =>
-              end < new Date() ? { className: "board-past" } : {}
-            }
+            eventPropGetter={({ end, isBusy }) => ({
+              className: [
+                end < new Date() && "board-past",
+                isBusy && "board-busy",
+              ]
+                .filter(Boolean)
+                .join(" "),
+            })}
             slotPropGetter={slotPropGetter}
             style={{ height: "100%" }}
           />

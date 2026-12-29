@@ -75,6 +75,9 @@ export type OrganizationExtra = {
   response_delay_seconds?: number;
   welcome_message?: string;
   authorized_contacts_only?: boolean;
+  // Who contacts are assigned to until someone picks (`contacts.assigned_to`):
+  // an AI agent, a team member, or NO_DEFAULT_AGENT. Unset is the oldest active
+  // AI agent.
   default_agent_id?: string;
   transcription?: TranscriptionConfig;
   error_messages_direction?: "internal" | "outgoing";
@@ -276,6 +279,8 @@ export type ConversationExtra = {
   paused?: string | null;
   archived?: string | null;
   pinned?: string | null;
+  // NO_DEFAULT_AGENT when the AI is switched off in this chat. An agent id only
+  // in an in-app (`local`) chat; everywhere else the agent is the contact's.
   default_agent_id?: string | null;
   handoff?: {
     at: string;

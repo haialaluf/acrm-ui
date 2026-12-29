@@ -1,6 +1,7 @@
 import { create } from "zustand";
 import type { Call, Device } from "@twilio/voice-sdk";
 import { type CallRecipient, requestCall } from "@/queries/useCalls";
+import { isAssignedToOther } from "@/queries/useContacts";
 
 export type CallTarget = CallRecipient & {
   organizationId: string;
@@ -21,7 +22,8 @@ type CallState = {
   muted: boolean;
   /** The browser is taking long to hand over the microphone. */
   waitingForMicrophone: boolean;
-  error: "microphone" | "failed" | null;
+  /** `taken`: the number belongs to a contact of another team member. */
+  error: "microphone" | "taken" | "failed" | null;
   start: (target: CallTarget) => Promise<void>;
   hangUp: () => void;
   toggleMute: () => void;
@@ -73,7 +75,13 @@ const useCallStore = create<CallState>()((set, get) => {
 
   const fail = (error: unknown) => {
     const code = (error as { code?: number } | null)?.code;
-    end(MICROPHONE_ERRORS.includes(code ?? 0) ? "microphone" : "failed");
+    end(
+      MICROPHONE_ERRORS.includes(code ?? 0)
+        ? "microphone"
+        : isAssignedToOther(error)
+          ? "taken"
+          : "failed",
+    );
   };
 
   return {

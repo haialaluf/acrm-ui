@@ -218,15 +218,15 @@ export type AssignStep = StepBase & {
   mode: "specific" | "roundrobin";
   agentIds: string[];
   /** Only meaningful when the resolved agent is an AI agent: a one-off
-   *  instruction run against the conversation at assignment time. */
+   *  instruction run against the contact's conversation, if there is one. */
   prompt?: string;
 };
 
 /**
  * Run a back-office (kind: 'back_office') agent against the contact once. Not
  * `assign` with a different agent kind: `assign` also makes the picked agent
- * this conversation's default responder, which a back-office agent - one that
- * must never answer a contact - can never become. This step only ever runs
+ * the contact's assignee, which a back-office agent - one that must never
+ * answer a contact - can never become. This step only ever runs
  * the one-off instruction.
  */
 export type AnalyzeStep = StepBase & {

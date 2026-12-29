@@ -4,7 +4,7 @@ import { supabase } from "@/supabase/client";
 import useBoundStore from "@/stores/useBoundStore";
 import { normalizePhoneNumber } from "@/utils/FormatUtils";
 import { queryKeys } from "./queryKeys";
-import type { UpsertContactResult } from "./useContacts";
+import { isAssignedToOther, type UpsertContactResult } from "./useContacts";
 import { startLead, type LeadStart } from "./useLeads";
 
 /** A single row already resolved against the chosen column mapping. */
@@ -35,6 +35,8 @@ export type ImportContactsResult = {
   updated: number;
   /** Rows declined because `strategy` was 'skip' and the address collided. */
   skipped: number;
+  /** Rows declined because the contact is another team member's. */
+  taken: number;
   /** Rows whose `upsert_contact` call itself failed (network/validation). */
   failed: number;
   leadsOpened: number;
@@ -97,7 +99,7 @@ function takeTurns() {
 
 type RowOutcome =
   | { action: string; lead?: "opened" | "failed" }
-  | { error: true };
+  | { error: "taken" | "failed" };
 
 /**
  * Bulk-import contacts from a parsed file through `upsert_contact` - the same
@@ -134,6 +136,7 @@ export function useImportContacts() {
         added: 0,
         updated: 0,
         skipped: 0,
+        taken: 0,
         failed: 0,
         leadsOpened: 0,
         leadsFailed: 0,
@@ -180,10 +183,10 @@ export function useImportContacts() {
             action,
             lead: action === "skipped" ? undefined : await openLead(contact_id),
           };
-        } catch {
+        } catch (error) {
           // A single row's failure (network blip, RPC validation error)
           // must not abort the rest of the file - count it and move on.
-          return { error: true };
+          return { error: isAssignedToOther(error) ? "taken" : "failed" };
         }
       }
 
@@ -204,7 +207,7 @@ export function useImportContacts() {
           );
         },
         (outcome) => {
-          if ("error" in outcome) result.failed++;
+          if ("error" in outcome) result[outcome.error]++;
           else if (outcome.action === "skipped") result.skipped++;
           else if (outcome.action === "created") result.added++;
           else result.updated++; // 'updated' or 'merged'

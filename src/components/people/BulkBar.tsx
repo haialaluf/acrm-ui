@@ -9,6 +9,7 @@ import {
   Megaphone,
   Tag,
   Trash2,
+  User,
   X,
 } from "lucide-react";
 import ConfirmModal from "@/components/ConfirmModal";
@@ -21,12 +22,14 @@ import OutcomeForm, {
 } from "@/components/leads/OutcomeForm";
 import Spinner from "@/components/Spinner";
 import { TickContext } from "@/contexts/useTick";
+import { useAssignees } from "@/hooks/useAssignees";
 import { useScrollEdgeFade } from "@/hooks/useScrollEdgeFade";
 import { useTranslation } from "@/hooks/useTranslation";
 import { useAutomations } from "@/queries/useAutomations";
 import {
   useAddContactTags,
   useArchiveContacts,
+  useAssignContacts,
   useDeleteContacts,
   useRestoreContacts,
   useRestoreContactTags,
@@ -40,6 +43,7 @@ import type { LeadFlow, LeadNext } from "@/supabase/client";
 import { fill } from "@/utils/fill";
 import { isOpenPhase, newPipeline, stageOf } from "@/utils/leads";
 import { fieldValue, type Person } from "@/utils/people";
+import AssigneeMenu from "./AssigneeMenu";
 
 const BTN = "h-[32px] shrink-0";
 
@@ -146,6 +150,8 @@ export default function BulkBar({
   const addTags = useAddContactTags();
   const restoreTags = useRestoreContactTags();
   const deletePeople = useDeleteContacts();
+  const assignPeople = useAssignContacts();
+  const { assigneeOf } = useAssignees();
   const archivePeople = useArchiveContacts();
   const restorePeople = useRestoreContacts();
   const [askingFor, setAskingFor] = useState<string | null>(null);
@@ -156,6 +162,7 @@ export default function BulkBar({
   const isBusy =
     updateLeads.isPending ||
     addTags.isPending ||
+    assignPeople.isPending ||
     archivePeople.isPending ||
     deletePeople.isPending;
 
@@ -272,6 +279,26 @@ export default function BulkBar({
       );
     });
 
+  const assign = (assignedTo: string | null) =>
+    run(async () => {
+      const before = chosen.flatMap(({ contact: { id, assigned_to } }) =>
+        assigned_to === assignedTo ? [] : { id, assigned_to },
+      );
+      if (!before.length) {
+        return setError(t("They are all assigned this way already"));
+      }
+      const { hasLost } = await assignPeople.mutateAsync(
+        before.map(({ id }) => ({ id, assigned_to: assignedTo })),
+      );
+      if (hasLost) onRemoved(before.map(({ id }) => id));
+      onClear();
+      notify(
+        `${people("One person was updated", "{n} people were updated", before.length)} · ${t("Assigned to")}: ${assigneeOf(assignedTo)?.name ?? t("No one")}`,
+        // Whoever handed them over can no longer take them back.
+        hasLost ? undefined : () => assignPeople.mutateAsync(before),
+      );
+    });
+
   function broadcast() {
     if (chosen.every((p) => p.contact.status === "removed")) {
       setError(t("Everyone chosen asked not to be messaged"));
@@ -380,6 +407,15 @@ export default function BulkBar({
               </PostponeMenu>
             </>
           )}
+          <AssigneeMenu
+            disabled={isDisabled}
+            onPick={(assignedTo) => void assign(assignedTo)}
+          >
+            <Btn className={BTN} disabled={isDisabled}>
+              <User className="w-[14px] h-[14px]" />
+              {t("Assign")}
+            </Btn>
+          </AssigneeMenu>
           <TagMenu onAdd={(tags) => void tag(tags)} isDisabled={isDisabled} />
           <HideIfNotPermitted surface="broadcasts.create">
             <Btn className={BTN} disabled={isDisabled} onClick={broadcast}>

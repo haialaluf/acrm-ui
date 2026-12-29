@@ -1,12 +1,13 @@
 import SectionBody from "@/components/SectionBody";
 import SectionHeader from "@/components/SectionHeader";
+import { useAssignees } from "@/hooks/useAssignees";
 import { useTranslation } from "@/hooks/useTranslation";
 import {
   useCurrentOrganization,
   useUpdateCurrentOrganization,
   useDeleteCurrentOrganization,
 } from "@/queries/useOrganizations";
-import { useCurrentAgent, useCurrentAgents } from "@/queries/useAgents";
+import { useCurrentAgent } from "@/queries/useAgents";
 import { createFileRoute, useNavigate, redirect } from "@tanstack/react-router";
 import { Controller, useForm, useWatch } from "react-hook-form";
 import { useMemo } from "react";
@@ -55,17 +56,10 @@ function EditOrganization() {
   const navigate = useNavigate();
   const { data: org } = useCurrentOrganization();
   const { data: agent } = useCurrentAgent();
-  const { data: agents } = useCurrentAgents();
   const isOwner = isOwnerRole(agent?.extra?.role);
   const isSuperAdmin = isGhost(agent?.extra?.role);
 
-  // Back-office and personal-assistant agents are excluded: this picker is
-  // who answers a contact by default, which neither kind can ever do
-  // (agent-client never lets either into that fallback - see its AGENT
-  // SELECTION block).
-  const aiAgents = (agents ?? []).filter(
-    (a) => a.ai && a.kind !== "back_office" && a.kind !== "personal_assistant",
-  );
+  const { team, customerAgents: aiAgents } = useAssignees();
   const setActiveOrg = useBoundStore((state) => state.ui.setActiveOrg);
   const updateOrg = useUpdateCurrentOrganization();
   const deleteOrg = useDeleteCurrentOrganization();
@@ -115,6 +109,9 @@ function EditOrganization() {
   } = useForm<OrganizationUpdate>({ values: normalizedOrg });
 
   const defaultAgentId = useWatch({ control, name: "extra.default_agent_id" });
+  const isDefaultHuman =
+    defaultAgentId === NO_DEFAULT_AGENT ||
+    team.some((a) => a.id === defaultAgentId);
   const workspaceType = useWatch({ control, name: "extra.workspace_type" });
   const askAiLocation = useWatch({ control, name: "extra.ask_ai_location" });
   const clinicalSuggestions = useWatch({
@@ -438,28 +435,41 @@ function EditOrganization() {
             disabled={!isOwner}
           />
 
-          {aiAgents.length > 0 && (
-            <div className="flex flex-col gap-[8px]">
-              <SelectField
-                control={control}
-                name="extra.default_agent_id"
-                label={t("Default agent")}
-                placeholder={t("Oldest active agent")}
-                options={[
-                  { value: NO_DEFAULT_AGENT, label: t("None") },
-                  ...aiAgents.map((a) => ({ value: a.id, label: a.name })),
-                ]}
-                disabled={!isOwner}
-              />
-              {defaultAgentId === NO_DEFAULT_AGENT && (
-                <p className="text-[12px] text-muted-foreground">
-                  {t(
-                    "No agent replies automatically. Every conversation waits for a person.",
-                  )}
-                </p>
+          <div className="flex flex-col gap-[8px]">
+            <SelectField
+              control={control}
+              name="extra.default_agent_id"
+              label={t("New contacts are assigned to")}
+              placeholder={
+                aiAgents.length ? t("Oldest active agent") : t("No one")
+              }
+              options={[
+                { value: NO_DEFAULT_AGENT, label: t("No one") },
+                {
+                  label: t("Team"),
+                  options: team.map((a) => ({ value: a.id, label: a.name })),
+                },
+                ...(aiAgents.length
+                  ? [
+                      {
+                        label: t("AI agents"),
+                        options: aiAgents.map((a) => ({
+                          value: a.id,
+                          label: a.name,
+                        })),
+                      },
+                    ]
+                  : []),
+              ]}
+              disabled={!isOwner}
+            />
+            <p className="text-[12px] text-muted-foreground">
+              {t(
+                "Also applies to every existing contact that is still on the default.",
               )}
-            </div>
-          )}
+              {isDefaultHuman && <> {t("The AI does not answer them.")}</>}
+            </p>
+          </div>
 
           <div className="border-t border-border" />
 

@@ -1385,6 +1385,7 @@ export type Database = {
       contacts: {
         Row: {
           archived_at: string | null
+          assigned_to: string | null
           created_at: string
           extra: Json | null
           firstname: string | null
@@ -1399,6 +1400,7 @@ export type Database = {
         }
         Insert: {
           archived_at?: string | null
+          assigned_to?: string | null
           created_at?: string
           extra?: Json | null
           firstname?: string | null
@@ -1413,6 +1415,7 @@ export type Database = {
         }
         Update: {
           archived_at?: string | null
+          assigned_to?: string | null
           created_at?: string
           extra?: Json | null
           firstname?: string | null
@@ -1426,6 +1429,13 @@ export type Database = {
           updated_at?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "contacts_assigned_to_fkey"
+            columns: ["organization_id", "assigned_to"]
+            isOneToOne: false
+            referencedRelation: "agents"
+            referencedColumns: ["organization_id", "id"]
+          },
           {
             foreignKeyName: "contacts_organization_id_fkey"
             columns: ["organization_id"]
@@ -1487,6 +1497,7 @@ export type Database = {
         Row: {
           contact_address: string | null
           created_at: string
+          created_by: string | null
           extra: Json | null
           group_address: string | null
           id: string
@@ -1500,6 +1511,7 @@ export type Database = {
         Insert: {
           contact_address?: string | null
           created_at?: string
+          created_by?: string | null
           extra?: Json | null
           group_address?: string | null
           id?: string
@@ -1513,6 +1525,7 @@ export type Database = {
         Update: {
           contact_address?: string | null
           created_at?: string
+          created_by?: string | null
           extra?: Json | null
           group_address?: string | null
           id?: string
@@ -1524,6 +1537,13 @@ export type Database = {
           updated_at?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "conversations_created_by_fkey"
+            columns: ["organization_id", "created_by"]
+            isOneToOne: false
+            referencedRelation: "agents"
+            referencedColumns: ["organization_id", "id"]
+          },
           {
             foreignKeyName: "conversations_contact_address_fkey"
             columns: ["organization_id", "contact_address"]
@@ -2849,6 +2869,14 @@ export type Database = {
         Args: { p_link_id: string; p_undo?: boolean }
         Returns: undefined
       }
+      assign_contacts: {
+        Args: {
+          p_assigned_to?: string
+          p_contact_ids: string[]
+          p_organization_id: string
+        }
+        Returns: number
+      }
       attach_leads: {
         Args: { p_leads: Json; p_organization_id: string }
         Returns: undefined
@@ -2927,6 +2955,19 @@ export type Database = {
           p_to_stage?: string
         }
         Returns: Json
+      }
+      calendar_busy_times: {
+        Args: {
+          p_from: string
+          p_organization_id: string
+          p_to: string
+        }
+        Returns: {
+          calendar_id: string
+          ends_at: string
+          id: string
+          starts_at: string
+        }[]
       }
       cancel_broadcast_batch: {
         Args: {
@@ -3252,6 +3293,14 @@ export type Database = {
       try_claim_automation_lock: {
         Args: { p_ttl_seconds?: number }
         Returns: boolean
+      }
+      unlink_contact_addresses: {
+        Args: {
+          p_addresses: string[]
+          p_contact_id: string
+          p_organization_id: string
+        }
+        Returns: number
       }
       update_lead_fields: {
         Args: { p_fields: Json; p_leadgen_id: string; p_organization_id: string }

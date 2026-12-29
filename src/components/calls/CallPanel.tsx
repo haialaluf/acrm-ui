@@ -81,9 +81,11 @@ export default function CallPanel() {
   const errorText =
     error === "microphone"
       ? t("Allow microphone access in the browser to call.")
-      : error === "failed"
-        ? t("The call could not be connected. Please try again.")
-        : null;
+      : error === "taken"
+        ? t("Already assigned to another team member")
+        : error === "failed"
+          ? t("The call could not be connected. Please try again.")
+          : null;
 
   return (
     <div

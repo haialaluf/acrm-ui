@@ -14,10 +14,16 @@ export interface SelectOption {
   label: string;
 }
 
+/** Options under a heading of their own. */
+export interface SelectOptionGroup {
+  label: string;
+  options: SelectOption[];
+}
+
 type FieldProps = {
   label: string;
   placeholder?: string;
-  options: SelectOption[];
+  options: (SelectOption | SelectOptionGroup)[];
   /** Shows an option as more than its label. */
   renderOption?: (value: string) => ReactNode;
   disabled?: boolean;
@@ -54,7 +60,8 @@ function SelectInput({
   const { translate: t } = useTranslation();
   const id = useId();
   // An empty value is a choice of its own only where an option says so.
-  const isUnset = !value && !options.some((o) => o.value === value);
+  const choices = options.flatMap((o) => ("options" in o ? o.options : o));
+  const isUnset = !value && !choices.some((o) => o.value === value);
 
   return (
     <div>
@@ -78,7 +85,7 @@ function SelectInput({
             renderOption && (({ value }) => renderOption(String(value)))
           }
           optionFilterProp="label"
-          showSearch={options.length > 8}
+          showSearch={choices.length > 8}
           disabled={disabled}
           value={isUnset ? undefined : value}
           onChange={onChange}
