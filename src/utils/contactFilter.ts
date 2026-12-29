@@ -59,6 +59,23 @@ export function activeFilterCount(f: ContactFilterValue): number {
   );
 }
 
+const searchTexts = new WeakMap<ListedContact, string>();
+
+/** What a search looks in. Kept for each contact, as building it for everyone
+ *  takes longer than the search. */
+function searchText(contact: ListedContact) {
+  let text = searchTexts.get(contact);
+  if (text === undefined) {
+    const addresses = (contact.addresses ?? []).map((a) => a.address);
+    text = [contact.name ?? "", contactEmail(contact) ?? "", ...addresses]
+      .join(" ")
+      .toLowerCase()
+      .replace(/\s/g, "");
+    searchTexts.set(contact, text);
+  }
+  return text;
+}
+
 export function applyContactFilter<T extends ListedContact>(
   contacts: T[],
   f: ContactFilterValue,
@@ -76,13 +93,7 @@ export function applyContactFilter<T extends ListedContact>(
   const sourceSet = new Set(f.sources);
   return contacts.filter((c) => {
     if (q) {
-      const hay = `${c.name ?? ""} ${contactEmail(c) ?? ""} ${(
-        c.addresses ?? []
-      )
-        .map((a) => a.address)
-        .join(" ")}`
-        .toLowerCase()
-        .replace(/\s/g, "");
+      const hay = searchText(c);
       if (!hay.includes(q) && !(digits.length > 2 && hay.includes(digits)))
         return false;
     }

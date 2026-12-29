@@ -10,6 +10,7 @@ import type {
   LeadPipeline,
   LeadStage,
 } from "@/supabase/client";
+import { groupBy } from "./groups";
 
 export const PHASES: LeadPhase[] = ["new", "open", "won", "lost"];
 
@@ -116,7 +117,7 @@ export type QueueGroupId =
   | "no_next"
   | "waiting";
 
-const WAITING_AFTER_DAYS = 7;
+export const WAITING_AFTER_DAYS = 7;
 
 type QueueLead = { created_time: string; pipeline: LeadPipeline | null };
 
@@ -143,6 +144,19 @@ export function queueGroupOf(
   if (Math.round(days) > WAITING_AFTER_DAYS) return "waiting";
   if (due !== "none") return due;
   return isUntouched(p) ? "fresh" : "no_next";
+}
+
+/** How many people have an inquiry to handle today, given their open leads. */
+export function countDueToday(
+  leads: (QueueLead & { contact_id: string | null; pipeline: LeadPipeline })[],
+  flow: LeadFlow | null,
+  now: Dayjs,
+) {
+  return [...groupBy(leads, (l) => l.contact_id).values()].filter((theirs) => {
+    const lead = currentLead(theirs);
+    if (!lead || !stageOf(flow, lead.pipeline.stage)) return false;
+    return !["planned", "closed", "waiting"].includes(queueGroupOf(lead, now));
+  }).length;
 }
 
 /**

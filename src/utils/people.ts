@@ -74,6 +74,8 @@ export type Person = {
   activity: ContactActivity | null;
   waitingReply: boolean;
   arrivedAt: string;
+  /** The same in milliseconds, as sorting compares it many times. */
+  arrivedTime: number;
 };
 
 export type PeopleData = {
@@ -269,6 +271,7 @@ export function buildPeople(data: PeopleData, now: Dayjs): Person[] {
         !!activity?.lastReceivedAt &&
         activity.lastReceivedAt > (activity.lastSentAt ?? 0),
       arrivedAt,
+      arrivedTime: Date.parse(arrivedAt),
     };
   });
 }
@@ -287,18 +290,20 @@ export function sectionLetter(name: string | null | undefined): string {
   return first.toLocaleUpperCase();
 }
 
+const NAME_ORDER = new Intl.Collator(undefined, { sensitivity: "base" });
+
 function byName(a: Person, b: Person) {
   const [nameA, nameB] = [a.contact.name ?? "", b.contact.name ?? ""];
   return (
     Number(sectionLetter(nameA) === "#") -
       Number(sectionLetter(nameB) === "#") ||
-    nameA.localeCompare(nameB, undefined, { sensitivity: "base" }) ||
+    NAME_ORDER.compare(nameA, nameB) ||
     a.id.localeCompare(b.id)
   );
 }
 
 const byNewest = (a: Person, b: Person) =>
-  Date.parse(b.arrivedAt) - Date.parse(a.arrivedAt) || byName(a, b);
+  b.arrivedTime - a.arrivedTime || byName(a, b);
 
 const plannedAt = (p: Person) => {
   const at = p.inCare ? p.sessions?.next : p.lead?.pipeline.next?.at;

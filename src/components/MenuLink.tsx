@@ -1,6 +1,9 @@
+import { useState } from "react";
 import { Link } from "@tanstack/react-router";
 import type { MenuItem } from "@/hooks/useMenuSections";
 import { useTranslation } from "@/hooks/useTranslation";
+import { useWorkspace } from "@/hooks/useWorkspace";
+import { useDueTodayCount } from "@/queries/useLeads";
 import { usePeople } from "@/queries/usePeople";
 import { fill } from "@/utils/fill";
 
@@ -18,11 +21,26 @@ export const menuLinkClass = (layout: MenuLinkLayout, isActive = false) =>
     isActive ? "tonal font-semibold" : "text-sidebar-foreground hover:bg-muted"
   }`;
 
-/** Its number is what "To do today" shows on the page. */
-function TodayCount({ layout }: { layout: MenuLinkLayout }) {
+/** Its number is what "To do today" shows on the page. Counting a clinic's
+ *  also takes sessions and reports, so a clinic always loads its people. */
+function TodayCount({
+  layout,
+  isOpening,
+}: {
+  layout: MenuLinkLayout;
+  /** The page is open or about to be, so its people load. */
+  isOpening: boolean;
+}) {
   const { translate: t } = useTranslation();
-  const { people } = usePeople({ needsActivity: false });
-  const count = people.filter((p) => p.needsToday).length;
+  const { isTherapy } = useWorkspace();
+  const { people, isPending } = usePeople({
+    load: isTherapy || isOpening,
+    needsActivity: false,
+  });
+  const dueToday = useDueTodayCount(isPending && !isTherapy && !isOpening);
+  const count = isPending
+    ? dueToday
+    : people.filter((p) => p.needsToday).length;
   if (!count) return null;
 
   return (
@@ -51,6 +69,7 @@ export default function MenuLink({
   onClick?: () => void;
 }) {
   const { to, hash, label, icon: Icon, isActive } = item;
+  const [isNearby, setIsNearby] = useState(false);
 
   return (
     <Link
@@ -59,6 +78,8 @@ export default function MenuLink({
       activeOptions={{ exact: true }}
       aria-current={isActive ? "page" : undefined}
       onClick={onClick}
+      onPointerEnter={() => setIsNearby(true)}
+      onFocus={() => setIsNearby(true)}
       className="block min-w-0 rounded-[10px]"
     >
       <div className={menuLinkClass(layout, isActive)}>
@@ -68,7 +89,9 @@ export default function MenuLink({
         >
           {label}
         </span>
-        {to === "/contacts" && <TodayCount layout={layout} />}
+        {to === "/contacts" && (
+          <TodayCount layout={layout} isOpening={isActive || isNearby} />
+        )}
       </div>
     </Link>
   );

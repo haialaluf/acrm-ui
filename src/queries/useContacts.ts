@@ -18,9 +18,12 @@ import { useAssignees } from "@/hooks/useAssignees";
 import { threadKey } from "@/utils/ConversationUtils";
 import { groupBy, inChunks } from "@/utils/groups";
 import { normalizePhoneNumber } from "@/utils/FormatUtils";
+import { isAdminRole } from "@/utils/roles";
 import type { AddressConflict } from "@/hooks/useAddressConflicts";
 import { CONTACT_STALE_TIME } from "./cacheConfig";
-import { fetchAllPages } from "./fetchAllPages";
+import { fetchAllPages, pastKey } from "./fetchAllPages";
+import { readList, type ListOptions, type ListSource } from "./readList";
+import { useCurrentAgent } from "./useAgents";
 import { queryKeys } from "./queryKeys";
 import { throwFunctionError } from "./throwFunctionError";
 import { updateCachedLeads } from "./useLeads";
@@ -34,8 +37,7 @@ const CHUNK_SIZE = 200;
 const CONTACT_WITH_ADDRESSES = "*, addresses:contacts_addresses(*)";
 
 /** What `ListedContact` holds, except the organization, which is the one asked
- *  for. The menu loads the whole list on every page, so a field added here is
- *  downloaded for every contact of the workspace. */
+ *  for. A field added here is downloaded for every contact of the workspace. */
 const CONTACT_LIST_COLUMNS =
   "id, name, firstname, surname, status, tags, source, assigned_to, created_at, archived_at, extra, addresses:contacts_addresses(service, address, status, extra)";
 
@@ -342,34 +344,154 @@ export function useContactByAddress(address: string | null | undefined) {
   });
 }
 
-export function useContacts() {
+const listedContacts = (orgId: string) =>
+  supabase
+    .from("contacts")
+    .select(CONTACT_LIST_COLUMNS)
+    .eq("organization_id", orgId)
+    .order("created_at", { referencedTable: "addresses", ascending: true });
+
+const asListed = (orgId: string, contacts: object[]) =>
+  contacts.map((contact) => ({
+    ...contact,
+    organization_id: orgId,
+  })) as ListedContact[];
+
+const contactKey = (contact: ListedContact) => contact.id;
+
+const NAME_ORDER = new Intl.Collator();
+
+const contactSource = (orgId: string): ListSource<ListedContact> => ({
+  keyOf: contactKey,
+
+  fetchPage: async (page) => {
+    const { data } = await listedContacts(orgId)
+      .is("archived_at", null)
+      .or(pastKey("id", page))
+      .order("id", { ascending: page.ascending })
+      .limit(page.limit)
+      .throwOnError();
+    return asListed(orgId, data);
+  },
+
+  fetchLastChange: async () => {
+    const changes = await Promise.all(
+      (["contacts", "contacts_addresses"] as const).map(async (table) => {
+        const { data } = await supabase
+          .from(table)
+          .select("updated_at")
+          .eq("organization_id", orgId)
+          .order("updated_at", { ascending: false })
+          .limit(1)
+          .throwOnError();
+        return data[0]?.updated_at ?? "";
+      }),
+    );
+    return changes.sort().at(-1) || null;
+  },
+
+  fetchChanges: async (since, cached) => {
+    const [changed, addresses] = await Promise.all([
+      fetchAllPages(contactKey, async (page) => {
+        const { data } = await listedContacts(orgId)
+          .gt("updated_at", since)
+          .or(pastKey("id", page))
+          .order("id", { ascending: page.ascending })
+          .limit(page.limit)
+          .throwOnError();
+        return asListed(orgId, data);
+      }),
+      fetchAllPages(
+        (row: { address: string; contact_id: string | null }) => row.address,
+        async (page) => {
+          const { data } = await supabase
+            .from("contacts_addresses")
+            .select("address, contact_id")
+            .eq("organization_id", orgId)
+            .gt("updated_at", since)
+            .or(pastKey("address", page))
+            .order("address", { ascending: page.ascending })
+            .limit(page.limit)
+            .throwOnError();
+          return data;
+        },
+      ),
+    ]);
+
+    // An address can change, or move between contacts, without its contacts
+    // being written.
+    const touched = new Set(addresses.map((a) => a.address));
+    const affected = new Set([
+      ...addresses.flatMap((a) => a.contact_id ?? []),
+      ...cached
+        .filter((c) => c.addresses.some((a) => touched.has(a.address)))
+        .map(contactKey),
+    ]);
+    for (const contact of changed) affected.delete(contact.id);
+    for (const ids of inChunks([...affected], CHUNK_SIZE)) {
+      const { data } = await listedContacts(orgId).in("id", ids).throwOnError();
+      changed.push(...asListed(orgId, data));
+    }
+
+    return {
+      rows: changed.filter((c) => !c.archived_at),
+      gone: changed.filter((c) => c.archived_at).map(contactKey),
+    };
+  },
+
+  isComplete: async (contacts) => {
+    const [people, addresses] = await Promise.all([
+      supabase
+        .from("contacts")
+        .select("id", { count: "exact", head: true })
+        .eq("organization_id", orgId)
+        .is("archived_at", null)
+        .throwOnError(),
+      supabase
+        .from("contacts_addresses")
+        .select("address, contact:contacts!inner(id)", {
+          count: "exact",
+          head: true,
+        })
+        .eq("organization_id", orgId)
+        .is("contact.archived_at", null)
+        .throwOnError(),
+    ]);
+    return (
+      people.count === contacts.length &&
+      addresses.count ===
+        contacts.reduce((n, contact) => n + contact.addresses.length, 0)
+    );
+  },
+
+  // Pickers show the list in this order. Contacts without a name come last.
+  compare: (a, b) =>
+    a.name === null || b.name === null
+      ? Number(a.name === null) - Number(b.name === null)
+      : NAME_ORDER.compare(a.name, b.name),
+});
+
+export function useContacts({ load = true }: ListOptions = {}) {
   const userId = useBoundStore((state) => state.ui.user?.id);
   const orgId = useBoundStore((state) => state.ui.activeOrgId);
+  const { data: me } = useCurrentAgent();
+  const canReadChanges = isAdminRole(me?.extra?.role);
+  const queryKey = queryKeys.contacts.all(orgId);
 
   return useQuery({
-    queryKey: queryKeys.contacts.all(orgId),
-    queryFn: async () => ({
-      data: await fetchAllPages(async (from, to) => {
-        const { data } = await supabase
-          .from("contacts")
-          .select(CONTACT_LIST_COLUMNS)
-          .eq("organization_id", orgId!)
-          .is("archived_at", null)
-          .order("name", { ascending: true })
-          .order("id")
-          .order("created_at", {
-            referencedTable: "addresses",
-            ascending: true,
-          })
-          .range(from, to)
-          .throwOnError();
-        return data.map((contact) => ({
-          ...contact,
-          organization_id: orgId!,
-        })) as ListedContact[];
-      }),
+    queryKey,
+    queryFn: async ({ client, signal }) => ({
+      data: await readList(
+        `${userId}:contacts:${orgId}`,
+        contactSource(orgId!),
+        canReadChanges
+          ? client.getQueryData<{ data: ListedContact[] }>(queryKey)?.data
+          : undefined,
+        signal,
+      ),
     }),
-    enabled: !!userId && !!orgId,
+    enabled: ({ state }) =>
+      !!userId && !!orgId && (load || state.data !== undefined),
     select: (data) => data.data,
     staleTime: CONTACT_STALE_TIME,
   });
