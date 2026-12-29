@@ -1,5 +1,5 @@
 import {
-  type ContactWithAddressesRow,
+  type ListedContact,
   type ConversationRow,
   type MessageInsert,
   type TemplateData,
@@ -34,7 +34,7 @@ export function buildMessageRecord({
   scheduledAt,
   bookingToken,
 }: {
-  contact: ContactWithAddressesRow;
+  contact: ListedContact;
   conv: ConversationRow;
   template: TemplateData;
   vars: Record<string, VarValue>;

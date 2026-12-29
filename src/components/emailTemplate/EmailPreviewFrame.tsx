@@ -2,10 +2,7 @@ import { useEffect, useMemo, useRef } from "react";
 import { useSignedEmailHtml } from "@/hooks/useSignedEmailHtml";
 import { useTranslation } from "@/hooks/useTranslation";
 import { useCurrentOrganization } from "@/queries/useOrganizations";
-import type {
-  ContactWithAddressesRow,
-  EmailTemplateVariable,
-} from "@/supabase/client";
+import type { ListedContact, EmailTemplateVariable } from "@/supabase/client";
 import {
   appendToBody,
   complianceFooter,
@@ -53,7 +50,7 @@ export default function EmailPreviewFrame({
   /** Whose data to substitute. Undefined renders every slot as its fallback,
    *  which is a legitimate preview: it is what a contact with an empty record
    *  receives. */
-  contact?: ContactWithAddressesRow;
+  contact?: ListedContact;
   dir: "ltr" | "rtl";
   /** Sizing for the iframe, since the two callers want very different heights. */
   className?: string;

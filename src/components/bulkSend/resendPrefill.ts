@@ -1,5 +1,5 @@
 import type {
-  ContactWithAddressesRow,
+  ListedContact,
   EmailTemplateVariable,
   Json,
   TemplateData,
@@ -31,7 +31,7 @@ export type SentTemplate = {
 };
 
 export type SentSample = {
-  contact: ContactWithAddressesRow;
+  contact: ListedContact;
   data: SentTemplate;
 };
 

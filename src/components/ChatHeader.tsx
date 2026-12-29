@@ -15,7 +15,7 @@ import LinkAddressToContactModal from "./LinkAddressToContactModal";
 import { useContactByAddress } from "@/queries/useContacts";
 import { useContactAddress } from "@/queries/useContactsAddresses";
 import type {
-  ContactWithAddressesRow,
+  ListedContact,
   InstagramContactAddressExtra,
 } from "@/supabase/client";
 import { useActiveConversation } from "@/hooks/useThread";
@@ -36,7 +36,7 @@ export default function ChatHeader({
   children,
 }: {
   /** Whom the chat is with, for a chat that has no messages to tell. */
-  person?: ContactWithAddressesRow;
+  person?: ListedContact;
   /** Replaces going to the contact page. */
   onOpenPerson?: (contactId: string) => void;
   /** Goes back to the list whose place the chat took, at any screen size. */

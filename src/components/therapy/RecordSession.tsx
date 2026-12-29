@@ -18,7 +18,7 @@ import { Btn, Chip, Label } from "@/components/leads/LeadBits";
 import { useOpenPatientScreen } from "@/components/people/patientScreen";
 import Spinner from "@/components/Spinner";
 import { useTranslation } from "@/hooks/useTranslation";
-import type { ContactWithAddressesRow } from "@/supabase/client";
+import type { ListedContact } from "@/supabase/client";
 import useRecordingStore, {
   type StartError,
   type WritingReport,
@@ -95,7 +95,7 @@ export default function RecordSession({
   onDone,
   onBack,
 }: {
-  contact: ContactWithAddressesRow;
+  contact: ListedContact;
   onDone: (reportId: string) => void;
   onBack: () => void;
 }) {
@@ -157,7 +157,7 @@ function Setup({
   contact,
   onDone,
 }: {
-  contact: ContactWithAddressesRow;
+  contact: ListedContact;
   onDone: (reportId: string) => void;
 }) {
   const { translate: t } = useTranslation();

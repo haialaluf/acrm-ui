@@ -3,7 +3,7 @@ import type { PipelineLead } from "@/queries/useLeads";
 import type { SessionRow } from "@/queries/useAppointments";
 import type { ContactActivity } from "@/queries/useContactActivity";
 import type {
-  ContactWithAddressesRow,
+  ListedContact,
   LeadField,
   LeadFlow,
   LeadStage,
@@ -55,7 +55,7 @@ export type PersonSessions = {
 
 export type Person = {
   id: string;
-  contact: ContactWithAddressesRow;
+  contact: ListedContact;
   lead: PipelineLead | null;
   stage: LeadStage | null;
   /** A clinic's patient in treatment, as opposed to someone who inquired. */
@@ -74,7 +74,7 @@ export type Person = {
 };
 
 export type PeopleData = {
-  contacts: ContactWithAddressesRow[];
+  contacts: ListedContact[];
   leads: PipelineLead[];
   flow: LeadFlow | null;
   isTherapy: boolean;
@@ -146,7 +146,7 @@ function personSessions(
 }
 
 function contactActivity(
-  contact: ContactWithAddressesRow,
+  contact: ListedContact,
   activity: Map<string, ContactActivity>,
 ): ContactActivity {
   const latest = (pick: (a: ContactActivity) => number | null) => {
@@ -454,8 +454,8 @@ export function peopleMatcher(
   people: Person[],
   filter: PeopleFilter,
   flow: LeadFlow | null,
-  activityMatch: ((contact: ContactWithAddressesRow) => boolean) | null = null,
-  assigneeIdOf: (contact: ContactWithAddressesRow) => string = () => NO_ONE,
+  activityMatch: ((contact: ListedContact) => boolean) | null = null,
+  assigneeIdOf: (contact: ListedContact) => string = () => NO_ONE,
 ) {
   const contacts = people.map((p) => p.contact);
   const contactHits = (

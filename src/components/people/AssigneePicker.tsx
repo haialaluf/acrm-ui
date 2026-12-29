@@ -3,7 +3,7 @@ import { Bot, ChevronDown, User, UserRound } from "lucide-react";
 import { useAssignees } from "@/hooks/useAssignees";
 import { useTranslation } from "@/hooks/useTranslation";
 import { useAssignContacts } from "@/queries/useContacts";
-import type { ContactWithAddressesRow } from "@/supabase/client";
+import type { ListedContact } from "@/supabase/client";
 import AssigneeMenu from "./AssigneeMenu";
 
 /** Whom a contact is assigned to, which opens the list to change it. */
@@ -16,7 +16,7 @@ export default function AssigneePicker({
   onAssigned,
   onLost,
 }: {
-  contact: Pick<ContactWithAddressesRow, "id" | "assigned_to">;
+  contact: Pick<ListedContact, "id" | "assigned_to">;
   /** In place of the person or robot. */
   icon?: ReactNode;
   /** After the name. */

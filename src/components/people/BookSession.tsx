@@ -14,7 +14,7 @@ import {
   type AppointmentRow,
 } from "@/queries/useAppointments";
 import { useCalendars } from "@/queries/useCalendars";
-import type { ContactWithAddressesRow } from "@/supabase/client";
+import type { ListedContact } from "@/supabase/client";
 
 const SESSION_MINUTES = 50;
 
@@ -25,7 +25,7 @@ export default function BookSession({
   isPrimary = false,
   onDone,
 }: {
-  contact: ContactWithAddressesRow;
+  contact: ListedContact;
   /** The booked session to move. */
   appointment?: AppointmentRow;
   isPrimary?: boolean;

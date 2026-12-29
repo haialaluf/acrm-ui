@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import Avatar, { avatarHue } from "@/components/Avatar";
 import ListRow from "@/components/ListRow";
 import { useTranslation } from "@/hooks/useTranslation";
-import type { ContactWithAddressesRow } from "@/supabase/client";
+import type { ListedContact } from "@/supabase/client";
 import { contactPicture } from "@/utils/ContactAddressUtils";
 import RemovedBadge from "./RemovedBadge";
 import { nameInitials } from "@/utils/FormatUtils";
@@ -13,7 +13,7 @@ export default function ContactListItem({
   badge,
   ...row
 }: {
-  contact: ContactWithAddressesRow;
+  contact: ListedContact;
   /** Usually the one address this row stands for, formatted for display. */
   subtitle: ReactNode;
   badge?: ReactNode;

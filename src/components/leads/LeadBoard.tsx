@@ -1,7 +1,6 @@
 import { useState, type DragEvent, type ReactNode } from "react";
 import { X } from "lucide-react";
 import { useTranslation } from "@/hooks/useTranslation";
-import type { PipelineLead } from "@/queries/useLeads";
 import type { LeadFlow, LeadStage } from "@/supabase/client";
 import { isOpenPhase, stageToneStyle } from "@/utils/leads";
 import { AttemptDots, maxAttemptsOf, NextLine } from "./LeadBits";
@@ -11,6 +10,7 @@ import {
   ListHeader,
   useQueueCount,
   type LeadsView,
+  type LeadWithContact,
 } from "./LeadList";
 
 const DRAG_TYPE = "application/x-lead";
@@ -183,7 +183,7 @@ export default function LeadBoard({
   canSetup,
 }: {
   flow: LeadFlow;
-  leads: PipelineLead[];
+  leads: LeadWithContact[];
   onView: (view: LeadsView) => void;
   onOpen: (id: string) => void;
   onDropMove: (id: string, stageId: string) => void;

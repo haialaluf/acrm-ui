@@ -1,7 +1,4 @@
-import {
-  type ContactWithAddressesRow,
-  type TemplateData,
-} from "@/supabase/client";
+import { type ListedContact, type TemplateData } from "@/supabase/client";
 import * as fill from "@/components/templateFill/types";
 import type { OutboundChannel } from "@/hooks/useAccess";
 import {
@@ -50,7 +47,7 @@ export type Channel = OutboundChannel;
  * contact.
  */
 export type Recipient = {
-  contact: ContactWithAddressesRow;
+  contact: ListedContact;
   address: string;
   /** The address row's own status - `'inactive'` is this exact address being
    *  undeliverable, unrelated to the contact-wide opt-out in `contact.status`. */
@@ -59,7 +56,7 @@ export type Recipient = {
 
 /** Every address `channel` can reach this contact on, one Recipient each. */
 export function contactRecipients(
-  contact: ContactWithAddressesRow,
+  contact: ListedContact,
   channel: Channel,
 ): Recipient[] {
   return contactAddressRows(contact, channel).map((a) => ({
@@ -71,7 +68,7 @@ export function contactRecipients(
 
 /** Flatten contacts into the per-address rows the recipients step lists. */
 export function expandRecipients(
-  contacts: ContactWithAddressesRow[],
+  contacts: ListedContact[],
   channel: Channel,
 ): Recipient[] {
   return contacts.flatMap((c) => contactRecipients(c, channel));
@@ -84,7 +81,7 @@ export const isUnreachable = (r: Recipient) =>
 /** The address to message each contact on: their first that can be reached, so
  *  nobody gets the same message twice. */
 export function reachableAddresses(
-  contacts: ContactWithAddressesRow[],
+  contacts: ListedContact[],
   channel: Channel,
 ): string[] {
   return contacts.flatMap((c) => {
@@ -391,10 +388,7 @@ export function initVars(
   return out;
 }
 
-export function contactField(
-  c: ContactWithAddressesRow,
-  field: ContactField,
-): string {
+export function contactField(c: ListedContact, field: ContactField): string {
   if (field === "name") return c.name || "";
   if (field === "firstname") return c.firstname || "";
   if (field === "surname") return c.surname || "";
@@ -403,7 +397,7 @@ export function contactField(
   return "";
 }
 
-export function resolveVar(v: VarValue, c: ContactWithAddressesRow): string {
+export function resolveVar(v: VarValue, c: ListedContact): string {
   return v.mode === "static" ? v.static : contactField(c, v.field);
 }
 
@@ -412,7 +406,7 @@ export function fillTemplate(
   text: string | undefined,
   scope: fill.Scope,
   vars: Record<string, VarValue>,
-  c: ContactWithAddressesRow,
+  c: ListedContact,
 ): string {
   if (!text) return "";
   return text.replace(/\{\{(\d+)\}\}/g, (_, n) => {

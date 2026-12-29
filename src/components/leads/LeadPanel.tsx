@@ -15,7 +15,7 @@ import { useCurrentAgent } from "@/queries/useAgents";
 import { useCanCall } from "@/queries/useCalls";
 import { useAddContactNote, useContactNotes } from "@/queries/useContactNotes";
 import { useOrganizationsAddresses } from "@/queries/useOrganizationsAddresses";
-import { useMergedSubmissions, type PipelineLead } from "@/queries/useLeads";
+import { useMergedSubmissions } from "@/queries/useLeads";
 import type { LeadFlow, LeadNext, LeadStage } from "@/supabase/client";
 import { contactThreadKey } from "@/utils/ConversationUtils";
 import { formatPhoneNumber, ltrIsolate } from "@/utils/FormatUtils";
@@ -34,7 +34,12 @@ import {
   useFormatAgo,
 } from "./LeadBits";
 import NextCard from "./NextCard";
-import { LeadAvatar, leadName, leadPhone } from "./LeadList";
+import {
+  LeadAvatar,
+  leadName,
+  leadPhone,
+  type LeadWithContact,
+} from "./LeadList";
 import OutcomeForm, {
   type OutcomeIntent,
   type OutcomeSubmit,
@@ -165,7 +170,7 @@ export function OutcomeGrid({
   );
 }
 
-function History({ lead }: { lead: PipelineLead }) {
+function History({ lead }: { lead: LeadWithContact }) {
   const { translate: t } = useTranslation();
   const ago = useFormatAgo();
   const { data: me } = useCurrentAgent();
@@ -245,15 +250,15 @@ export default function LeadPanel({
   onSnooze,
 }: {
   flow: LeadFlow;
-  lead: PipelineLead | undefined;
+  lead: LeadWithContact | undefined;
   queueMode: boolean;
   onBack?: () => void;
   onClose?: () => void;
   initialIntent?: OutcomeIntent | null;
   saving: boolean;
   error: string | null;
-  onSubmit: (lead: PipelineLead, submit: OutcomeSubmit) => Promise<boolean>;
-  onSnooze: (lead: PipelineLead, next: LeadNext) => void;
+  onSubmit: (lead: LeadWithContact, submit: OutcomeSubmit) => Promise<boolean>;
+  onSnooze: (lead: LeadWithContact, next: LeadNext) => void;
 }) {
   const { translate: t } = useTranslation();
   const ago = useFormatAgo();

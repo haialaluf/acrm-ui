@@ -27,15 +27,11 @@ const draftLead = ({ contact }: Person): PipelineLead => {
     leadgen_id: "",
     contact_id: contact.id,
     created_time: now.toISOString(),
-    platform: null,
-    form_id: null,
     form_name: null,
     campaign_id: null,
-    adset_id: null,
     ad_id: null,
-    contact,
     pipeline: newPipeline(now),
-  } as PipelineLead;
+  };
 };
 
 /** Moving people along the process from their card, wherever it is open. */

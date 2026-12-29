@@ -237,6 +237,13 @@ export type ContactNoteRow =
 export type ContactWithAddressesRow = ContactRow & {
   addresses: ContactAddressRow[];
 };
+/** A contact as `useContacts` lists it. Read `useContact` for the rest. */
+export type ListedContact = Omit<ContactRow, "updated_at"> & {
+  addresses: Pick<
+    ContactAddressRow,
+    "service" | "address" | "status" | "extra"
+  >[];
+};
 export type ContactWithAddressesInsert = ContactInsert & {
   addresses: ContactAddressUpdate[];
 };

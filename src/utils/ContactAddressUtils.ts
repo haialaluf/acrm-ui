@@ -3,15 +3,14 @@ import {
   instagramHandle,
   ltrIsolate,
 } from "@/utils/FormatUtils";
-import type {
-  ContactAddressRow,
-  ContactWithAddressesRow,
-} from "@/supabase/client";
+import type { ListedContact } from "@/supabase/client";
+
+type ContactAddress = ListedContact["addresses"][number];
 
 /**
  * Reading a contact's phone number off its `contacts_addresses` rows.
  *
- * `useContacts` embeds `addresses:contacts_addresses(*)` ordered by `created_at`
+ * `useContacts` embeds the addresses ordered by `created_at`
  * with no service filter, so `addresses[0]` is "the oldest address", NOT "the
  * phone". That happened to be the same thing only while WhatsApp was the only
  * service ever written to that table - it stopped being true the moment email
@@ -30,8 +29,8 @@ import type {
 
 /** The contact's WhatsApp address row, if they have one. */
 export function contactPhoneRow(
-  contact: ContactWithAddressesRow,
-): ContactAddressRow | undefined {
+  contact: ListedContact,
+): ContactAddress | undefined {
   return contact.addresses?.find((a) => a.service === "whatsapp");
 }
 
@@ -48,25 +47,23 @@ export function contactPhoneRow(
  * first.
  */
 export function contactAddressRows(
-  contact: ContactWithAddressesRow,
+  contact: ListedContact,
   service: string,
-): ContactAddressRow[] {
+): ContactAddress[] {
   return (contact.addresses ?? []).filter((a) => a.service === service);
 }
 
 /** The contact's email address row, if they have one. */
 export function contactEmailRow(
-  contact: ContactWithAddressesRow,
-): ContactAddressRow | undefined {
+  contact: ListedContact,
+): ContactAddress | undefined {
   return contact.addresses?.find(
     (a) => a.service === "email" && a.status !== "inactive",
   );
 }
 
 /** The contact's phone number - the address of their WhatsApp row. */
-export function contactPhone(
-  contact: ContactWithAddressesRow,
-): string | undefined {
+export function contactPhone(contact: ListedContact): string | undefined {
   return contactPhoneRow(contact)?.address;
 }
 
@@ -78,9 +75,7 @@ export function contactPhone(
  * regardless of which channel the request came in on, not this row's status.
  * Use `contact.status` for that; this is address-level reachability only.
  */
-export function contactPhoneStatus(
-  contact: ContactWithAddressesRow,
-): string | undefined {
+export function contactPhoneStatus(contact: ListedContact): string | undefined {
   return contactPhoneRow(contact)?.status;
 }
 
@@ -94,9 +89,7 @@ export function contactPhoneStatus(
  * contact reachable" don't get a dead address back - use `contactEmailStatus`
  * if you need to know *why* it's excluded.
  */
-export function contactEmail(
-  contact: ContactWithAddressesRow,
-): string | undefined {
+export function contactEmail(contact: ListedContact): string | undefined {
   return contactEmailRow(contact)?.address;
 }
 
@@ -112,15 +105,13 @@ export function contactEmail(
  * go through `contactEmail` above - that excludes an inactive row, and this
  * is exactly the function that needs to see it.
  */
-export function contactEmailStatus(
-  contact: ContactWithAddressesRow,
-): string | undefined {
+export function contactEmailStatus(contact: ListedContact): string | undefined {
   return contact.addresses?.find((a) => a.service === "email")?.status;
 }
 
 /** The profile picture Meta returned for this address, if any. */
 export function addressPicture(
-  row: ContactAddressRow | null | undefined,
+  row: ContactAddress | null | undefined,
 ): string | undefined {
   const extra = row?.extra as { profile_picture_url?: string } | null;
   return extra?.profile_picture_url || undefined;
@@ -136,7 +127,7 @@ export function addressPicture(
  * back to initials for someone we plainly have a photo of.
  */
 export function contactPicture(
-  contact: { addresses?: ContactAddressRow[] | null } | null | undefined,
+  contact: { addresses?: ContactAddress[] | null } | null | undefined,
 ): string | undefined {
   for (const row of contact?.addresses ?? []) {
     const picture = addressPicture(row);
@@ -155,7 +146,7 @@ export function contactPicture(
  * inline at each call site.
  */
 export function contactAddressName(
-  row: ContactAddressRow | null | undefined,
+  row: ContactAddress | null | undefined,
 ): string | undefined {
   const extra = row?.extra;
 
@@ -217,7 +208,7 @@ export function contactFirstName(contact: ContactNames): string | null {
  * the caller supplies its own translated "No address".
  */
 export function contactDisplayAddress(
-  contact: ContactWithAddressesRow,
+  contact: ListedContact,
 ): string | undefined {
   const phone = contactPhone(contact);
 

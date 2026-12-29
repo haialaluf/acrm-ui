@@ -17,17 +17,15 @@ import {
 import useBoundStore from "@/stores/useBoundStore";
 import { CONFIG_STALE_TIME } from "./cacheConfig";
 import { inChunks } from "@/utils/groups";
+import { fetchAllPages } from "./fetchAllPages";
 import { queryKeys } from "./queryKeys";
 import { throwFunctionError } from "./throwFunctionError";
 
 const LEAD_COLUMNS =
-  "leadgen_id, contact_id, created_time, platform, form_id, form_name, campaign_id, adset_id, ad_id, pipeline, contact:contacts(id, name, source, addresses:contacts_addresses(service, address))";
+  "leadgen_id, contact_id, created_time, form_name, campaign_id, ad_id, pipeline";
 
-const PAGE_SIZE = 1000;
-
-async function fetchLeads(orgId: string) {
-  const rows = [];
-  for (let from = 0; ; from += PAGE_SIZE) {
+const fetchLeads = (orgId: string) =>
+  fetchAllPages(async (from, to) => {
     const { data } = await supabase
       .from("leads")
       .select(LEAD_COLUMNS)
@@ -35,12 +33,11 @@ async function fetchLeads(orgId: string) {
       .is("merged_into", null)
       .not("pipeline", "is", null)
       .order("created_time", { ascending: false })
-      .range(from, from + PAGE_SIZE - 1)
+      .order("leadgen_id")
+      .range(from, to)
       .throwOnError();
-    rows.push(...data);
-    if (data.length < PAGE_SIZE) return rows;
-  }
-}
+    return data;
+  });
 
 /** Small enough for one request to finish well within the time limit. */
 const BULK_SIZE = 200;

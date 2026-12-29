@@ -5,6 +5,7 @@ import { Workflow } from "lucide-react";
 import { TickContext } from "@/contexts/useTick";
 import { useTranslation } from "@/hooks/useTranslation";
 import { useCurrentAgent } from "@/queries/useAgents";
+import { useContacts } from "@/queries/useContacts";
 import { useLeadFlow, useLeads, type PipelineLead } from "@/queries/useLeads";
 import { isAdminRole } from "@/utils/roles";
 import { queueGroups } from "@/utils/leads";
@@ -33,7 +34,13 @@ export default function LeadsPage({
   const { data: me } = useCurrentAgent();
   const canSetup = isAdminRole(me?.extra?.role);
   const { data: flow, isPending: flowPending } = useLeadFlow();
-  const { data: leads = [], isPending: leadsPending } = useLeads();
+  const { data: pipelineLeads = [], isPending: leadsPending } = useLeads();
+  const { data: contacts } = useContacts();
+  const contactById = new Map(contacts?.map((c) => [c.id, c]));
+  const leads = pipelineLeads.map((lead) => ({
+    ...lead,
+    contact: contactById.get(lead.contact_id ?? ""),
+  }));
   const [drawer, setDrawer] = useState<{
     id: string;
     intent?: OutcomeIntent;

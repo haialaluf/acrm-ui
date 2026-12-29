@@ -12,6 +12,7 @@ import Avatar, { avatarHue } from "@/components/Avatar";
 import { TickContext } from "@/contexts/useTick";
 import { useTranslation } from "@/hooks/useTranslation";
 import type { PipelineLead } from "@/queries/useLeads";
+import type { ListedContact } from "@/supabase/client";
 import type { LeadFlow } from "@/supabase/client";
 import { isIncludedIn, nameInitials } from "@/utils/FormatUtils";
 import { queueGroups, stageOf, type QueueGroupId } from "@/utils/leads";
@@ -26,11 +27,15 @@ import {
 
 export type LeadsView = "queue" | "all" | "board";
 
-export const leadPhone = (lead: PipelineLead) =>
+export type LeadWithContact = PipelineLead & {
+  contact: ListedContact | undefined;
+};
+
+export const leadPhone = (lead: LeadWithContact) =>
   lead.contact?.addresses.find((a) => a.service === "whatsapp")?.address ??
   null;
 
-export const leadName = (lead: PipelineLead) =>
+export const leadName = (lead: LeadWithContact) =>
   lead.contact?.name || leadPhone(lead) || lead.leadgen_id;
 
 const GROUP_TITLES: Record<QueueGroupId, string> = {
@@ -41,7 +46,7 @@ const GROUP_TITLES: Record<QueueGroupId, string> = {
   waiting: "Waiting more than a week",
 };
 
-export function matchesLead(lead: PipelineLead, query: string) {
+export function matchesLead(lead: LeadWithContact, query: string) {
   if (!query) return true;
   const digits = query.replace(/\D/g, "").replace(/^0/, "");
   return (
@@ -55,7 +60,7 @@ export function LeadAvatar({
   lead,
   size,
 }: {
-  lead: PipelineLead;
+  lead: LeadWithContact;
   size: number;
 }) {
   return (
@@ -74,7 +79,7 @@ function LeadRow({
   selected,
   onOpen,
 }: {
-  lead: PipelineLead;
+  lead: LeadWithContact;
   flow: LeadFlow | null;
   selected: boolean;
   onOpen: () => void;
@@ -161,7 +166,7 @@ export default function LeadList({
   canSetup,
 }: {
   flow: LeadFlow | null;
-  leads: PipelineLead[];
+  leads: LeadWithContact[];
   view: Exclude<LeadsView, "board">;
   onView: (view: LeadsView) => void;
   selectedId: string | null;
@@ -183,7 +188,7 @@ export default function LeadList({
     (l) => !stageFilter || l.pipeline.stage === stageFilter,
   );
 
-  const row = (lead: PipelineLead) => (
+  const row = (lead: LeadWithContact) => (
     <LeadRow
       key={lead.leadgen_id}
       lead={lead}

@@ -5,7 +5,7 @@ import { ChevronDown, Search, SlidersHorizontal, X } from "lucide-react";
 import { useTranslation } from "@/hooks/useTranslation";
 import { useContactTags } from "@/queries/useContactTags";
 import { useContactSources, useSourceLabel } from "@/queries/useContactSources";
-import type { ContactWithAddressesRow } from "@/supabase/client";
+import type { ListedContact } from "@/supabase/client";
 import { datePickerTokens } from "@/components/antdTokens";
 import { DatePicker, RangePicker } from "@/components/DatePicker";
 import {
@@ -282,7 +282,7 @@ export function MoreFilterFields({
 interface ContactFilterProps {
   value: ContactFilterValue;
   onChange: (f: ContactFilterValue) => void;
-  contacts: ContactWithAddressesRow[];
+  contacts: ListedContact[];
   className?: string;
 }
 

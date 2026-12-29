@@ -12,7 +12,7 @@ import {
   useSessionReportRows,
   type SessionReportRow,
 } from "@/queries/useSessionReports";
-import type { ContactWithAddressesRow } from "@/supabase/client";
+import type { ListedContact } from "@/supabase/client";
 import HistoryEvent, { type HistoryEntry } from "./HistoryEvent";
 import { useOpenPatientScreen } from "./patientScreen";
 
@@ -26,7 +26,7 @@ export function useSessionEntries({
   when,
   enabled,
 }: {
-  contact: ContactWithAddressesRow;
+  contact: ListedContact;
   appointments: AppointmentRow[];
   when: (at: string) => string;
   /** Off for a company, whose meetings have no reports. */

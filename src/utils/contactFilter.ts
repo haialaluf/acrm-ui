@@ -1,4 +1,4 @@
-import type { ContactWithAddressesRow } from "@/supabase/client";
+import type { ListedContact } from "@/supabase/client";
 import { contactEmail } from "./ContactAddressUtils";
 
 /**
@@ -59,13 +59,13 @@ export function activeFilterCount(f: ContactFilterValue): number {
   );
 }
 
-export function applyContactFilter<T extends ContactWithAddressesRow>(
+export function applyContactFilter<T extends ListedContact>(
   contacts: T[],
   f: ContactFilterValue,
   /** Recency predicate from `useContactActivityMatch` - resolves the four
    *  `*Since` fields server-side. Omitted / null when no recency filter is set
    *  or its queries are still loading, in which case that dimension is skipped. */
-  activityMatch?: ((contact: ContactWithAddressesRow) => boolean) | null,
+  activityMatch?: ((contact: ListedContact) => boolean) | null,
 ): T[] {
   const q = f.search.trim().toLowerCase().replace(/\s/g, "");
   const digits = /^[\d+()-]+$/.test(q)

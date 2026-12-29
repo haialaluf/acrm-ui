@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/supabase/client";
-import type { ContactWithAddressesRow } from "@/supabase/client";
+import type { ListedContact } from "@/supabase/client";
 import useBoundStore from "@/stores/useBoundStore";
 import type { ContactFilterValue } from "@/utils/contactFilter";
 import { queryKeys } from "./queryKeys";
@@ -157,7 +157,7 @@ async function addressesActiveSince(
  * contact's addresses appear in the active-since set" rather than a lookup.
  */
 export function useContactActivityMatch(filter: ContactFilterValue): {
-  match: ((contact: ContactWithAddressesRow) => boolean) | null;
+  match: ((contact: ListedContact) => boolean) | null;
   isLoading: boolean;
   isError: boolean;
 } {
@@ -204,7 +204,7 @@ export function useContactActivityMatch(filter: ContactFilterValue): {
     if (!anyActive || !query.data) return null;
     const { recv, notRecv, sent, notSent } = query.data;
 
-    return (contact: ContactWithAddressesRow) => {
+    return (contact: ListedContact) => {
       const addrs = (contact.addresses ?? []).map((a) => a.address);
       if (recv && !addrs.some((a) => recv.has(a))) return false;
       if (notRecv && addrs.some((a) => notRecv.has(a))) return false;

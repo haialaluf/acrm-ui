@@ -1,5 +1,5 @@
 import type {
-  ContactWithAddressesRow,
+  ListedContact,
   EmailTemplateVariable,
   EmailVariableField,
 } from "@/supabase/client";
@@ -39,7 +39,7 @@ export type Resolution = {
  * contact itself - hence the reach into `addresses` for it.
  */
 export function contactValues(
-  contact?: ContactWithAddressesRow,
+  contact?: ListedContact,
 ): Partial<Record<EmailVariableField, string>> {
   if (!contact) return {};
 

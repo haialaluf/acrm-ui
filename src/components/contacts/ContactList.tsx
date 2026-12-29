@@ -1,6 +1,6 @@
 import { useEffect, useEffectEvent, useRef, type ReactNode } from "react";
 import { useVirtualizer } from "@tanstack/react-virtual";
-import type { ContactWithAddressesRow } from "@/supabase/client";
+import type { ListedContact } from "@/supabase/client";
 import Checkbox from "@/components/Checkbox";
 import ListRow from "@/components/ListRow";
 import ColumnTitle from "@/components/table/ColumnTitle";
@@ -21,7 +21,7 @@ import ContactListItem from "./ContactListItem";
 export type ContactRow = {
   kind: "contact";
   key: string;
-  contact: ContactWithAddressesRow;
+  contact: ListedContact;
   subtitle: ReactNode;
   /** Ends the name's line, leaving the line under it whole. */
   badge?: ReactNode;

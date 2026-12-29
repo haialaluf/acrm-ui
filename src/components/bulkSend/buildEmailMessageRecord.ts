@@ -1,5 +1,5 @@
 import {
-  type ContactWithAddressesRow,
+  type ListedContact,
   type ConversationRow,
   type EmailTemplateRow,
   type EmailTemplateVariable,
@@ -39,7 +39,7 @@ export function buildEmailMessageRecord({
   agentId,
   scheduledAt,
 }: {
-  contact: ContactWithAddressesRow;
+  contact: ListedContact;
   conv: ConversationRow;
   template: EmailTemplateRow;
   /** The template's bindings with this send's fallback overrides applied. */

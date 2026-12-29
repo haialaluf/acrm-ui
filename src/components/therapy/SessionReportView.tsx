@@ -19,7 +19,7 @@ import { Btn, Chip, IconBtn } from "@/components/leads/LeadBits";
 import { useMomentPlayer } from "./useMomentPlayer";
 import { useTranslation } from "@/hooks/useTranslation";
 import { useContactAppointments } from "@/queries/useContactAppointments";
-import type { ContactWithAddressesRow } from "@/supabase/client";
+import type { ListedContact } from "@/supabase/client";
 import { fill } from "@/utils/fill";
 import type { SessionReport } from "./therapyStore";
 import {
@@ -79,7 +79,7 @@ export default function SessionReportView({
   focusLine,
 }: {
   report: SessionReport;
-  contact: ContactWithAddressesRow;
+  contact: ListedContact;
   /** Shows a way back in the header. */
   onBack?: () => void;
   onClose: () => void;

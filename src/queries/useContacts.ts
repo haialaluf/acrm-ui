@@ -7,6 +7,7 @@ import {
 } from "@tanstack/react-query";
 import {
   type ContactAddressRow,
+  type ListedContact,
   type ContactWithAddressesInsert,
   type ContactWithAddressesRow,
   type ContactWithAddressesUpdate,
@@ -19,6 +20,7 @@ import { groupBy, inChunks } from "@/utils/groups";
 import { normalizePhoneNumber } from "@/utils/FormatUtils";
 import type { AddressConflict } from "@/hooks/useAddressConflicts";
 import { CONTACT_STALE_TIME } from "./cacheConfig";
+import { fetchAllPages } from "./fetchAllPages";
 import { queryKeys } from "./queryKeys";
 import { throwFunctionError } from "./throwFunctionError";
 import { updateCachedLeads } from "./useLeads";
@@ -30,6 +32,12 @@ import { forgetPatientChats } from "@/components/therapy/therapyStore";
 const CHUNK_SIZE = 200;
 
 const CONTACT_WITH_ADDRESSES = "*, addresses:contacts_addresses(*)";
+
+/** What `ListedContact` holds, except the organization, which is the one asked
+ *  for. The menu loads the whole list on every page, so a field added here is
+ *  downloaded for every contact of the workspace. */
+const CONTACT_LIST_COLUMNS =
+  "id, name, firstname, surname, status, tags, source, assigned_to, created_at, archived_at, extra, addresses:contacts_addresses(service, address, status, extra)";
 
 type OrgId = string | null | undefined;
 
@@ -59,6 +67,30 @@ async function fetchContactRow(orgId: string, id: string) {
     .throwOnError();
 
   return data as ContactWithAddressesRow;
+}
+
+/** The addresses these contacts hold, from the list and from the full record of
+ *  any that was opened: the list may not have loaded, or may be older. */
+function cachedAddresses(
+  queryClient: QueryClient,
+  orgId: OrgId,
+  ids: string[],
+) {
+  const wanted = new Set(ids);
+  const list = queryClient.getQueryData<{ data: ListedContact[] }>(
+    queryKeys.contacts.all(orgId),
+  );
+  const opened = ids.map(
+    (id) =>
+      queryClient.getQueryData<{ data: ContactWithAddressesRow }>(
+        queryKeys.contacts.detail(orgId, id),
+      )?.data,
+  );
+  return new Set(
+    [...(list?.data ?? []).filter((c) => wanted.has(c.id)), ...opened].flatMap(
+      (contact) => contact?.addresses.map((a) => a.address) ?? [],
+    ),
+  );
 }
 
 /** The owner shown against an address in the Instagram picker's list. */
@@ -103,11 +135,11 @@ function forgetAddresses(
  * Write one contact into every cache that holds it, in place of invalidating
  * the org's contact queries.
  *
- * `useContacts` is a full paginated read of every contact in the org (1000 a
- * page, addresses embedded), so invalidating it made a one-field save cost a
- * re-download of the whole book - and the sidebar's per-address queries went
- * with it. Nothing here refetches: `row` is the stored truth, and every cache
- * keyed off it is rewritten from that one value.
+ * `useContacts` is a full paginated read of every contact in the org, so
+ * invalidating it made a one-field save cost a re-download of the whole book -
+ * and the sidebar's per-address queries went with it. Nothing here refetches:
+ * `row` is the stored truth, and every cache keyed off it is rewritten from
+ * that one value.
  *
  * `mergedIds` are contacts `upsert_contact` folded into this one and deleted;
  * their addresses are already part of `row`, but their leads and sessions now
@@ -120,14 +152,10 @@ function putContactInCaches(
   mergedIds: string[] = [],
 ) {
   const detailKey = queryKeys.contacts.detail(orgId, row.id);
-  const previous = queryClient.getQueryData<{
-    data: ContactWithAddressesRow;
-  }>(detailKey)?.data;
+  const previous = cachedAddresses(queryClient, orgId, [row.id]);
 
   const live = new Set(row.addresses.map((a) => a.address));
-  const dropped = (previous?.addresses ?? [])
-    .map((a) => a.address)
-    .filter((address) => !live.has(address));
+  const dropped = [...previous].filter((address) => !live.has(address));
 
   queryClient.setQueryData(detailKey, { data: row });
   queryClient.setQueryData(queryKeys.contacts.addresses(orgId, row.id), {
@@ -145,7 +173,7 @@ function putContactInCaches(
       void queryClient.invalidateQueries({ queryKey });
     }
   }
-  queryClient.setQueryData<{ data: ContactWithAddressesRow[] }>(
+  queryClient.setQueryData<{ data: ListedContact[] }>(
     queryKeys.contacts.all(orgId),
     (prev) => {
       if (!prev) return prev;
@@ -236,32 +264,17 @@ function dropContactsFromCaches(
   void queryClient.invalidateQueries({
     queryKey: queryKeys.apiLeads.recent(orgId),
   });
-  const listKey = queryKeys.contacts.all(orgId);
-  const list = queryClient.getQueryData<{ data: ContactWithAddressesRow[] }>(
-    listKey,
-  );
+  const addresses = cachedAddresses(queryClient, orgId, ids);
 
-  const addresses = new Set<string>();
   for (const id of ids) {
-    const cached = queryClient.getQueryData<{
-      data: ContactWithAddressesRow;
-    }>(queryKeys.contacts.detail(orgId, id))?.data;
-    for (const address of cached?.addresses ?? [])
-      addresses.add(address.address);
     queryClient.removeQueries({
       queryKey: queryKeys.contacts.detail(orgId, id),
     });
   }
-  for (const contact of list?.data ?? []) {
-    if (!gone.has(contact.id)) continue;
-    for (const address of contact.addresses) addresses.add(address.address);
-  }
-
-  if (list) {
-    queryClient.setQueryData(listKey, {
-      data: list.data.filter((c) => !gone.has(c.id)),
-    });
-  }
+  queryClient.setQueryData<{ data: ListedContact[] }>(
+    queryKeys.contacts.all(orgId),
+    (list) => list && { data: list.data.filter((c) => !gone.has(c.id)) },
+  );
 
   forgetAddresses(queryClient, orgId, [...addresses]);
   setInstagramAddressOwners(queryClient, orgId, [...addresses], null);
@@ -332,43 +345,30 @@ export function useContactByAddress(address: string | null | undefined) {
 export function useContacts() {
   const userId = useBoundStore((state) => state.ui.user?.id);
   const orgId = useBoundStore((state) => state.ui.activeOrgId);
-  const queryClient = useQueryClient();
 
   return useQuery({
     queryKey: queryKeys.contacts.all(orgId),
-    queryFn: async () => {
-      const PAGE_SIZE = 1000;
-      let allData: ContactWithAddressesRow[] = [];
-      let offset = 0;
-
-      while (true) {
-        const { data: page } = await supabase
+    queryFn: async () => ({
+      data: await fetchAllPages(async (from, to) => {
+        const { data } = await supabase
           .from("contacts")
-          .select("*, addresses:contacts_addresses(*)")
+          .select(CONTACT_LIST_COLUMNS)
           .eq("organization_id", orgId!)
           .is("archived_at", null)
           .order("name", { ascending: true })
+          .order("id")
           .order("created_at", {
             referencedTable: "addresses",
             ascending: true,
           })
-          .range(offset, offset + PAGE_SIZE - 1)
+          .range(from, to)
           .throwOnError();
-
-        allData = [...allData, ...(page as ContactWithAddressesRow[])];
-        if (page.length < PAGE_SIZE) break;
-        offset += PAGE_SIZE;
-      }
-
-      // Seed individual contact cache entries
-      for (const contact of allData) {
-        queryClient.setQueryData(queryKeys.contacts.detail(orgId, contact.id), {
-          data: contact,
-        });
-      }
-
-      return { data: allData };
-    },
+        return data.map((contact) => ({
+          ...contact,
+          organization_id: orgId!,
+        })) as ListedContact[];
+      }),
+    }),
     enabled: !!userId && !!orgId,
     select: (data) => data.data,
     staleTime: CONTACT_STALE_TIME,
@@ -736,7 +736,7 @@ function putTagsInCaches(
   contacts: ContactTags[],
 ) {
   const tagsOf = new Map(contacts.map((c) => [c.id, c.tags]));
-  queryClient.setQueryData<{ data: ContactWithAddressesRow[] }>(
+  queryClient.setQueryData<{ data: ListedContact[] }>(
     queryKeys.contacts.all(orgId),
     (list) =>
       list && {
@@ -769,7 +769,7 @@ function putAssigneesInCaches(
       ? { ...contact, assigned_to: assigneeOf.get(contact.id)! }
       : contact;
 
-  queryClient.setQueryData<{ data: ContactWithAddressesRow[] }>(
+  queryClient.setQueryData<{ data: ListedContact[] }>(
     queryKeys.contacts.all(orgId),
     (list) => list && { data: list.data.map(assign) },
   );
@@ -867,11 +867,8 @@ function removeContactChats(
           : [],
       ),
   );
-  for (const id of contactIds) {
-    const contact = queryClient.getQueryData<{ data: ContactWithAddressesRow }>(
-      queryKeys.contacts.detail(orgId, id),
-    )?.data;
-    for (const { address } of contact?.addresses ?? []) addresses.add(address);
+  for (const address of cachedAddresses(queryClient, orgId, contactIds)) {
+    addresses.add(address);
   }
 
   const { conversations, removeThread } = useBoundStore.getState().chat;
@@ -981,7 +978,7 @@ export function useArchiveContacts() {
     onSuccess: (_data, ids) => {
       if (orgId) forgetPatientChats(orgId, ids);
       const gone = new Set(ids);
-      queryClient.setQueryData<{ data: ContactWithAddressesRow[] }>(
+      queryClient.setQueryData<{ data: ListedContact[] }>(
         queryKeys.contacts.all(orgId),
         (list) => list && { data: list.data.filter((c) => !gone.has(c.id)) },
       );

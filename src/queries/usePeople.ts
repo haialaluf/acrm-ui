@@ -2,7 +2,7 @@ import { useContext, useEffect } from "react";
 import type { Dayjs } from "dayjs";
 import { TickContext } from "@/contexts/useTick";
 import { useWorkspace } from "@/hooks/useWorkspace";
-import type { ContactWithAddressesRow } from "@/supabase/client";
+import type { ListedContact } from "@/supabase/client";
 import {
   buildPeople,
   type PeopleData,
@@ -20,8 +20,8 @@ import {
 import { useReportLabels, type ReportLabel } from "./useSessionReports";
 
 type Inputs = [
-  contacts: ContactWithAddressesRow[] | undefined,
-  archived: ContactWithAddressesRow[] | undefined,
+  contacts: ListedContact[] | undefined,
+  archived: ListedContact[] | undefined,
   leads: PeopleData["leads"] | undefined,
   flow: PeopleData["flow"] | undefined,
   isTherapy: boolean,
