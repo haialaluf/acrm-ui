@@ -15,6 +15,8 @@ import { LANGUAGE_LABELS, SUPPORTED_LANGUAGES } from "@/stores/uiSlice";
 import HeaderButton from "@/components/HeaderButton";
 import CallRecordingSetting from "@/components/calls/CallRecordingSetting";
 import SelectField from "@/components/SelectField";
+import ThemeField from "@/components/settings/ThemeField";
+import { DEFAULT_THEME } from "@/themes/registry";
 import Switch from "@/components/Switch";
 import TextAreaField from "@/components/TextAreaField";
 import SectionField from "@/components/SectionField";
@@ -86,6 +88,7 @@ function EditOrganization() {
         workspace_type: org.extra?.workspace_type || "company",
         people_term: org.extra?.people_term || "patients",
         currency: org.extra?.currency || "ILS",
+        theme: org.extra?.theme || DEFAULT_THEME,
         data_region: org.extra?.data_region,
         ask_ai_location: org.extra?.ask_ai_location || "eu",
         clinical_suggestions: org.extra?.clinical_suggestions || "strict",
@@ -253,6 +256,19 @@ function EditOrganization() {
               })}
             />
           </label>
+
+          <Controller
+            control={control}
+            name="extra.theme"
+            render={({ field }) => (
+              <ThemeField
+                value={field.value ?? DEFAULT_THEME}
+                savedValue={org?.extra?.theme ?? DEFAULT_THEME}
+                onChange={field.onChange}
+                disabled={!isOwner}
+              />
+            )}
+          />
 
           <div className="flex flex-col gap-[8px]">
             <SelectField

@@ -350,7 +350,7 @@ function Setup({
           <button
             type="button"
             disabled={!template || phase === "starting"}
-            className="h-[48px] rounded-full bg-destructive text-white text-[16px] font-medium flex items-center justify-center gap-[8px] disabled:opacity-50"
+            className="h-[48px] rounded-full bg-destructive text-on-color text-[16px] font-medium flex items-center justify-center gap-[8px] disabled:opacity-50"
             onClick={begin}
           >
             <Mic className="w-[18px] h-[18px]" />
@@ -445,7 +445,7 @@ function Live() {
             {state.paused ? t("Resume") : t("Pause")}
           </button>
           <button type="button" className={control} onClick={() => void stop()}>
-            <span className="w-[72px] h-[72px] -mt-[8px] rounded-full bg-destructive text-white flex items-center justify-center shadow-lg">
+            <span className="w-[72px] h-[72px] -mt-[8px] rounded-full bg-destructive text-on-color flex items-center justify-center shadow-lg">
               <Square className="w-[24px] h-[24px] fill-current" />
             </span>
             {t("Finish and write")}

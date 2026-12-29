@@ -70,7 +70,7 @@ export function InsertMenu({
                       onClick={() => onPick(type)}
                     >
                       <span
-                        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-white"
+                        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-on-color"
                         style={{ background: meta.tint }}
                       >
                         <Icon className="h-4 w-4" />
@@ -110,7 +110,7 @@ export function InsertMenu({
                   onClick={() => onPick(type)}
                 >
                   <span
-                    className="flex h-6 w-6 shrink-0 items-center justify-center rounded-[7px] text-white"
+                    className="flex h-6 w-6 shrink-0 items-center justify-center rounded-[7px] text-on-color"
                     style={{ background: meta.tint }}
                   >
                     <Icon className="h-[13px] w-[13px]" />

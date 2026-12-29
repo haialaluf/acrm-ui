@@ -74,7 +74,7 @@ function NodeCard({
       }
     >
       <span
-        className="flex h-[30px] w-[30px] shrink-0 items-center justify-center rounded-lg text-white"
+        className="flex h-[30px] w-[30px] shrink-0 items-center justify-center rounded-lg text-on-color"
         style={{ background: info.tint }}
       >
         <Icon className="h-[17px] w-[17px]" />

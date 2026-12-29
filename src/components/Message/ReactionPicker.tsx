@@ -3,6 +3,7 @@ import { Plus, SmilePlus } from "lucide-react";
 import { Tooltip } from "antd";
 import EmojiPickerPopover from "@/components/templateEditor/EmojiPickerPopover";
 import { useTranslation } from "@/hooks/useTranslation";
+import { useTheme } from "@/contexts/ThemeContext";
 import { QUICK_REACTIONS } from "@/utils/reactions";
 
 /**
@@ -39,7 +40,7 @@ export default function ReactionPicker({
   // hover and long press only bring the button out.
   const [open, setOpen] = useState(false);
 
-  const dark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+  const { isDark: dark } = useTheme();
 
   /* Dismissing an open bar. A backdrop element cannot do this job here: the
      chat list positions every row with a `transform`, which makes it the

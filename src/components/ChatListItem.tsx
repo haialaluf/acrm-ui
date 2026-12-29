@@ -57,13 +57,16 @@ function statusIcon(status: OutgoingStatus, t: (text: string) => string) {
 
 function severityClass(hours: number) {
   if (hours < 6) {
-    return { text: "text-success-strong", bg: "bg-green-600" }; // First six hours (green)
+    return { text: "text-success-strong", bg: "bg-green-600 text-white" }; // First six hours (green)
   } else if (hours < 12) {
-    return { text: "text-warning-strong", bg: "bg-amber-600" }; // Second six hours (yellow)
+    return { text: "text-warning-strong", bg: "bg-amber-600 text-white" }; // Second six hours (yellow)
   } else if (hours < 24) {
-    return { text: "text-destructive-strong", bg: "bg-red-600" }; // Remaining twelve hours (red)
+    return { text: "text-destructive-strong", bg: "bg-red-600 text-white" }; // Remaining twelve hours (red)
   } else {
-    return { text: "text-muted-foreground", bg: "bg-muted-foreground" }; // Overdue (gray)
+    return {
+      text: "text-muted-foreground",
+      bg: "bg-muted-foreground text-background",
+    }; // Overdue (gray)
   }
 }
 
@@ -319,7 +322,7 @@ export default function ChatListItem({ itemId }: { itemId: string }) {
                 {unread.count > 0 && (
                   <div className="ms-[6px]">
                     <span
-                      className={`font-bold text-[12px] text-white rounded-full py-[2px] px-[6px] tabular-nums ${severity.bg}`}
+                      className={`font-bold text-[12px] rounded-full py-[2px] px-[6px] tabular-nums ${severity.bg}`}
                     >
                       {unread.count}
                     </span>

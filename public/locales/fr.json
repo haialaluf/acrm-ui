@@ -2772,5 +2772,12 @@
   "Added to {stage}": "Ajoutés à {stage}",
   "Saved, but not added to the process": "Enregistrés, mais pas ajoutés au parcours",
   "The details were saved, but the lead was not opened": "Les informations sont enregistrées, mais le prospect n'a pas été créé",
-  "Try again, or cancel and add them later from their card.": "Réessayez, ou annulez et faites-le plus tard depuis la fiche."
+  "Try again, or cancel and add them later from their card.": "Réessayez, ou annulez et faites-le plus tard depuis la fiche.",
+  "App colors": "Couleurs de l'application",
+  "Classic colors": "Couleurs classiques",
+  "Bold colors": "Couleurs contrastées",
+  "Soft, light greens.": "Des verts doux et clairs.",
+  "Strong colors and darker text. Easier to read.": "Des couleurs fortes et un texte plus foncé. Plus facile à lire.",
+  "This is how it will look. Press Update to use it for everyone in the organization.": "Voici le résultat. Appuyez sur « Mettre à jour » pour l'appliquer à toute l'organisation.",
+  "Everyone in the organization sees these colors.": "Toute l'organisation voit ces couleurs."
 }

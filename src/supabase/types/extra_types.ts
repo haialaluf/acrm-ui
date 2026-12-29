@@ -89,7 +89,11 @@ export type OrganizationExtra = {
   // super_admin can change it. Absent = "strict". See clinical_rules.ts.
   clinical_suggestions?: ClinicalSuggestions;
   lead_flow?: LeadFlow;
+  // The app's colors for everyone in the organization. Absent = "classic".
+  theme?: AppTheme;
 };
+
+export type AppTheme = "classic" | "bold";
 
 export type DataRegion = "il" | "se";
 export type AskAiLocation = "stockholm" | "eu";

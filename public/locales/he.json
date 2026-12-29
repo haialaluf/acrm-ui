@@ -2828,5 +2828,12 @@
   "Added to {stage}": "נכנסו לשלב {stage}",
   "Saved, but not added to the process": "נשמרו, אבל לא נכנסו לתהליך",
   "The details were saved, but the lead was not opened": "הפרטים נשמרו, אבל הליד לא נפתח",
-  "Try again, or cancel and add them later from their card.": "אפשר לנסות שוב, או לבטל ולהוסיף מאוחר יותר מהכרטיס."
+  "Try again, or cancel and add them later from their card.": "אפשר לנסות שוב, או לבטל ולהוסיף מאוחר יותר מהכרטיס.",
+  "App colors": "צבעי האפליקציה",
+  "Classic colors": "צבעים קלאסיים",
+  "Bold colors": "צבעים בולטים",
+  "Soft, light greens.": "גוונים ירוקים, רכים ובהירים.",
+  "Strong colors and darker text. Easier to read.": "צבעים חזקים וטקסט כהה יותר. קל יותר לקריאה.",
+  "This is how it will look. Press Update to use it for everyone in the organization.": "כך זה ייראה. לחיצה על \"עדכון\" תחיל את הצבעים על כל הארגון.",
+  "Everyone in the organization sees these colors.": "כל מי שבארגון רואה את הצבעים האלה."
 }

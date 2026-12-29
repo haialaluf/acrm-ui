@@ -144,7 +144,8 @@ export default function WaitingRecordings({
                       type="button"
                       disabled={busy}
                       className={
-                        button + " bg-primary text-white border-primary"
+                        button +
+                        " bg-primary text-primary-foreground border-primary"
                       }
                       onClick={() => void act(r, () => makeReport(r))}
                     >
@@ -155,7 +156,8 @@ export default function WaitingRecordings({
                       type="button"
                       disabled={busy || !templates.length}
                       className={
-                        button + " bg-primary text-white border-primary"
+                        button +
+                        " bg-primary text-primary-foreground border-primary"
                       }
                       onClick={() => void act(r, () => writeByHand(r))}
                     >

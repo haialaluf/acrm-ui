@@ -181,7 +181,7 @@ export default function AutomationEditor({ id }: { id: string }) {
   const drawerHeader = (
     <div className="flex items-start gap-[11px]">
       <span
-        className="flex h-[30px] w-[30px] shrink-0 items-center justify-center rounded-lg text-white"
+        className="flex h-[30px] w-[30px] shrink-0 items-center justify-center rounded-lg text-on-color"
         style={{ background: info.tint }}
       >
         <InfoIcon className="h-[17px] w-[17px]" />
@@ -222,7 +222,7 @@ export default function AutomationEditor({ id }: { id: string }) {
       className={
         "rounded-lg border px-[10px] py-[5px] text-[12.5px] disabled:opacity-45 max-md:px-5 max-md:py-[10px] max-md:text-[15px] max-md:font-medium " +
         (dirty
-          ? "max-md:border-primary max-md:bg-primary max-md:text-white md:border-border md:bg-card md:hover:bg-muted"
+          ? "max-md:border-primary max-md:bg-primary max-md:text-primary-foreground md:border-border md:bg-card md:hover:bg-muted"
           : "border-border bg-card hover:bg-muted")
       }
       onClick={async () => {

@@ -76,7 +76,7 @@ export function StageTrack({
               style={stageToneStyle(s)}
               className={`stage-tone grow basis-0 h-[30px] px-[8px] text-[12px] truncate first:rounded-s-full last:rounded-e-full transition-colors ${
                 current
-                  ? "bg-[var(--stage-dot)] text-white font-semibold cursor-default"
+                  ? "bg-[var(--stage-dot)] text-on-color font-semibold cursor-default"
                   : past
                     ? "bg-[var(--stage-line)] text-[var(--stage-fg)]"
                     : "bg-muted text-muted-foreground hover:brightness-95"

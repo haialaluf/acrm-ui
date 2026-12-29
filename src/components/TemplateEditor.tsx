@@ -36,6 +36,7 @@ import { useCreateTemplate, useUpdateTemplate } from "@/queries/useTemplates";
 import { useSetMessagePreview } from "@/hooks/useMessagePreview";
 import { useFormDraft } from "@/hooks/useFormDraft";
 import { useSignedMediaUrl } from "@/hooks/useSignedMediaUrl";
+import { useTheme } from "@/contexts/ThemeContext";
 import { isRtl, type Language } from "@/stores/uiSlice";
 import useBoundStore from "@/stores/useBoundStore";
 
@@ -144,9 +145,7 @@ export default function TemplateEditor({
   const buttons = watch("buttons");
 
   const bodyVarNumbers = getVarNumbers(body);
-  const appDark =
-    typeof document !== "undefined" &&
-    document.documentElement.classList.contains("dark");
+  const { isDark: appDark } = useTheme();
 
   // Keep the bodyVariables rows in sync with the {{n}} found in the body.
   useEffect(() => {
