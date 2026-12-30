@@ -123,7 +123,10 @@ export const READY_BLOCKS: { group: string; blocks: Draft[] }[] = [
   },
   {
     group: "Accounts",
-    blocks: [{ measure: "health", view: "status", size: 2 }],
+    blocks: [
+      { measure: "health", view: "status", size: 2 },
+      { measure: "meta_cost", view: "table", size: 2 },
+    ],
   },
 ];
 

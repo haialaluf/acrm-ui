@@ -13,6 +13,7 @@ import {
   Inbox,
   Package,
   Percent,
+  ReceiptText,
   Send,
   Sigma,
   Table,
@@ -189,6 +190,14 @@ export const MEASURES: Record<string, Measure> = {
     by: [],
     isSum: false,
   },
+  meta_cost: {
+    label: "Estimated WhatsApp cost (Meta)",
+    group: "Accounts",
+    icon: ReceiptText,
+    format: "money",
+    by: [],
+    isSum: true,
+  },
 };
 
 const BY_LABELS: Record<string, string> = {
@@ -226,8 +235,12 @@ export const VIEWS: Record<DashboardView, { label: string; icon: LucideIcon }> =
 export const isMessages = (measure: string) =>
   MEASURES[measure]?.group === "Messages";
 
+/** Blocks that load by themselves, not from the dashboard's numbers. */
+export const isAboutAccounts = (measure: string) =>
+  MEASURES[measure]?.group === "Accounts";
+
 const isAboutLeads = (measure: string) =>
-  !isMessages(measure) && measure !== "health";
+  !isMessages(measure) && !isAboutAccounts(measure);
 
 /** Leads come in, and are counted, before there are stages to move them in. */
 const needsFlow = ({ measure, by }: Pick<DashboardBlock, "measure" | "by">) =>
@@ -380,6 +393,7 @@ export function blockTitle(block: DashboardBlock, flow: LeadFlow | null, t: T) {
 
 export function viewsOf({ measure, by }: DashboardBlock): DashboardView[] {
   if (measure === "health") return ["status"];
+  if (measure === "meta_cost") return ["table"];
   if (!by) return ["number", "goal"];
   if (by === "day") return ["line", "columns", "table"];
   if (by === "hour") return ["columns", "table"];
@@ -450,8 +464,8 @@ export function blockProblem(
     }
   }
   if (
-    isMessages(block.measure) &&
-    block.by === "agent" &&
+    (block.measure === "meta_cost" ||
+      (isMessages(block.measure) && block.by === "agent")) &&
     days > LONGEST_FOR_READING
   ) {
     return "Available for up to 90 days.";

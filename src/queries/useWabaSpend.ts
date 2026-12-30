@@ -33,6 +33,10 @@ export type WabaSpend = {
   } | null;
 };
 
+/** What billing.costs prices WhatsApp messages in, so what an estimate is in,
+ *  whatever currency the account itself is billed in. */
+export const RATE_CARD_CURRENCY = "USD";
+
 /** One (category, pricing type, source) group behind an estimate. */
 export type SpendBreakdown = {
   /** marketing | utility | authentication | service | … */

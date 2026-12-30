@@ -2971,5 +2971,14 @@
   "p.": "pág.",
   "Waiting for your microphone…": "Esperando el micrófono…",
   "Call answered": "Llamada contestada",
-  "Call didn't connect": "La llamada no se conectó"
+  "Call didn't connect": "La llamada no se conectó",
+  "Estimated WhatsApp cost (Meta)": "Costo estimado de WhatsApp (Meta)",
+  "Marketing messages": "Mensajes de marketing",
+  "Update messages": "Mensajes de actualización",
+  "Verification codes": "Códigos de verificación",
+  "Replies in chats": "Respuestas en los chats",
+  "The amount Meta reports for WhatsApp messages.": "El importe que informa Meta por los mensajes de WhatsApp.",
+  "An estimate by the messages sent and Meta's price list, before VAT. The final charge is set by Meta.": "Una estimación según los mensajes enviados y la lista de precios de Meta, sin IVA. Meta determina el cargo final.",
+  "{n} charged messages": "{n} mensajes con cargo",
+  "Not including {n} messages to countries with no price yet": "No incluye {n} mensajes a países sin tarifa todavía"
 }

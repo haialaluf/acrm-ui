@@ -12,7 +12,7 @@ import {
   type RiskLevel,
 } from "./healthState";
 import type { MetricsAggregate } from "./metrics";
-import type { WabaSpend } from "@/queries/useWabaSpend";
+import { RATE_CARD_CURRENCY, type WabaSpend } from "@/queries/useWabaSpend";
 import { TONE, type Tone } from "@/components/tones";
 import { formatCurrency, formatNumber } from "@/utils/numbers";
 
@@ -168,7 +168,7 @@ function spendTileContent(
       label: t("Amount spent"),
       // The tilde and "Estimated" carry the caveat: this is our arithmetic
       // over our own send log, not a figure Meta ever confirmed.
-      value: `${formatCurrency(amount, spend.currency)}`,
+      value: `${formatCurrency(amount, RATE_CARD_CURRENCY)}`,
       note: `${t("Estimated Meta-billed cost")} ${window}${gap}`,
     };
   }

@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import PeriodPicker from "@/components/PeriodPicker";
 import RefreshControl from "@/components/RefreshControl";
 import StatsPanel from "@/components/stats/StatsPanel";
+import { useIntegrations } from "@/hooks/useIntegrations";
 import { usePageRefresh } from "@/hooks/usePageRefresh";
 import { useTranslation } from "@/hooks/useTranslation";
 import { queryKeys } from "@/queries/queryKeys";
@@ -22,10 +23,14 @@ export default function DashboardFrame({
   const { translate: t } = useTranslation();
   const orgId = useBoundStore((state) => state.ui.activeOrgId);
   const isComparable = useIsComparable(days);
+  const { allRows } = useIntegrations();
   const refresh = usePageRefresh([
     queryKeys.dashboard.all(orgId),
     queryKeys.whatsappHealth.all(orgId),
     queryKeys.emailHealth.all(orgId),
+    ...allRows.whatsapp.map(({ address }) =>
+      queryKeys.organizations.spend(orgId, address, days),
+    ),
   ]);
 
   return (

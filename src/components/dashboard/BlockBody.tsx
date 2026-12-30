@@ -1,4 +1,3 @@
-import type { ReactNode } from "react";
 import ColumnChart from "@/components/charts/ColumnChart";
 import GoalProgress from "@/components/charts/GoalProgress";
 import HourHeatmap from "@/components/charts/HourHeatmap";
@@ -30,7 +29,9 @@ import {
   numberOf,
   timePoints,
 } from "./blockData";
-import { blockProblem, blockTitle, MEASURES } from "./catalog";
+import { blockProblem, blockTitle, isAboutAccounts, MEASURES } from "./catalog";
+import Message from "./Message";
+import MetaCost from "./MetaCost";
 
 const CHANNELS: Record<string, string> = {
   whatsapp: "WhatsApp",
@@ -72,12 +73,6 @@ function useFormat(block: DashboardBlock, flow: LeadFlow | null): ValueFormat {
   return { type: "count" };
 }
 
-const Message = ({ children }: { children: ReactNode }) => (
-  <p className="m-0 grow flex items-center justify-center text-center min-h-[72px] text-[13px] text-muted-foreground">
-    {children}
-  </p>
-);
-
 export default function BlockBody({
   block,
   flow,
@@ -92,11 +87,12 @@ export default function BlockBody({
   const { data, isLoading, isError } = useDashboardPart(
     block,
     days,
-    !problem && block.measure !== "health",
+    !problem && !isAboutAccounts(block.measure),
   );
 
   if (problem) return <Message>{t(problem)}</Message>;
   if (block.measure === "health") return <AccountStatus />;
+  if (block.measure === "meta_cost") return <MetaCost days={days} />;
   if (isError && !data) {
     return <Message>{t("Could not load the numbers")}</Message>;
   }
