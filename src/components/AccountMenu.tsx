@@ -1,8 +1,10 @@
+import { useRef, useState } from "react";
 import { supabase } from "@/supabase/client";
 import Avatar from "./Avatar";
 import useBoundStore from "@/stores/useBoundStore";
 import useRecordingStore from "@/stores/useRecordingStore";
-import { LANGUAGE_LABELS, SUPPORTED_LANGUAGES } from "@/stores/uiSlice";
+import { isRtl, LANGUAGE_LABELS, SUPPORTED_LANGUAGES } from "@/stores/uiSlice";
+import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { useTranslation } from "@/hooks/useTranslation";
 import {
   ChevronRight,
@@ -19,6 +21,13 @@ import {
   useCurrentOrganization,
   useOrganizations,
 } from "@/queries/useOrganizations";
+
+/** Between the menu and both the button and the edge of the screen. */
+const MENU_GAPS = 16;
+
+/** How far the languages open over the menu on a phone, which has no room for
+ *  them beside it. */
+const LANGUAGES_OVERLAP = 72;
 
 /** Who is signed in and to which organization: switching organization,
  *  language and logging out. */
@@ -41,12 +50,27 @@ export default function AccountMenu({
     setCurrentLanguage,
   } = useTranslation();
   const navigate = useNavigate();
+  const isDesktop = useMediaQuery("(min-width: 768px)");
+  const buttonRef = useRef<HTMLButtonElement>(null);
+  const [maxHeight, setMaxHeight] = useState<number>();
   const userName: string =
     agent?.name || user?.user_metadata?.name || user?.email || "?";
 
+  const fitToScreen = () => {
+    const button = buttonRef.current?.getBoundingClientRect();
+    if (!button) return;
+    const roomierSide = Math.max(
+      button.top,
+      window.innerHeight - button.bottom,
+    );
+    setMaxHeight(roomierSide - MENU_GAPS);
+  };
+
   return (
     <Dropdown
+      onOpenChange={(isOpen) => isOpen && fitToScreen()}
       menu={{
+        style: { maxHeight, overflowY: "auto", overscrollBehavior: "contain" },
         expandIcon: <ChevronRight className="w-[16px] h-[16px]" />,
         items: [
           {
@@ -66,7 +90,7 @@ export default function AccountMenu({
                 onClick: () => {
                   onNavigate?.();
                   setActiveOrg(org.id);
-                  navigate({ to: "/conversations" });
+                  navigate({ to: "/" });
                 },
               })) || []),
               {
@@ -85,6 +109,14 @@ export default function AccountMenu({
             key: "lang",
             label: t("Language"),
             icon: <Languages className="w-[16px] h-[16px]" />,
+            popupOffset: isDesktop
+              ? undefined
+              : [
+                  isRtl(currentLanguage)
+                    ? LANGUAGES_OVERLAP
+                    : -LANGUAGES_OVERLAP,
+                  0,
+                ],
             children: SUPPORTED_LANGUAGES.map((lang) => ({
               key: lang,
               label: LANGUAGE_LABELS[lang],
@@ -122,6 +154,7 @@ export default function AccountMenu({
       trigger={["click"]}
     >
       <button
+        ref={buttonRef}
         type="button"
         title={t("Account and organization")}
         className={`h-full min-h-[59px] w-full shrink-0 flex items-center gap-[8px] text-start hover:bg-muted ${

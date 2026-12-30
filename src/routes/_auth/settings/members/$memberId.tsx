@@ -51,12 +51,12 @@ function EditMember() {
     deleteAgent.mutate(memberId, {
       onSuccess: () => {
         if (isMe) {
-          // If the user deletes themself, invalidate organizations and redirect to conversations
+          // If the user deletes themself, invalidate organizations and go home
           queryClient.invalidateQueries({
             queryKey: queryKeys.organizations.all(),
           });
           setActiveOrg(null);
-          navigate({ to: "/conversations" });
+          navigate({ to: "/" });
         } else {
           navigate({ to: "..", hash: (prevHash) => prevHash! });
         }

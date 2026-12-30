@@ -66,7 +66,7 @@ function Conversations() {
           // locked out of the one they just joined.
           if (status === "accepted" && onboardingStep) {
             setActiveOrg(invitation.organization_id);
-            void navigate({ to: "/conversations" });
+            void navigate({ to: "/" });
           }
         },
       },

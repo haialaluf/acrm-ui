@@ -55,7 +55,7 @@ function NewOrganization() {
               {
                 onSuccess: (org) => {
                   setActiveOrg(org.id);
-                  navigate({ to: "/conversations" });
+                  navigate({ to: "/" });
                 },
               },
             ),

@@ -18,6 +18,7 @@ import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { useOnboarding } from "@/hooks/useOnboarding";
 import { useTranslation } from "@/hooks/useTranslation";
 import { useWorkspace } from "@/hooks/useWorkspace";
+import { useCalendars } from "@/queries/useCalendars";
 import useBoundStore from "@/stores/useBoundStore";
 
 export type MenuItem = {
@@ -43,13 +44,20 @@ const BROADCAST_WIZARD = "/conversations/bulk-send";
 export function useMenuSections() {
   const { translate: t } = useTranslation();
   const { pathname } = useLocation();
-  const { shows, showsEverything } = useOnboarding();
+  const onboarding = useOnboarding();
+  const { data: calendars, isLoading: isCalendarsLoading } = useCalendars();
   const { allows } = useAccess();
   const { isTherapy, terms } = useWorkspace();
   const isDesktop = useMediaQuery("(min-width: 768px)");
   const messagesThreadKey = useBoundStore(
     (state) => state.ui.messagesThreadKey,
   );
+
+  // Where the calendar goes depends on having one, so the menu waits to know
+  // rather than move it.
+  const showsEverything = onboarding.showsEverything && !isCalendarsLoading;
+  const shows = (section: string) =>
+    onboarding.shows(section) && !isCalendarsLoading;
 
   const item = (
     isShown: boolean,
@@ -61,6 +69,14 @@ export function useMenuSections() {
     isShown
       ? [{ to, label, icon, isActive: pathname.startsWith(to), ...rest }]
       : [];
+
+  const hasNoCalendar = calendars?.length === 0;
+  const calendarItem = item(
+    showsEverything && allows("/calendars"),
+    "/calendars",
+    t("Calendars"),
+    CalendarDays,
+  );
 
   return {
     overview: item(
@@ -89,12 +105,7 @@ export function useMenuSections() {
         terms.people,
         NotebookTabs,
       ),
-      ...item(
-        showsEverything && allows("/calendars"),
-        "/calendars",
-        t("Calendars"),
-        CalendarDays,
-      ),
+      ...(hasNoCalendar ? [] : calendarItem),
       ...item(
         showsEverything && isTherapy,
         "/ask",
@@ -119,6 +130,7 @@ export function useMenuSections() {
         t("Templates"),
         LayoutTemplate,
       ),
+      ...(hasNoCalendar ? calendarItem : []),
       ...item(
         showsEverything && allows("/automations"),
         "/automations",
