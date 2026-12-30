@@ -888,7 +888,7 @@
   "Re-engagement message required": "Message de réengagement requis",
   "The 24-hour service window closed. Reopen the conversation with an approved template.": "La fenêtre de service de 24 heures est fermée. Rouvrez la conversation avec un modèle approuvé.",
   "Message undeliverable": "Message non distribuable",
-  "The number is not on WhatsApp, or the recipient blocked the business. Clean these out of your lists.": "Le numéro n'est pas sur WhatsApp, ou le destinataire a bloqué l'entreprise. Retirez-les de vos listes.",
+  "The number is not on WhatsApp, or the recipient blocked the business. We stop sending to these numbers automatically.": "Le numéro n'est pas sur WhatsApp, ou le destinataire a bloqué l'entreprise. Nous cessons automatiquement les envois vers ces numéros.",
   "Recipient and sender are the same number": "Le destinataire et l'expéditeur sont le même numéro",
   "You cannot message your own business number. Check the recipient list for your own number.": "Vous ne pouvez pas envoyer de message à votre propre numéro professionnel. Vérifiez si votre numéro figure dans la liste des destinataires.",
   "Account is restricted or locked": "Le compte est restreint ou verrouillé",

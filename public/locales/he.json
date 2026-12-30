@@ -930,7 +930,7 @@
   "Re-engagement message required": "נדרשת הודעת חידוש קשר",
   "The 24-hour service window closed. Reopen the conversation with an approved template.": "חלון השירות של 24 שעות נסגר. פתחו מחדש את השיחה עם תבנית מאושרת.",
   "Message undeliverable": "לא ניתן למסור את ההודעה",
-  "The number is not on WhatsApp, or the recipient blocked the business. Clean these out of your lists.": "המספר לא ב-WhatsApp, או שהנמען חסם את העסק. נקו אותם מהרשימות שלכם.",
+  "The number is not on WhatsApp, or the recipient blocked the business. We stop sending to these numbers automatically.": "המספר לא ב-WhatsApp, או שהנמען חסם את העסק. המערכת מפסיקה לשלוח למספרים האלה אוטומטית.",
   "Recipient and sender are the same number": "הנמען והשולח הם אותו מספר",
   "You cannot message your own business number. Check the recipient list for your own number.": "אי אפשר לשלוח הודעה למספר העסקי שלכם. בדקו אם המספר שלכם נמצא ברשימת הנמענים.",
   "Account is restricted or locked": "החשבון מוגבל או נעול",

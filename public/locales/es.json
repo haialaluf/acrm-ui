@@ -968,7 +968,7 @@
   "Re-engagement message required": "Se requiere un mensaje de reenganche",
   "The 24-hour service window closed. Reopen the conversation with an approved template.": "La ventana de servicio de 24 horas se cerró. Reabre la conversación con una plantilla aprobada.",
   "Message undeliverable": "Mensaje no entregable",
-  "The number is not on WhatsApp, or the recipient blocked the business. Clean these out of your lists.": "El número no está en WhatsApp, o el destinatario bloqueó al negocio. Elimínalos de tus listas.",
+  "The number is not on WhatsApp, or the recipient blocked the business. We stop sending to these numbers automatically.": "El número no está en WhatsApp, o el destinatario bloqueó al negocio. Dejamos de enviar a estos números automáticamente.",
   "Recipient and sender are the same number": "El destinatario y el remitente son el mismo número",
   "You cannot message your own business number. Check the recipient list for your own number.": "No puedes enviar mensajes a tu propio número de empresa. Revisa si tu número está en la lista de destinatarios.",
   "Account is restricted or locked": "La cuenta está restringida o bloqueada",

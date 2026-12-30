@@ -27,7 +27,7 @@ const ERROR_CODES: Record<string, ErrorMeta> = {
   },
   "131026": {
     title: "Message undeliverable",
-    hint: "The number is not on WhatsApp, or the recipient blocked the business. Clean these out of your lists.",
+    hint: "The number is not on WhatsApp, or the recipient blocked the business. We stop sending to these numbers automatically.",
   },
   "131021": {
     title: "Recipient and sender are the same number",
