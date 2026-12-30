@@ -37,7 +37,7 @@ type PartQuery = Pick<
 
 type Source = "dashboard_leads" | "dashboard_messages";
 
-const MESSAGE_MEASURES = ["sent", "received", "read_rate"];
+const MESSAGE_MEASURES = ["sent", "received"];
 const MAX_QUERIES = 40;
 
 type Waiting = {

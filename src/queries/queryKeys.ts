@@ -131,6 +131,7 @@ export const queryKeys = {
       [orgId, "leads", "due_today", since] as const,
     submissions: (orgId: NullableId, leadId: NullableId) =>
       [orgId, "leads", leadId, "submissions"] as const,
+    exists: (orgId: NullableId) => [orgId, "leads", "exists"] as const,
     flow: (orgId: NullableId) => [orgId, "lead_flow"] as const,
   },
   dashboard: {

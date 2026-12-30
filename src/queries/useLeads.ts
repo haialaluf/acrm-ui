@@ -248,6 +248,27 @@ export function useMergedSubmissions(leadId: string | undefined) {
   });
 }
 
+export function useHasLeads(enabled: boolean) {
+  const orgId = useBoundStore((state) => state.ui.activeOrgId);
+
+  return useQuery({
+    queryKey: queryKeys.leads.exists(orgId),
+    queryFn: async () => {
+      const { data } = await supabase
+        .from("leads")
+        .select("leadgen_id")
+        .eq("organization_id", orgId!)
+        .is("merged_into", null)
+        .not("pipeline", "is", null)
+        .limit(1)
+        .throwOnError();
+      return data.length > 0;
+    },
+    enabled: !!orgId && enabled,
+    staleTime: CONFIG_STALE_TIME,
+  });
+}
+
 export function useLeadFlow() {
   const userId = useBoundStore((state) => state.ui.user?.id);
   const orgId = useBoundStore((state) => state.ui.activeOrgId);

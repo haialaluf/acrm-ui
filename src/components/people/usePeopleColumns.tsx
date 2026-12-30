@@ -1,3 +1,4 @@
+import dayjs from "dayjs";
 import type { ContactColumn } from "@/components/contacts/ContactList";
 import { useFormatAgo } from "@/components/leads/LeadBits";
 import { useAssignees } from "@/hooks/useAssignees";
@@ -20,7 +21,7 @@ import PersonNext from "./PersonNext";
 import StagePicker from "./StagePicker";
 
 /** The list's columns after the name, as many as fit beside an open card. A
- *  phone has room for the stage alone. */
+ *  phone has room for one: the stage, or when they came in without stages. */
 export function usePeopleColumns({
   people,
   flow,
@@ -83,7 +84,24 @@ export function usePeopleColumns({
           />
         ),
     );
-  if (isMobile) return stage ? [stage] : [];
+  const arrived = column(
+    "arrived",
+    t("Came in"),
+    {
+      width: 120,
+      hideBelow: flow || isTherapy ? 1360 : 480,
+      className: "text-[13px] text-muted-foreground truncate",
+    },
+    (p) => (
+      <span
+        className="text-[13px] text-muted-foreground"
+        title={dayjs(p.arrivedAt).format("D.M.YY HH:mm")}
+      >
+        {ago(p.arrivedAt)}
+      </span>
+    ),
+  );
+  if (isMobile) return stage ? [stage] : isTherapy ? [] : [arrived];
 
   return [
     // Everyone in the tab is in the same stage.
@@ -169,6 +187,7 @@ export function usePeopleColumns({
           ),
         ]
       : []),
+    ...(deal ? [] : [arrived]),
     column(
       "source",
       t("Source"),

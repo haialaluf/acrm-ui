@@ -71,7 +71,7 @@ export default function PeopleFilters({
   /** Null where nothing can be due: a company without stages. */
   todayCount: number | null;
   sort: PeopleSort;
-  /** Absent where there is only one sensible order. */
+  /** Absent on the board, which has an order of its own. */
   onSort?: (sort: PeopleSort) => void;
   /** On one line that scrolls, where there is no room for more. */
   isCompact: boolean;
@@ -318,11 +318,15 @@ export default function PeopleFilters({
           <Dropdown
             trigger={["click"]}
             menu={{
-              items: (Object.keys(SORT_LABELS) as PeopleSort[]).map((key) => ({
-                key,
-                label: t(SORT_LABELS[key]),
-                extra: key === sort && <Check className="w-[15px] h-[15px]" />,
-              })),
+              items: (Object.keys(SORT_LABELS) as PeopleSort[])
+                .filter((key) => key !== "attention" || todayCount != null)
+                .map((key) => ({
+                  key,
+                  label: t(SORT_LABELS[key]),
+                  extra: key === sort && (
+                    <Check className="w-[15px] h-[15px]" />
+                  ),
+                })),
               onClick: ({ key }) => onSort(key as PeopleSort),
             }}
           >

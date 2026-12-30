@@ -284,7 +284,7 @@ export default function PeoplePage({
     view: chosenView = "list",
     ...chosen
   } = search;
-  const sort = hasGroups ? chosenSort : "name";
+  const sort = !hasGroups && chosenSort === "attention" ? "name" : chosenSort;
   const view = flow ? chosenView : "list";
   const isBoard = view === "board" && !isCardWide;
   const filter: PeopleFilter = {
@@ -846,7 +846,7 @@ export default function PeoplePage({
                 isCompact={isCompact}
                 sort={sort}
                 onSort={
-                  hasGroups && !isBoard
+                  !isBoard
                     ? (next) =>
                         onSearch(
                           toPeopleSearch(filter, { ...look, sort: next }),

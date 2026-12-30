@@ -327,15 +327,15 @@ function byAttention(order: PersonGroup[]) {
   };
 }
 
-/** Sorted for the list. Without stages or sessions there is nothing to put
- *  first, so a company that has not set up a flow gets names. */
+/** Sorted for the list. Without stages or sessions nobody needs attention
+ *  before the others, so a company that has not set up a flow gets names. */
 export function sortPeople(
   people: Person[],
   sort: PeopleSort,
   { flow, isTherapy }: Pick<PeopleData, "flow" | "isTherapy">,
 ): Person[] {
-  if (sort === "name" || (!flow && !isTherapy)) return [...people].sort(byName);
   if (sort === "newest") return [...people].sort(byNewest);
+  if (sort === "name" || (!flow && !isTherapy)) return [...people].sort(byName);
   return [...people].sort(
     byAttention(isTherapy ? GROUP_ORDER : COMPANY_GROUP_ORDER),
   );

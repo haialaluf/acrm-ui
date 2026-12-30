@@ -32,6 +32,7 @@ function lostReasonField(flow: LeadFlow) {
  *  process and channels can already fill. */
 export function starterBlocks(
   flow: LeadFlow | null,
+  hasLeads: boolean,
   hasMessages: boolean,
 ): DashboardBlock[] {
   const lostReason = flow && lostReasonField(flow);
@@ -46,12 +47,12 @@ export function starterBlocks(
           number("conversion"),
         ]
       : []),
+    ...(!flow && hasLeads ? [{ ...number("leads"), size: 2 as const }] : []),
     ...(!flow && hasMessages
-      ? [
-          number("received"),
-          number("sent"),
-          { ...number("read_rate"), size: 2 as const },
-        ]
+      ? [number("received"), number("sent")].map((block) => ({
+          ...block,
+          size: hasLeads ? (1 as const) : (2 as const),
+        }))
       : []),
   ];
   const charts = [
@@ -67,7 +68,9 @@ export function starterBlocks(
           half("leads", "weekday_hour", "hours"),
           half("actions", "outcome", "ranking"),
         ]
-      : []),
+      : hasLeads
+        ? [half("leads", "day", "columns"), half("leads", "source", "pie")]
+        : []),
     ...(hasMessages
       ? [
           half("received", "day", "line"),

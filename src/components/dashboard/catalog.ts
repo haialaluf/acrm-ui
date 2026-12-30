@@ -11,7 +11,6 @@ import {
   Hash,
   HeartPulse,
   Inbox,
-  MailOpen,
   Package,
   Percent,
   Send,
@@ -182,14 +181,6 @@ export const MEASURES: Record<string, Measure> = {
     by: [...TIME, "channel"],
     isSum: true,
   },
-  read_rate: {
-    label: "Read rate",
-    group: "Messages",
-    icon: MailOpen,
-    format: "percent",
-    by: ["day", "channel", "agent"],
-    isSum: false,
-  },
   health: {
     label: "Account status",
     group: "Accounts",
@@ -238,6 +229,11 @@ export const isMessages = (measure: string) =>
 const isAboutLeads = (measure: string) =>
   !isMessages(measure) && measure !== "health";
 
+/** Leads come in, and are counted, before there are stages to move them in. */
+const needsFlow = ({ measure, by }: Pick<DashboardBlock, "measure" | "by">) =>
+  isAboutLeads(measure) &&
+  (measure !== "leads" || by === "stage" || !!by?.startsWith("field:"));
+
 /** Free text and numbers give a part of their own to almost every lead. */
 const canBreakDown = ({ type }: LeadField) =>
   type === "select" || type === "text";
@@ -282,7 +278,7 @@ export function measureOptions(flow: LeadFlow | null, t: T) {
       .filter(
         ([id, one]) =>
           one.group === group &&
-          (flow || !isAboutLeads(id)) &&
+          (flow || !needsFlow({ measure: id })) &&
           (one.needs !== "amount" || amount) &&
           (one.needs !== "products" || hasProducts),
       )
@@ -335,7 +331,7 @@ export function byOptions(
     key: by,
     label: by === "day" ? t("Over time") : byLabel({ ...block, by }, flow, t),
   });
-  const own = allowed.includes("own") && flow;
+  const hasOwn = allowed.includes("own");
 
   return [
     {
@@ -349,19 +345,21 @@ export function byOptions(
           (by) =>
             !TIME.includes(by) &&
             by !== "own" &&
-            (by !== "product" || hasProducts),
+            (by !== "product" || hasProducts) &&
+            (flow || !needsFlow({ measure: block.measure, by })),
         )
         .map(option),
     },
     {
       label: t("Your fields"),
-      options: own
-        ? own.fields.filter(canBreakDown).map((f) => option(`field:${f.id}`))
-        : [],
+      options:
+        hasOwn && flow
+          ? flow.fields.filter(canBreakDown).map((f) => option(`field:${f.id}`))
+          : [],
     },
     {
       label: t("Form answers"),
-      options: own ? questions.map((q) => option(`answer:${q}`)) : [],
+      options: hasOwn ? questions.map((q) => option(`answer:${q}`)) : [],
     },
   ].filter(({ options }) => options.length > 0);
 }
@@ -433,7 +431,9 @@ export function blockProblem(
   if (block.measure === "health") return null;
 
   if (isAboutLeads(block.measure)) {
-    if (!flow) return "The sales stages are not set up yet.";
+    if (!flow) {
+      return needsFlow(block) ? "The sales stages are not set up yet." : null;
+    }
     const fieldIds = [
       measure.format === "field" ? (block.field ?? "") : null,
       block.by?.startsWith("field:") ? block.by.slice(6) : null,
@@ -449,8 +449,11 @@ export function blockProblem(
       return "Products are not part of the sales process yet.";
     }
   }
-  const isHeavy = block.measure === "read_rate" || block.by === "agent";
-  if (isMessages(block.measure) && isHeavy && days > LONGEST_FOR_READING) {
+  if (
+    isMessages(block.measure) &&
+    block.by === "agent" &&
+    days > LONGEST_FOR_READING
+  ) {
     return "Available for up to 90 days.";
   }
   return null;
