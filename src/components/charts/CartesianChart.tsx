@@ -54,8 +54,8 @@ const asOneLine = (text: string, rtl: boolean) =>
 
 const TICK = { fontSize: 12, fill: "var(--muted-foreground)" };
 
-/** The axes, grid, tooltip and legend that columns and lines share. Time runs
- *  the way the language reads, and the values stand where a line starts. */
+/** The axes, grid, tooltip and legend that columns and lines share. Time
+ *  always runs from left to right, in Hebrew too. */
 export default function CartesianChart<Row extends object>({
   rows,
   series,
@@ -119,7 +119,6 @@ export default function CartesianChart<Row extends object>({
           <CartesianGrid vertical={false} stroke="var(--border)" />
           <XAxis
             dataKey={rowLabel}
-            reversed={rtl}
             tick={TICK}
             tickLine={false}
             axisLine={{ stroke: "var(--border)" }}
@@ -128,7 +127,6 @@ export default function CartesianChart<Row extends object>({
             minTickGap={16}
           />
           <YAxis
-            orientation={rtl ? "right" : "left"}
             width="auto"
             tick={TICK}
             tickLine={false}

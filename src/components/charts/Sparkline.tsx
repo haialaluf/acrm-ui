@@ -1,8 +1,7 @@
-import { Line, LineChart, ResponsiveContainer, XAxis, YAxis } from "recharts";
-import { useTranslation } from "@/hooks/useTranslation";
-import { isRtl } from "@/stores/uiSlice";
+import { Line, LineChart, ResponsiveContainer, YAxis } from "recharts";
 
-/** Only the shape of a change. The number beside it says how much. */
+/** Only the shape of a change, from left to right in every language. The number
+ *  beside it says how much. */
 export default function Sparkline({
   values,
   color = "var(--chart-1)",
@@ -13,7 +12,6 @@ export default function Sparkline({
   color?: string;
   height?: number;
 }) {
-  const { currentLanguage } = useTranslation();
   return (
     <div dir="ltr" aria-hidden="true" style={{ height }}>
       <ResponsiveContainer width="100%" height="100%">
@@ -22,7 +20,6 @@ export default function Sparkline({
           margin={{ top: 2, right: 0, left: 0, bottom: 2 }}
           accessibilityLayer={false}
         >
-          <XAxis hide reversed={isRtl(currentLanguage)} />
           <YAxis hide domain={["dataMin", "dataMax"]} />
           <Line
             type="monotone"

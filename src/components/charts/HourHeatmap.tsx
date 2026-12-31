@@ -9,7 +9,6 @@ import {
 import { weekdayOrder } from "@/booking/datetime";
 import { useTranslation } from "@/hooks/useTranslation";
 import { useValueFormatter } from "@/hooks/useValueFormatter";
-import { isRtl } from "@/stores/uiSlice";
 import type { ValueFormat } from "@/utils/numbers";
 import ChartFrame, { type ChartStateProps } from "./ChartFrame";
 import ChartTooltip from "./ChartTooltip";
@@ -75,7 +74,6 @@ export default function HourHeatmap({
   hours?: [number, number];
 }) {
   const { translate: t, currentLanguage } = useTranslation();
-  const rtl = isRtl(currentLanguage);
   const { full } = useValueFormatter(format);
 
   const busy = rows.filter((row) => row.value > 0);
@@ -124,7 +122,6 @@ export default function HourHeatmap({
             domain={[from - 0.5, to + 0.5]}
             ticks={Array.from({ length: columns }, (_, i) => from + i)}
             niceTicks="none"
-            reversed={rtl}
             height={AXIS_HEIGHT}
             tick={tick}
             tickLine={false}
@@ -139,7 +136,6 @@ export default function HourHeatmap({
             ticks={[0, 1, 2, 3, 4, 5, 6]}
             niceTicks="none"
             reversed
-            orientation={rtl ? "right" : "left"}
             width="auto"
             interval={0}
             tick={tick}
@@ -168,8 +164,11 @@ export default function HourHeatmap({
           <Cells cells={cells} columns={columns} />
         </ScatterChart>
       </ChartFrame>
-      <div className="flex items-center justify-end gap-[8px] mt-[8px] text-[12px] text-muted-foreground">
-        {full(0)}
+      <div
+        dir="ltr"
+        className="flex items-center justify-end gap-[8px] mt-[8px] text-[12px] text-muted-foreground"
+      >
+        <bdi>{full(0)}</bdi>
         <span className="flex gap-[2px]">
           {[0, 0.05, 0.35, 0.65, 1].map((part) => (
             <span
@@ -179,7 +178,7 @@ export default function HourHeatmap({
             />
           ))}
         </span>
-        {full(most)}
+        <bdi>{full(most)}</bdi>
         <span className="sr-only">{t("Most in one hour")}</span>
       </div>
     </div>

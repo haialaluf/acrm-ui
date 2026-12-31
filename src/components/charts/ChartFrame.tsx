@@ -43,8 +43,8 @@ export default function ChartFrame({
   }
 
   return (
-    // Recharts places its text and tooltip from the left. Each chart mirrors
-    // its own axes instead.
+    // Recharts places its text and tooltip from the left. Every chart runs that
+    // way, in Hebrew too.
     <div dir="ltr" role="group" aria-label={label} style={{ height }}>
       <ResponsiveContainer width="100%" height="100%">
         {children}
