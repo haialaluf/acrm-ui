@@ -15,7 +15,7 @@ export function useLeadHistory(contactId: string) {
       const { data } = await supabase
         .from("leads")
         .select(
-          "leadgen_id, created_time, form_name, events:lead_events(*, agent:agents(name))",
+          "leadgen_id, created_time, form_name, page_id, source, events:lead_events(*, agent:agents(name))",
         )
         .eq("organization_id", orgId!)
         .eq("contact_id", contactId)

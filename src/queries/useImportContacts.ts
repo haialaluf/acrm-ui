@@ -1,11 +1,11 @@
 import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { supabase } from "@/supabase/client";
+import { supabase, type ContactSource, type Json } from "@/supabase/client";
 import useBoundStore from "@/stores/useBoundStore";
 import { normalizePhoneNumber } from "@/utils/FormatUtils";
 import { queryKeys } from "./queryKeys";
 import { isAssignedToOther, type UpsertContactResult } from "./useContacts";
-import { startLead, type LeadStart } from "./useLeads";
+import type { LeadStart } from "./useLeads";
 
 /** A single row already resolved against the chosen column mapping. */
 export type ImportContactInput = {
@@ -17,6 +17,9 @@ export type ImportContactInput = {
   email: string | null;
   /** Per-contact tags from the mapped column; unioned with the global tags. */
   tags: string[];
+  source: ContactSource | null;
+  campaign: string | null;
+  ad: string | null;
 };
 
 export type ImportContactsArgs = {
@@ -97,6 +100,57 @@ function takeTurns() {
   };
 }
 
+/** Leaves someone who already has a lead in their stage, and only fills in a
+ *  campaign or an ad that is missing there. */
+async function importLead(
+  orgId: string,
+  contactId: string,
+  { toStage, fields, next }: LeadStart,
+  { source, campaign, ad }: ImportContactInput,
+): Promise<"opened" | undefined> {
+  const { data } = await supabase
+    .from("leads")
+    .select("leadgen_id, campaign_id, ad_id")
+    .eq("organization_id", orgId)
+    .eq("contact_id", contactId)
+    .is("merged_into", null)
+    .not("pipeline", "is", null)
+    .order("created_time", { ascending: false })
+    .limit(1)
+    .throwOnError();
+  const [current] = data;
+
+  if (current) {
+    const missing = {
+      ...(campaign && !current.campaign_id && { campaign_id: campaign }),
+      ...(ad && !current.ad_id && { ad_id: ad }),
+    };
+    if (Object.keys(missing).length) {
+      await supabase
+        .from("leads")
+        .update(missing)
+        .eq("organization_id", orgId)
+        .eq("leadgen_id", current.leadgen_id)
+        .throwOnError();
+    }
+    return undefined;
+  }
+
+  await supabase
+    .rpc("import_lead", {
+      p_organization_id: orgId,
+      p_contact_id: contactId,
+      p_stage: toStage,
+      p_fields: (fields ?? {}) as Json,
+      p_next: (next ?? undefined) as Json,
+      p_source: source ?? undefined,
+      p_campaign: campaign ?? undefined,
+      p_ad: ad ?? undefined,
+    })
+    .throwOnError();
+  return "opened";
+}
+
 type RowOutcome =
   | { action: string; lead?: "opened" | "failed" }
   | { error: "taken" | "failed" };
@@ -145,13 +199,14 @@ export function useImportContacts() {
       // The same person can be in the file twice.
       const started = new Set<string>();
 
-      async function openLead(contactId: string | null) {
+      async function openLead(
+        contactId: string | null,
+        row: ImportContactInput,
+      ) {
         if (!lead || !contactId || started.has(contactId)) return;
         started.add(contactId);
         try {
-          return (await startLead(orgId!, contactId, lead))
-            ? "opened"
-            : undefined;
+          return await importLead(orgId!, contactId, lead, row);
         } catch {
           return "failed";
         }
@@ -179,10 +234,20 @@ export function useImportContacts() {
 
           if (error) throw error;
           const { action, contact_id } = data as unknown as UpsertContactResult;
-          return {
-            action,
-            lead: action === "skipped" ? undefined : await openLead(contact_id),
-          };
+          if (action === "skipped") return { action };
+
+          // Set after the contact exists: created with its source, an old lead
+          // would start the automations meant for new leads from there.
+          if (c.source && contact_id) {
+            await supabase
+              .from("contacts")
+              .update({ source: c.source })
+              .eq("organization_id", orgId!)
+              .eq("id", contact_id)
+              .eq("source", "manual")
+              .throwOnError();
+          }
+          return { action, lead: await openLead(contact_id, c) };
         } catch (error) {
           // A single row's failure (network blip, RPC validation error)
           // must not abort the rest of the file - count it and move on.

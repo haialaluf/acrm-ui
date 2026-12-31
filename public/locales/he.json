@@ -330,7 +330,7 @@
   "Image": "תמונה",
   "Import": "ייבוא",
   "Import {n} contacts": "ייבא {n} אנשי קשר",
-  "Import a list of contacts from a CSV or Excel file. The system will automatically detect the file structure - name, phone and email. All imported contacts will receive the tags you choose.": "ייבא רשימת אנשי קשר מקובץ CSV או Excel. המערכת תזהה אוטומטית את מבנה הקובץ - שם, טלפון ואימייל. כל אנשי הקשר המיובאים יקבלו את התגיות שתבחר.",
+  "Import a list of contacts from a CSV or Excel file. The system will automatically detect the file structure - name, phone, email and source. All imported contacts will receive the tags you choose.": "ייבא רשימת אנשי קשר מקובץ CSV או Excel. המערכת תזהה אוטומטית את מבנה הקובץ - שם, טלפון, אימייל ומקור. כל אנשי הקשר המיובאים יקבלו את התגיות שתבחר.",
   "Import another file": "ייבוא קובץ נוסף",
   "Import completed": "הייבוא הושלם",
   "Import contacts": "ייבוא אנשי קשר",
@@ -2049,7 +2049,7 @@
   "What happened on the call?": "מה קרה בשיחה?",
   "What happened?": "מה קרה?",
   "What is worth remembering?": "מה חשוב לזכור?",
-  "What you keep on each lead. Name, phone, email and source already live on the contact - add what is specific to your business.": "מה שומרים על כל ליד. שם, טלפון, אימייל ומקור כבר קיימים על איש הקשר - כאן מוסיפים את מה שייחודי לעסק שלכם.",
+  "What you keep on each lead. Name, phone, email, source, campaign and ad are already there - add what is specific to your business.": "מה שומרים על כל ליד. שם, טלפון, אימייל, מקור, קמפיין ומודעה כבר קיימים - כאן מוסיפים את מה שייחודי לעסק שלכם.",
   "What your reps will see": "כך זה ייראה לנציג",
   "WhatsApp message sent": "נשלחה הודעת וואטסאפ",
   "When": "מתי",
@@ -3010,5 +3010,13 @@
   "24 hours": "24 שעות",
   "90 days": "90 ימים",
   "Previous year": "השנה הקודמת",
-  "Next year": "השנה הבאה"
+  "Next year": "השנה הבאה",
+  "Every lead already has this. A second one would split your filters and dashboard.": "השדה הזה כבר קיים בכל ליד. שדה נוסף יפצל את הסינון ואת הדשבורד.",
+  "Where they came from": "מאיפה הם הגיעו",
+  "Used in the contact filters and on the dashboard": "מופיע בסינון אנשי הקשר ובדשבורד",
+  "From a column in the file": "לפי עמודה בקובץ",
+  "The same for everyone": "אותו מקור לכולם",
+  "Check what each value in the file means": "בדקו שכל ערך בקובץ מותאם למקור הנכון",
+  "Not recognized: {n}. Choose a source, or leave as is.": "לא זוהו: {n}. אפשר לבחור מקור, או להשאיר כך.",
+  "Campaign and ad are kept on the lead. To save them, turn on “{option}” below.": "קמפיין ומודעה נשמרים על הליד. כדי לשמור אותם, סמנו למטה ״{option}״."
 }

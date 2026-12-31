@@ -4,7 +4,8 @@ import type { Database } from "../db_types";
 type Service = Database["public"]["Enums"]["service"];
 
 /**
- * `contacts.source` - how a contact first reached the CRM.
+ * `contacts.source` - how a contact reached the CRM. A Meta lead form replaces
+ * it, whatever it was (apply_lead_form_source in 04-16_leads.sql).
  *
  * The column is free text with a `'manual'` default, and until now its
  * vocabulary was scattered across four writers as bare string literals. That

@@ -3183,6 +3183,21 @@ export type Database = {
         Returns: string[]
       }
       get_lead_flow: { Args: { p_organization_id: string }; Returns: Json }
+      import_lead: {
+        Args: {
+          p_ad?: string
+          p_campaign?: string
+          p_contact_id: string
+          p_created_time?: string
+          p_fields?: Json
+          p_import_key?: string
+          p_next?: Json
+          p_organization_id: string
+          p_source?: string
+          p_stage?: string
+        }
+        Returns: Json
+      }
       init_data: {
         Args: {
           p_limit?: number

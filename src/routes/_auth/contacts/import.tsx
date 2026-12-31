@@ -33,9 +33,22 @@ import {
   type ParsedFile,
 } from "@/utils/parseContactsFile";
 import { isValidPhoneNumber, normalizePhoneNumber } from "@/utils/FormatUtils";
+import {
+  AD_COLUMN,
+  CAMPAIGN_COLUMN,
+  findColumn,
+  SOURCE_COLUMN,
+  stripIdPrefix,
+} from "@/utils/leadOrigin";
+import type { ContactSource } from "@/supabase/client";
 import { checkEmail } from "@/utils/emailValidation";
 import { fill } from "@/utils/fill";
 import Radio from "@/components/bulkSend/Radio";
+import ImportOrigin, {
+  sourceOf,
+  type SourceChoices,
+  type SourceFrom,
+} from "@/components/contacts/ImportOrigin";
 import RemovedBadge from "@/components/contacts/RemovedBadge";
 
 export const Route = createFileRoute("/_auth/contacts/import")({
@@ -56,6 +69,18 @@ type Mapping = {
   phone: number | null;
   email: number | null;
   tags: number | null;
+  campaign: number | null;
+  ad: number | null;
+};
+const NO_MAPPING: Mapping = {
+  name: null,
+  firstname: null,
+  surname: null,
+  phone: null,
+  email: null,
+  tags: null,
+  campaign: null,
+  ad: null,
 };
 
 /** A parsed row resolved against the chosen column mapping. */
@@ -71,6 +96,9 @@ type ResolvedRow = {
   emailDropped: boolean;
   /** Per-contact tags parsed from the mapped column (merged with global tags). */
   tags: string[];
+  source?: ContactSource;
+  campaign: string;
+  ad: string;
   /** Existing contact this row duplicates, when status === "dup". */
   existing?: ExistingContact;
 };
@@ -122,14 +150,9 @@ function ImportContacts() {
 
   const [state, setState] = useState<ImportState>("pick");
   const [file, setFile] = useState<ParsedFile | null>(null);
-  const [mapping, setMapping] = useState<Mapping>({
-    name: null,
-    firstname: null,
-    surname: null,
-    phone: null,
-    email: null,
-    tags: null,
-  });
+  const [mapping, setMapping] = useState<Mapping>(NO_MAPPING);
+  const [sourceFrom, setSourceFrom] = useState<SourceFrom>(null);
+  const [sourceChoices, setSourceChoices] = useState<SourceChoices>({});
   const [tags, setTags] = useState<string[]>([]);
   const [strategy, setStrategy] = useState<"skip" | "merge">("skip");
   const [parseError, setParseError] = useState<string | null>(null);
@@ -185,39 +208,18 @@ function ImportContacts() {
       const tags =
         mapping.tags != null ? parseTags(row[mapping.tags] ?? "") : [];
 
-      if (
-        mapping.name == null ||
-        mapping.phone == null ||
-        !name ||
-        !phone ||
-        !isValidPhoneNumber(phone)
-      ) {
-        return {
-          status: "err",
-          name,
-          firstname,
-          surname,
-          phone,
-          email,
-          emailDropped,
-          tags,
-        };
-      }
-      const existing = existingByPhone.get(normalizePhoneNumber(phone));
-      if (existing)
-        return {
-          status: "dup",
-          name,
-          firstname,
-          surname,
-          phone,
-          email,
-          emailDropped,
-          tags,
-          existing,
-        };
+      const cellOf = (column: number | null) =>
+        column === null ? "" : stripIdPrefix(row[column] ?? "");
+      const sourceCell =
+        sourceFrom && "column" in sourceFrom ? row[sourceFrom.column] : "";
+
+      const isValid = !!name && !!phone && isValidPhoneNumber(phone);
+      const existing = isValid
+        ? existingByPhone.get(normalizePhoneNumber(phone))
+        : undefined;
+
       return {
-        status: "ok",
+        status: !isValid ? "err" : existing ? "dup" : "ok",
         name,
         firstname,
         surname,
@@ -225,9 +227,18 @@ function ImportContacts() {
         email,
         emailDropped,
         tags,
+        source:
+          sourceFrom && "all" in sourceFrom
+            ? sourceFrom.all
+            : sourceCell
+              ? sourceOf(sourceCell, sourceChoices)
+              : undefined,
+        campaign: cellOf(mapping.campaign),
+        ad: cellOf(mapping.ad),
+        existing,
       };
     });
-  }, [file, mapping, existingByPhone]);
+  }, [file, mapping, existingByPhone, sourceFrom, sourceChoices]);
 
   // Rows shown in the preview table: error rows first (wherever they appear in
   // the file), then the rest in original order, capped at PREVIEW_ROWS.
@@ -274,14 +285,9 @@ function ImportContacts() {
     setResult(null);
     setParseError(null);
     setImportError(null);
-    setMapping({
-      name: null,
-      firstname: null,
-      surname: null,
-      phone: null,
-      email: null,
-      tags: null,
-    });
+    setMapping(NO_MAPPING);
+    setSourceFrom(null);
+    setSourceChoices({});
     setState("pick");
   }
 
@@ -290,14 +296,23 @@ function ImportContacts() {
     setParseError(null);
     try {
       const parsed = await parseContactsFile(picked);
+      const campaign = findColumn(parsed.headers, CAMPAIGN_COLUMN);
+      const ad = findColumn(parsed.headers, AD_COLUMN);
+      const source = findColumn(parsed.headers, SOURCE_COLUMN);
+      const rest = parsed.headers.map((h, i) =>
+        i === campaign || i === ad ? "" : h,
+      );
       setMapping({
-        name: detect(parsed.headers, NAME_RE),
+        campaign,
+        ad,
+        name: detect(rest, NAME_RE),
         firstname: detect(parsed.headers, FIRSTNAME_RE),
         surname: detect(parsed.headers, SURNAME_RE),
         phone: detect(parsed.headers, PHONE_RE),
         email: detect(parsed.headers, EMAIL_RE),
         tags: detect(parsed.headers, TAGS_RE),
       });
+      setSourceFrom(source === null ? null : { column: source });
       setFile(parsed);
       setState("uploaded");
     } catch (e) {
@@ -337,6 +352,9 @@ function ImportContacts() {
           phone: r.phone,
           email: r.email || null,
           tags: r.tags,
+          source: r.source ?? null,
+          campaign: r.campaign || null,
+          ad: r.ad || null,
         })),
         tags,
         lead: start,
@@ -355,6 +373,11 @@ function ImportContacts() {
     );
   }
 
+  const leadLabel = isTherapy ? t("Open inquiries") : t("Add as leads");
+  const needsLead =
+    !!lead.stage &&
+    !lead.isOn &&
+    (mapping.campaign !== null || mapping.ad !== null);
   const handledDuplicates =
     strategy === "skip" ? skippedDuplicates : (result?.updated ?? 0);
 
@@ -401,7 +424,7 @@ function ImportContacts() {
             <>
               <p>
                 {t(
-                  "Import a list of contacts from a CSV or Excel file. The system will automatically detect the file structure - name, phone and email. All imported contacts will receive the tags you choose.",
+                  "Import a list of contacts from a CSV or Excel file. The system will automatically detect the file structure - name, phone, email and source. All imported contacts will receive the tags you choose.",
                 )}
               </p>
               <DropZone onPick={handleFile} t={t} />
@@ -497,7 +520,16 @@ function ImportContacts() {
                           title={header}
                         >
                           <span className="truncate">{header}</span>
-                          <FieldRoleChip mapping={mapping} idx={i} t={t} />
+                          <FieldRoleChip
+                            mapping={mapping}
+                            sourceColumn={
+                              sourceFrom && "column" in sourceFrom
+                                ? sourceFrom.column
+                                : null
+                            }
+                            idx={i}
+                            t={t}
+                          />
                         </span>
                       ),
                       grow: 1,
@@ -568,6 +600,58 @@ function ImportContacts() {
 
               <div className="h-px" style={{ background: "var(--border)" }} />
 
+              <div className="flex flex-col gap-3">
+                <div className="label" style={{ margin: 0 }}>
+                  {t("Where they came from")}
+                </div>
+                <div className="text-[12px] -mt-1 text-muted-foreground">
+                  {t("Used in the contact filters and on the dashboard")}
+                </div>
+                <div className="grid grid-cols-[100px_1fr] gap-x-3 gap-y-2 items-center">
+                  <ImportOrigin
+                    headers={file.headers}
+                    rows={file.allRows}
+                    from={sourceFrom}
+                    onFrom={(from) => {
+                      setSourceFrom(from);
+                      setSourceChoices({});
+                    }}
+                    choices={sourceChoices}
+                    onChoices={setSourceChoices}
+                  />
+                  {lead.stage &&
+                    (
+                      [
+                        { key: "campaign", label: t("Campaign") },
+                        { key: "ad", label: t("Ad") },
+                      ] as const
+                    ).map((f) => (
+                      <FieldMapRow
+                        key={f.key}
+                        label={f.label}
+                        required={false}
+                        headers={file.headers}
+                        value={mapping[f.key]}
+                        onChange={(v) =>
+                          setMapping((m) => ({ ...m, [f.key]: v }))
+                        }
+                        noneLabel={t("- None -")}
+                      />
+                    ))}
+                </div>
+                {needsLead && (
+                  <div className="text-[12px] text-warning-strong">
+                    {fill(
+                      t,
+                      "Campaign and ad are kept on the lead. To save them, turn on “{option}” below.",
+                      { option: leadLabel },
+                    )}
+                  </div>
+                )}
+              </div>
+
+              <div className="h-px" style={{ background: "var(--border)" }} />
+
               {/* Tags */}
               <div className="flex flex-col">
                 <div className="label">
@@ -587,7 +671,7 @@ function ImportContacts() {
 
               <NewLeadFields
                 lead={lead}
-                label={isTherapy ? t("Open inquiries") : t("Add as leads")}
+                label={leadLabel}
                 hint={`${t("They start in the stage you choose")}. ${t("Anyone already in the process stays in their stage")}.`}
               />
 
@@ -1005,10 +1089,12 @@ function previewWidth(texts: string[]) {
 
 function FieldRoleChip({
   mapping,
+  sourceColumn,
   idx,
   t,
 }: {
   mapping: Mapping;
+  sourceColumn: number | null;
   idx: number;
   t: (s: string) => string;
 }) {
@@ -1032,6 +1118,15 @@ function FieldRoleChip({
   } else if (mapping.tags === idx) {
     role = t("Tags");
     color = "oklch(0.6 0.13 50)";
+  } else if (sourceColumn === idx) {
+    role = t("Source");
+    color = "oklch(0.55 0.12 190)";
+  } else if (mapping.campaign === idx) {
+    role = t("Campaign");
+    color = "oklch(0.55 0.13 340)";
+  } else if (mapping.ad === idx) {
+    role = t("Ad");
+    color = "oklch(0.55 0.12 20)";
   }
   if (!role) return null;
   return (

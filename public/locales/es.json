@@ -356,7 +356,7 @@
   "Image": "Imagen",
   "Import": "Importación",
   "Import {n} contacts": "Importar {n} contactos",
-  "Import a list of contacts from a CSV or Excel file. The system will automatically detect the file structure - name, phone and email. All imported contacts will receive the tags you choose.": "Importa una lista de contactos desde un archivo CSV o Excel. El sistema detectará automáticamente la estructura del archivo - nombre, teléfono y email. Todos los contactos importados recibirán las etiquetas que elijas.",
+  "Import a list of contacts from a CSV or Excel file. The system will automatically detect the file structure - name, phone, email and source. All imported contacts will receive the tags you choose.": "Importa una lista de contactos desde un archivo CSV o Excel. El sistema detectará automáticamente la estructura del archivo - nombre, teléfono, email y origen. Todos los contactos importados recibirán las etiquetas que elijas.",
   "Import another file": "Importar otro archivo",
   "Import completed": "Importación completada",
   "Import contacts": "Importar contactos",
@@ -1991,7 +1991,7 @@
   "Also asked, because the stage requires it:": "También se pide, porque la etapa lo exige:",
   "After how many attempts with no answer should we offer to release the lead?": "¿Después de cuántos intentos sin respuesta proponemos liberar el lead?",
   "Fields": "Campos",
-  "What you keep on each lead. Name, phone, email and source already live on the contact - add what is specific to your business.": "Lo que guardas de cada lead. El nombre, teléfono, email y origen ya están en el contacto: agrega lo propio de tu negocio.",
+  "What you keep on each lead. Name, phone, email, source, campaign and ad are already there - add what is specific to your business.": "Lo que guardas de cada lead. El nombre, teléfono, email, origen, campaña y anuncio ya están: agrega lo propio de tu negocio.",
   "Field name": "Nombre del campo",
   "Options, separated by commas": "Opciones, separadas por comas",
   "Fill from form question (optional)": "Rellenar desde una pregunta del formulario (opcional)",
@@ -2984,5 +2984,13 @@
   "24 hours": "24 horas",
   "90 days": "90 días",
   "Previous year": "Año anterior",
-  "Next year": "Año siguiente"
+  "Next year": "Año siguiente",
+  "Every lead already has this. A second one would split your filters and dashboard.": "Todos los leads ya lo tienen. Otro igual dividiría tus filtros y tu panel.",
+  "Where they came from": "De dónde vinieron",
+  "Used in the contact filters and on the dashboard": "Se usa en los filtros de contactos y en el panel",
+  "From a column in the file": "De una columna del archivo",
+  "The same for everyone": "El mismo para todos",
+  "Check what each value in the file means": "Revisa qué significa cada valor del archivo",
+  "Not recognized: {n}. Choose a source, or leave as is.": "Sin reconocer: {n}. Elige un origen o déjalo así.",
+  "Campaign and ad are kept on the lead. To save them, turn on “{option}” below.": "La campaña y el anuncio se guardan en el lead. Para guardarlos, activa “{option}” abajo."
 }

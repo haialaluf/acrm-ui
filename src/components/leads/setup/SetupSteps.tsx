@@ -34,6 +34,7 @@ import {
   uid,
 } from "@/utils/leads";
 import { dealFields } from "@/utils/deals";
+import { isBuiltInField } from "@/utils/leadOrigin";
 import { OUTCOME_ICONS, OutcomeIcon, StagePill } from "../LeadBits";
 import { OutcomeGrid, StageTrack } from "../LeadPanel";
 import { removeFields } from "./dealSetup";
@@ -668,6 +669,13 @@ export function FieldRow({
             className={inputClass}
           />
         )}
+        {isBuiltInField(field.label) && (
+          <div className="text-[12px] text-warning-strong">
+            {t(
+              "Every lead already has this. A second one would split your filters and dashboard.",
+            )}
+          </div>
+        )}
         {children}
       </div>
       <RemoveButton name={field.label} onClick={onRemove} />
@@ -699,7 +707,7 @@ export function StepFields({
       <SectionTitle
         title={t("Fields")}
         sub={t(
-          "What you keep on each lead. Name, phone, email and source already live on the contact - add what is specific to your business.",
+          "What you keep on each lead. Name, phone, email, source, campaign and ad are already there - add what is specific to your business.",
         )}
       />
       <Card>

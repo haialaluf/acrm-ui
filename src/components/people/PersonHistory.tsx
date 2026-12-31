@@ -88,6 +88,14 @@ export default function PersonHistory({
     );
   }
 
+  const isForm = (lead: { form_name: string | null; page_id: string | null }) =>
+    !!lead.form_name || !!lead.page_id;
+  // A Meta form replaces the contact's source, so it does not describe the
+  // leads that came in without one.
+  const otherSource = leads.data?.some((lead) => lead.page_id)
+    ? "manual"
+    : contact.source;
+
   const sessions = useSessionEntries({
     contact,
     appointments: appointments.data ?? [],
@@ -116,7 +124,7 @@ export default function PersonHistory({
         content: (
           <HistoryEvent
             icon={
-              lead.form_name ? (
+              isForm(lead) ? (
                 <FileText className={iconSize} />
               ) : (
                 <UserPlus className={iconSize} />
@@ -124,9 +132,9 @@ export default function PersonHistory({
             }
             meta={[when(lead.created_time), lead.form_name]}
             title={
-              lead.form_name
+              isForm(lead)
                 ? t("Filled in a form")
-                : sourceLabel(contact.source)
+                : sourceLabel(lead.source ?? otherSource)
             }
           />
         ),
