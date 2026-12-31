@@ -206,7 +206,7 @@ export function Chip({
     <button
       type="button"
       onClick={onClick}
-      className={`inline-flex items-center gap-[6px] rounded-full whitespace-nowrap shrink-0 h-[32px] px-[14px] text-[14px] border transition-colors ${
+      className={`inline-flex items-center gap-[6px] rounded-full whitespace-nowrap shrink-0 max-w-full h-[32px] px-[14px] text-[14px] border transition-colors ${
         active
           ? "border-primary bg-accent text-accent-foreground solid:bg-primary solid:text-primary-foreground solid:font-semibold"
           : "border-border bg-background text-foreground hover:bg-muted solid:border-input solid:font-medium"

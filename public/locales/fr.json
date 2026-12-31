@@ -2956,5 +2956,9 @@
   "The amount Meta reports for WhatsApp messages.": "Le montant indiqué par Meta pour les messages WhatsApp.",
   "An estimate by the messages sent and Meta's price list, before VAT. The final charge is set by Meta.": "Une estimation d'après les messages envoyés et les tarifs de Meta, hors TVA. Le montant final est fixé par Meta.",
   "{n} charged messages": "{n} messages facturés",
-  "Not including {n} messages to countries with no price yet": "Hors {n} messages vers des pays encore sans tarif"
+  "Not including {n} messages to countries with no price yet": "Hors {n} messages vers des pays encore sans tarif",
+  "24 hours": "24 heures",
+  "90 days": "90 jours",
+  "Previous year": "Année précédente",
+  "Next year": "Année suivante"
 }

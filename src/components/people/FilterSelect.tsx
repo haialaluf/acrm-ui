@@ -1,4 +1,6 @@
 import { Select } from "antd";
+import OptionsTile from "@/components/OptionsTile";
+import { useIsMobile } from "@/hooks/useIsMobile";
 
 export type FilterOption = { value: string; label: string; count: number };
 
@@ -24,10 +26,24 @@ export default function FilterSelect({
   value: string[];
   onChange: (value: string[]) => void;
 }) {
+  const isMobile = useIsMobile();
   if (!options.length && !value.length) return null;
 
   const nameOf = (id: string) =>
     options.find((o) => o.value === id)?.label ?? id;
+
+  const summary = `${label}: ${nameOf(value[0])}${value.length > 1 ? ` +${value.length - 1}` : ""}`;
+
+  if (isMobile) {
+    return (
+      <OptionsTile
+        label={label}
+        options={options}
+        value={value}
+        onChange={onChange}
+      />
+    );
+  }
 
   return (
     <Select
@@ -41,9 +57,7 @@ export default function FilterSelect({
       popupMatchSelectWidth={false}
       builtinPlacements={PLACEMENTS}
       maxTagCount={0}
-      maxTagPlaceholder={() =>
-        `${label}: ${nameOf(value[0])}${value.length > 1 ? ` +${value.length - 1}` : ""}`
-      }
+      maxTagPlaceholder={summary}
       value={value}
       onChange={onChange}
       options={options}

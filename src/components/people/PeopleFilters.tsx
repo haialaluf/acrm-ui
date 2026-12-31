@@ -1,8 +1,23 @@
+import { useState } from "react";
 import { ConfigProvider, Dropdown, Popover } from "antd";
-import { ArrowDownUp, Check, ChevronDown, Clock } from "lucide-react";
-import { filterTheme, MoreFilterFields } from "@/components/ContactFilter";
+import {
+  ArrowDownUp,
+  Check,
+  ChevronDown,
+  Clock,
+  SlidersHorizontal,
+} from "lucide-react";
+import BottomSheet from "@/components/BottomSheet";
+import {
+  FilterCount,
+  filterTheme,
+  MoreFilterFields,
+} from "@/components/ContactFilter";
+import FilterTile from "@/components/FilterTile";
 import { Chip } from "@/components/leads/LeadBits";
+import SheetActions from "@/components/SheetActions";
 import { useAssignees } from "@/hooks/useAssignees";
+import { useIsMobile } from "@/hooks/useIsMobile";
 import { useScrollEdgeFade } from "@/hooks/useScrollEdgeFade";
 import { useTranslation } from "@/hooks/useTranslation";
 import { useSourceLabel } from "@/queries/useContactSources";
@@ -78,6 +93,8 @@ export default function PeopleFilters({
 }) {
   const { translate: t } = useTranslation();
   const sourceLabel = useSourceLabel();
+  const isMobile = useIsMobile();
+  const [isOpen, setIsOpen] = useState(false);
   const fade = useScrollEdgeFade<HTMLDivElement>();
   const { isAdmin, me, team, aiAgents, fallback } = useAssignees();
 
@@ -169,6 +186,178 @@ export default function PeopleFilters({
         !waiting.some(({ id, isOn }) => isOn && id === f.id),
     ).length;
 
+  const todayChip = showsToday && (
+    <Chip
+      active={filter.today}
+      onClick={() => onChange({ today: !filter.today })}
+      count={todayCount}
+    >
+      <Clock className="w-[14px] h-[14px] shrink-0" />
+      <span className="truncate">{t("Needs attention today")}</span>
+    </Chip>
+  );
+  const assignedSelect = (
+    <FilterSelect
+      label={t("Assigned to")}
+      options={optionsOf(
+        "assignedTo",
+        (p) => [assigneeIdOf(p.contact)],
+        (id) => assigneeNames.get(id) ?? t("No one"),
+      )}
+      value={filter.assignedTo}
+      onChange={(assignedTo) => onChange({ assignedTo })}
+    />
+  );
+  const listSelects = (
+    <>
+      {isTherapy && (
+        <FilterSelect
+          label={t("Payment")}
+          options={PAYMENTS.map((payment) => ({
+            value: payment,
+            label: t(PAYMENT_LABELS[payment]),
+            count: matching("payments").filter((p) => paymentOf(p) === payment)
+              .length,
+          }))}
+          value={filter.payments}
+          onChange={(payments) => onChange({ payments: payments as Payment[] })}
+        />
+      )}
+
+      {fields.filter((f) => !deal?.ids.has(f.id)).map(fieldSelect)}
+
+      <FilterSelect
+        label={t("Source")}
+        options={optionsOf("sources", (p) => [p.contact.source], sourceLabel)}
+        value={filter.sources}
+        onChange={(sources) => onChange({ sources })}
+      />
+      <FilterSelect
+        label={t("Tags")}
+        options={optionsOf("tags", (p) => p.contact.tags ?? [])}
+        value={filter.tags}
+        onChange={(tags) => onChange({ tags })}
+      />
+    </>
+  );
+  const sortMenu = {
+    items: (Object.keys(SORT_LABELS) as PeopleSort[])
+      .filter((key) => key !== "attention" || todayCount != null)
+      .map((key) => ({
+        key,
+        label: t(SORT_LABELS[key]),
+        extra: key === sort && <Check className="w-[15px] h-[15px]" />,
+      })),
+    onClick: ({ key }: { key: string }) => onSort?.(key as PeopleSort),
+  };
+
+  if (isMobile) {
+    const chosenCount =
+      activeFilterCount(filter) +
+      (filter.waitingReply ? 1 : 0) +
+      (filter.assignedTo.length ? 1 : 0) +
+      (filter.payments.length ? 1 : 0) +
+      fields.filter((f) => filter.fields[f.id]?.length).length;
+
+    return (
+      <div className="shrink-0 flex items-center gap-[8px] mx-[20px] py-[10px]">
+        <button
+          type="button"
+          aria-haspopup="dialog"
+          onClick={() => setIsOpen(true)}
+          className={`inline-flex h-[40px] shrink-0 items-center gap-[8px] rounded-full border bg-background px-[14px] text-[15px] active:bg-muted ${
+            chosenCount ? "border-primary" : "border-border solid:border-input"
+          }`}
+        >
+          <SlidersHorizontal className="h-[16px] w-[16px]" />
+          {t("Filters")}
+          {chosenCount > 0 && <FilterCount count={chosenCount} />}
+        </button>
+        <div className="min-w-0 [&>button]:h-[40px]">{todayChip}</div>
+        {onSort && (
+          <Dropdown trigger={["click"]} menu={sortMenu}>
+            <button
+              type="button"
+              aria-label={`${t("Sort")}: ${t(SORT_LABELS[sort])}`}
+              className="ms-auto flex h-[40px] w-[40px] shrink-0 items-center justify-center text-muted-foreground"
+            >
+              <ArrowDownUp className="h-[18px] w-[18px]" />
+            </button>
+          </Dropdown>
+        )}
+        {isOpen && (
+          <BottomSheet
+            isTall
+            title={t("Filters")}
+            onClose={() => setIsOpen(false)}
+            footer={
+              <SheetActions
+                canClear={isFiltered}
+                onClear={onClear}
+                doneLabel={`${t("Show results")} (${matching().length.toLocaleString()})`}
+                onDone={() => setIsOpen(false)}
+              />
+            }
+          >
+            <div className="grid grid-cols-2 gap-[8px] p-[16px]">
+              {isAdmin && me && (
+                <>
+                  <FilterTile
+                    isToggle
+                    label={t("Assigned to me")}
+                    isOn={isMine}
+                    onClick={() =>
+                      onChange({ assignedTo: isMine ? [] : [me.id] })
+                    }
+                  />
+                  {assignedSelect}
+                </>
+              )}
+              <FilterTile
+                isToggle
+                label={t("Waiting for a reply")}
+                isOn={filter.waitingReply}
+                onClick={() => onChange({ waitingReply: !filter.waitingReply })}
+              />
+              {listSelects}
+              {dealFilters.map(fieldSelect)}
+              <MoreFilterFields
+                value={filter}
+                onChange={onChange}
+                tagCounts={countBy(
+                  matching("more"),
+                  (p) => p.contact.tags ?? [],
+                )}
+              />
+            </div>
+          </BottomSheet>
+        )}
+      </div>
+    );
+  }
+
+  const moreFields = (
+    <div className="flex flex-col gap-[14px]">
+      <div className="flex flex-wrap gap-[8px]">
+        <Chip
+          active={filter.waitingReply}
+          onClick={() => onChange({ waitingReply: !filter.waitingReply })}
+          count={matching("more").filter((p) => p.waitingReply).length}
+        >
+          {t("Waiting for a reply")}
+        </Chip>
+        {dealFilters.map(fieldSelect)}
+      </div>
+      <div className="grid grid-cols-2 gap-[8px]">
+        <MoreFilterFields
+          value={filter}
+          onChange={onChange}
+          tagCounts={countBy(matching("more"), (p) => p.contact.tags ?? [])}
+        />
+      </div>
+    </div>
+  );
+
   return (
     <ConfigProvider theme={filterTheme}>
       <div
@@ -177,16 +366,7 @@ export default function PeopleFilters({
           isCompact ? "overflow-x-auto scrollbar-hide" : "flex-wrap"
         }`}
       >
-        {showsToday && (
-          <Chip
-            active={filter.today}
-            onClick={() => onChange({ today: !filter.today })}
-            count={todayCount}
-          >
-            <Clock className="w-[14px] h-[14px]" />
-            {t("Needs attention today")}
-          </Chip>
-        )}
+        {todayChip}
 
         {waiting.map(({ id, option, isOn, count }) => (
           <Chip
@@ -216,50 +396,11 @@ export default function PeopleFilters({
             >
               {t("Assigned to me")}
             </Chip>
-            <FilterSelect
-              label={t("Assigned to")}
-              options={optionsOf(
-                "assignedTo",
-                (p) => [assigneeIdOf(p.contact)],
-                (id) => assigneeNames.get(id) ?? t("No one"),
-              )}
-              value={filter.assignedTo}
-              onChange={(assignedTo) => onChange({ assignedTo })}
-            />
+            {assignedSelect}
           </>
         )}
 
-        {isTherapy && (
-          <FilterSelect
-            label={t("Payment")}
-            options={PAYMENTS.map((payment) => ({
-              value: payment,
-              label: t(PAYMENT_LABELS[payment]),
-              count: matching("payments").filter(
-                (p) => paymentOf(p) === payment,
-              ).length,
-            }))}
-            value={filter.payments}
-            onChange={(payments) =>
-              onChange({ payments: payments as Payment[] })
-            }
-          />
-        )}
-
-        {fields.filter((f) => !deal?.ids.has(f.id)).map(fieldSelect)}
-
-        <FilterSelect
-          label={t("Source")}
-          options={optionsOf("sources", (p) => [p.contact.source], sourceLabel)}
-          value={filter.sources}
-          onChange={(sources) => onChange({ sources })}
-        />
-        <FilterSelect
-          label={t("Tags")}
-          options={optionsOf("tags", (p) => p.contact.tags ?? [])}
-          value={filter.tags}
-          onChange={(tags) => onChange({ tags })}
-        />
+        {listSelects}
 
         <Popover
           trigger="click"
@@ -267,31 +408,8 @@ export default function PeopleFilters({
           color="var(--popover)"
           content={
             <ConfigProvider theme={filterTheme}>
-              <div className="w-[min(420px,calc(100vw-56px))] flex flex-col gap-[14px]">
-                <div className="flex flex-wrap gap-[8px]">
-                  <Chip
-                    active={filter.waitingReply}
-                    onClick={() =>
-                      onChange({ waitingReply: !filter.waitingReply })
-                    }
-                    count={
-                      matching("more").filter((p) => p.waitingReply).length
-                    }
-                  >
-                    {t("Waiting for a reply")}
-                  </Chip>
-                  {dealFilters.map(fieldSelect)}
-                </div>
-                <div className="grid grid-cols-2 gap-[8px]">
-                  <MoreFilterFields
-                    value={filter}
-                    onChange={onChange}
-                    tagCounts={countBy(
-                      matching("more"),
-                      (p) => p.contact.tags ?? [],
-                    )}
-                  />
-                </div>
+              <div className="w-[min(420px,calc(100vw-56px))]">
+                {moreFields}
               </div>
             </ConfigProvider>
           }
@@ -315,21 +433,7 @@ export default function PeopleFilters({
         )}
 
         {onSort && (
-          <Dropdown
-            trigger={["click"]}
-            menu={{
-              items: (Object.keys(SORT_LABELS) as PeopleSort[])
-                .filter((key) => key !== "attention" || todayCount != null)
-                .map((key) => ({
-                  key,
-                  label: t(SORT_LABELS[key]),
-                  extra: key === sort && (
-                    <Check className="w-[15px] h-[15px]" />
-                  ),
-                })),
-              onClick: ({ key }) => onSort(key as PeopleSort),
-            }}
-          >
+          <Dropdown trigger={["click"]} menu={sortMenu}>
             <button
               type="button"
               title={t("Sort")}

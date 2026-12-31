@@ -3006,5 +3006,9 @@
   "The amount Meta reports for WhatsApp messages.": "הסכום ש-Meta מדווחת על הודעות WhatsApp.",
   "An estimate by the messages sent and Meta's price list, before VAT. The final charge is set by Meta.": "הערכה לפי ההודעות שנשלחו והמחירון של Meta, לפני מע״מ. החיוב הסופי נקבע על ידי Meta.",
   "{n} charged messages": "{n} הודעות בחיוב",
-  "Not including {n} messages to countries with no price yet": "לא כולל {n} הודעות למדינות שעוד אין להן תעריף"
+  "Not including {n} messages to countries with no price yet": "לא כולל {n} הודעות למדינות שעוד אין להן תעריף",
+  "24 hours": "24 שעות",
+  "90 days": "90 ימים",
+  "Previous year": "השנה הקודמת",
+  "Next year": "השנה הבאה"
 }

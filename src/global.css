@@ -502,6 +502,26 @@ input[type="range"]::-moz-range-track {
   display: none;
 }
 
+/* A day in a phone's filter sheet: as tall as leaves the whole sheet on screen,
+   the sheet's own header, buttons and quick choices being about 320px. */
+.sheet-day {
+  height: clamp(30px, calc((100dvh - 328px) / 6), 46px);
+}
+
+/* iOS zooms the page into a focused field whose text is under 16px, and stays
+   there. Blocking zoom in the viewport tag would take pinching away as well. */
+@supports (-webkit-touch-callout: none) {
+  @media (pointer: coarse) {
+    input:not([class*="text-["]),
+    input:is([class*="text-[12px]"], [class*="text-[13px]"]),
+    input:is([class*="text-[14px]"], [class*="text-[15px]"]),
+    textarea,
+    select {
+      font-size: 16px !important;
+    }
+  }
+}
+
 /*
  Date pickers on a phone: one month instead of two, quick ranges as a row that
  scrolls above it, and date + time narrow enough to sit side by side. Unlayered

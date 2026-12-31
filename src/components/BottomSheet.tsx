@@ -15,6 +15,7 @@ export default function BottomSheet({
   footer,
   onClose,
   isShort = false,
+  isTall = false,
   children,
 }: {
   title?: string;
@@ -23,6 +24,8 @@ export default function BottomSheet({
   onClose: () => void;
   /** Leaves the page behind it in view. */
   isShort?: boolean;
+  /** Takes nearly the whole screen, for content that should not scroll. */
+  isTall?: boolean;
   children: ReactNode;
 }) {
   const { translate: t } = useTranslation();
@@ -45,7 +48,7 @@ export default function BottomSheet({
         role="dialog"
         aria-modal="true"
         aria-label={title}
-        className={`sheet-slide-up relative flex ${isShort ? "max-h-[55dvh]" : "max-h-[88dvh]"} flex-col overflow-hidden rounded-t-[20px] bg-card pb-[env(safe-area-inset-bottom)] shadow-lg`}
+        className={`sheet-slide-up relative flex ${isShort ? "max-h-[55dvh]" : isTall ? "max-h-[calc(100dvh-8px)]" : "max-h-[88dvh]"} flex-col overflow-hidden rounded-t-[20px] bg-card pb-[env(safe-area-inset-bottom)] shadow-lg`}
       >
         <div className="flex shrink-0 justify-center pb-1 pt-2">
           <span className="h-1 w-9 rounded-full bg-border" />
