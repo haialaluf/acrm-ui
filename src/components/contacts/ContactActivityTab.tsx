@@ -4,7 +4,7 @@ import { Calendar, MessageSquare, Phone, Send, UserPlus } from "lucide-react";
 import CallRecording from "@/components/calls/CallRecording";
 import { useTranslation } from "@/hooks/useTranslation";
 import { useCurrentAgents } from "@/queries/useAgents";
-import { useContactCalls } from "@/queries/useCalls";
+import { fetchCallRecording, useContactCalls } from "@/queries/useCalls";
 import { useContactActivity } from "@/queries/useContactActivity";
 import { useContactAppointments } from "@/queries/useContactAppointments";
 import { useContactLead } from "@/queries/useContactLead";
@@ -159,7 +159,7 @@ export default function ContactActivityTab({
           >
             {call.recording_sid ? (
               <CallRecording
-                callId={call.id}
+                load={() => fetchCallRecording(call.id)}
                 seconds={call.duration_seconds ?? 0}
               />
             ) : null}

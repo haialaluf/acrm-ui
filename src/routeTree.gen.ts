@@ -54,6 +54,7 @@ import { Route as AuthConversationsBulkSendRouteImport } from './routes/_auth/co
 import { Route as AuthContactsSetupRouteImport } from './routes/_auth/contacts/setup'
 import { Route as AuthContactsNewRouteImport } from './routes/_auth/contacts/new'
 import { Route as AuthContactsImportRouteImport } from './routes/_auth/contacts/import'
+import { Route as AuthContactsCallRouteImport } from './routes/_auth/contacts/call'
 import { Route as AuthContactsPeopleRouteImport } from './routes/_auth/contacts/_people'
 import { Route as AuthCalendarsNewRouteImport } from './routes/_auth/calendars/new'
 import { Route as AuthCalendarsCalendarIdRouteImport } from './routes/_auth/calendars/$calendarId'
@@ -329,6 +330,11 @@ const AuthContactsNewRoute = AuthContactsNewRouteImport.update({
 const AuthContactsImportRoute = AuthContactsImportRouteImport.update({
   id: '/import',
   path: '/import',
+  getParentRoute: () => AuthContactsRoute,
+} as any)
+const AuthContactsCallRoute = AuthContactsCallRouteImport.update({
+  id: '/call',
+  path: '/call',
   getParentRoute: () => AuthContactsRoute,
 } as any)
 const AuthContactsPeopleRoute = AuthContactsPeopleRouteImport.update({
@@ -639,6 +645,7 @@ export interface FileRoutesByFullPath {
   '/calendars/$calendarId': typeof AuthCalendarsCalendarIdRoute
   '/calendars/new': typeof AuthCalendarsNewRoute
   '/contacts': typeof AuthContactsPeopleRouteWithChildren
+  '/contacts/call': typeof AuthContactsCallRoute
   '/contacts/import': typeof AuthContactsImportRoute
   '/contacts/new': typeof AuthContactsNewRoute
   '/contacts/setup': typeof AuthContactsSetupRoute
@@ -730,6 +737,7 @@ export interface FileRoutesByTo {
   '/calendars/$calendarId': typeof AuthCalendarsCalendarIdRoute
   '/calendars/new': typeof AuthCalendarsNewRoute
   '/contacts': typeof AuthContactsPeopleIndexRoute
+  '/contacts/call': typeof AuthContactsCallRoute
   '/contacts/import': typeof AuthContactsImportRoute
   '/contacts/new': typeof AuthContactsNewRoute
   '/contacts/setup': typeof AuthContactsSetupRoute
@@ -826,6 +834,7 @@ export interface FileRoutesById {
   '/_auth/calendars/new': typeof AuthCalendarsNewRoute
   '/_auth/contacts': typeof AuthContactsRouteWithChildren
   '/_auth/contacts/_people': typeof AuthContactsPeopleRouteWithChildren
+  '/_auth/contacts/call': typeof AuthContactsCallRoute
   '/_auth/contacts/import': typeof AuthContactsImportRoute
   '/_auth/contacts/new': typeof AuthContactsNewRoute
   '/_auth/contacts/setup': typeof AuthContactsSetupRoute
@@ -922,6 +931,7 @@ export interface FileRouteTypes {
     | '/calendars/$calendarId'
     | '/calendars/new'
     | '/contacts'
+    | '/contacts/call'
     | '/contacts/import'
     | '/contacts/new'
     | '/contacts/setup'
@@ -1013,6 +1023,7 @@ export interface FileRouteTypes {
     | '/calendars/$calendarId'
     | '/calendars/new'
     | '/contacts'
+    | '/contacts/call'
     | '/contacts/import'
     | '/contacts/new'
     | '/contacts/setup'
@@ -1108,6 +1119,7 @@ export interface FileRouteTypes {
     | '/_auth/calendars/new'
     | '/_auth/contacts'
     | '/_auth/contacts/_people'
+    | '/_auth/contacts/call'
     | '/_auth/contacts/import'
     | '/_auth/contacts/new'
     | '/_auth/contacts/setup'
@@ -1506,6 +1518,13 @@ declare module '@tanstack/react-router' {
       path: '/import'
       fullPath: '/contacts/import'
       preLoaderRoute: typeof AuthContactsImportRouteImport
+      parentRoute: typeof AuthContactsRoute
+    }
+    '/_auth/contacts/call': {
+      id: '/_auth/contacts/call'
+      path: '/call'
+      fullPath: '/contacts/call'
+      preLoaderRoute: typeof AuthContactsCallRouteImport
       parentRoute: typeof AuthContactsRoute
     }
     '/_auth/contacts/_people': {
@@ -2046,6 +2065,7 @@ const AuthContactsPeopleRouteWithChildren =
 
 interface AuthContactsRouteChildren {
   AuthContactsPeopleRoute: typeof AuthContactsPeopleRouteWithChildren
+  AuthContactsCallRoute: typeof AuthContactsCallRoute
   AuthContactsImportRoute: typeof AuthContactsImportRoute
   AuthContactsNewRoute: typeof AuthContactsNewRoute
   AuthContactsSetupRoute: typeof AuthContactsSetupRoute
@@ -2053,6 +2073,7 @@ interface AuthContactsRouteChildren {
 
 const AuthContactsRouteChildren: AuthContactsRouteChildren = {
   AuthContactsPeopleRoute: AuthContactsPeopleRouteWithChildren,
+  AuthContactsCallRoute: AuthContactsCallRoute,
   AuthContactsImportRoute: AuthContactsImportRoute,
   AuthContactsNewRoute: AuthContactsNewRoute,
   AuthContactsSetupRoute: AuthContactsSetupRoute,

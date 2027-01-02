@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
-import { CalendarClock, Mail, Megaphone, Plus } from "lucide-react";
+import { CalendarClock, Headphones, Mail, Megaphone, Plus } from "lucide-react";
+import AgentCallBatchDetail from "@/components/agentCalls/AgentCallBatchDetail";
 import type { ContactColumn } from "@/components/contacts/ContactList";
 import HideIfNotPermitted from "@/components/HideIfNotPermitted";
 import ListPage, { RowIcon } from "@/components/ListPage";
@@ -10,13 +11,26 @@ import Tabs, { Tab } from "@/components/Tabs";
 import { useIsMobile } from "@/hooks/useIsMobile";
 import { useTranslation } from "@/hooks/useTranslation";
 import {
+  useAgentCallBatches,
+  useAgentCallSettings,
+  useVoiceAgent,
+} from "@/queries/useAgentCalls";
+import {
   type BroadcastBatchRow,
   useBroadcastBatches,
 } from "@/queries/useBroadcasts";
+import {
+  agentCallBatchId,
+  agentCallBatchKey,
+  agentCallBatchLook,
+  agentCallCounts,
+} from "@/utils/agentCalls";
+import { fill } from "@/utils/fill";
 import { placeIn } from "@/utils/panelPlace";
 import BroadcastBatchDetail from "./BroadcastBatchDetail";
 import { decodeBatchKey, encodeBatchKey } from "./batchKey";
 import {
+  type BatchStatus,
   batchStatus,
   batchStatusLabel,
   batchStatusTone,
@@ -44,7 +58,7 @@ function statusOf(batch: BroadcastBatchRow) {
 }
 
 /** Every batch the business sent or is about to: a send split over five days is
- *  five rows. */
+ *  five rows. Each round of the voice agent's calls is one more. */
 export default function BroadcastsPage({
   tab,
   batchKey,
@@ -61,20 +75,83 @@ export default function BroadcastsPage({
   const navigate = useNavigate();
   const isMobile = useIsMobile();
   const { data: batches, isLoading, error } = useBroadcastBatches();
+  const voiceAgent = useVoiceAgent();
+  const { data: callBatches } = useAgentCallBatches();
+  const callSettings = useAgentCallSettings();
   const [search, setSearch] = useState("");
 
-  const all = (batches ?? [])
+  const when = (batch: {
+    scheduled_at: string | null;
+    scheduled_date: string;
+  }) =>
+    [formatBatchDay(batch, t, currentLanguage), formatBatchTime(batch)]
+      .filter(Boolean)
+      .join(" ");
+
+  function resultOf(batch: BroadcastBatchRow, status: BatchStatus) {
+    const sent = batch.sent_count ?? 0;
+    if (isUpcomingBatch(status)) {
+      const left = `${batch.pending_count ?? 0} ${t("pending")}`;
+      return sent > 0 ? `${sent} ${t("sent")} · ${left}` : left;
+    }
+    if (status === "cancelled") return t("not sent");
+    const share = sent
+      ? Math.round(((batch.delivered_count ?? 0) / sent) * 100)
+      : 0;
+    return `${sent} ${t("sent")} · ${share}% ${t("delivered")}`;
+  }
+
+  const messageRows = (batches ?? [])
     .filter((b) => b.created_at && b.scheduled_date)
     .map((batch) => {
       const status = statusOf(batch);
+      const total = batch.batches_total ?? 1;
       return {
-        batch,
         key: encodeBatchKey(batch.created_at, batch.scheduled_date),
         name: batch.template_name ?? t("Broadcast"),
-        status,
+        icon: batch.service === "email" ? Mail : Megaphone,
+        kind: batch.service === "email" ? t("Email") : t("WhatsApp"),
+        part:
+          total > 1 && `${t("Batch")} ${(batch.batch_index ?? 0) + 1}/${total}`,
+        statusLabel: batchStatusLabel(status, t),
+        statusTone: batchStatusTone(status),
         isUpcoming: isUpcomingBatch(status),
+        when: when(batch),
+        recipients: batch.recipient_count ?? 0,
+        result: resultOf(batch, status),
+        sortAt: batchSortValue(batch),
+        activityAt: batchActivityValue(batch),
       };
     });
+  const callRows = (callBatches ?? []).map((batch) => {
+    const counts = agentCallCounts(batch.calls);
+    const look = agentCallBatchLook(batch, callSettings?.is_calling_time);
+    return {
+      key: agentCallBatchKey(batch.id),
+      name: fill(t, "Calls by {name}", { name: voiceAgent?.name ?? "" }),
+      icon: Headphones,
+      kind: t("Calls"),
+      part: false as const,
+      statusLabel: t(look.label),
+      statusTone: look.tone,
+      isUpcoming: !batch.finished_at,
+      when: when({
+        scheduled_at: batch.created_at,
+        scheduled_date: batch.created_at,
+      }),
+      recipients: counts.total,
+      result: batch.finished_at
+        ? fill(t, "{n} callbacks set", { n: counts.booked })
+        : fill(t, "{n} of {m} finished", {
+            n: counts.finished,
+            m: counts.total,
+          }),
+      sortAt: Date.parse(batch.created_at),
+      activityAt: Date.parse(batch.finished_at ?? batch.created_at),
+    };
+  });
+
+  const all = [...messageRows, ...callRows];
   const found = all.filter((r) =>
     r.name.toLowerCase().includes(search.trim().toLowerCase()),
   );
@@ -82,10 +159,10 @@ export default function BroadcastsPage({
   // batch cancelled today belongs at the top whenever it was meant to go out.
   const upcoming = found
     .filter((r) => r.isUpcoming)
-    .sort((a, b) => batchSortValue(a.batch) - batchSortValue(b.batch));
+    .sort((a, b) => a.sortAt - b.sortAt);
   const history = found
     .filter((r) => !r.isUpcoming)
-    .sort((a, b) => batchActivityValue(b.batch) - batchActivityValue(a.batch));
+    .sort((a, b) => b.activityAt - a.activityAt);
 
   const open = all.find((r) => r.key === batchKey);
   const hasUpcoming = all.some((r) => r.isUpcoming) || all.length === 0;
@@ -93,11 +170,6 @@ export default function BroadcastsPage({
     tab ?? ((open ? open.isUpcoming : hasUpcoming) ? "upcoming" : "history");
   const shown = activeTab === "upcoming" ? upcoming : history;
   const byKey = new Map(shown.map((r) => [r.key, r]));
-
-  const when = (batch: BroadcastBatchRow) =>
-    [formatBatchDay(batch, t, currentLanguage), formatBatchTime(batch)]
-      .filter(Boolean)
-      .join(" ");
 
   const column = (
     id: string,
@@ -114,10 +186,7 @@ export default function BroadcastsPage({
     },
   });
   const status = column("status", t("Status"), { width: 130 }, (r) => (
-    <StatusBadge
-      label={batchStatusLabel(r.status, t)}
-      tone={batchStatusTone(r.status)}
-    />
+    <StatusBadge label={r.statusLabel} tone={r.statusTone} />
   ));
   const muted = "text-[14px] text-muted-foreground truncate";
   const columns = isMobile
@@ -128,30 +197,19 @@ export default function BroadcastsPage({
           "when",
           t("When"),
           { width: 180, hideBelow: 560, className: muted },
-          (r) => when(r.batch),
+          (r) => r.when,
         ),
         column(
           "recipients",
           t("Recipients"),
           { width: 100, hideBelow: 700, className: muted },
-          (r) => (r.batch.recipient_count ?? 0).toLocaleString(),
+          (r) => r.recipients.toLocaleString(),
         ),
         column(
           "result",
           t("Result"),
           { width: 200, hideBelow: 860, className: muted },
-          ({ batch, isUpcoming, status: at }) => {
-            const sent = batch.sent_count ?? 0;
-            if (isUpcoming) {
-              const left = `${batch.pending_count ?? 0} ${t("pending")}`;
-              return sent > 0 ? `${sent} ${t("sent")} · ${left}` : left;
-            }
-            if (at === "cancelled") return t("not sent");
-            const share = sent
-              ? Math.round(((batch.delivered_count ?? 0) / sent) * 100)
-              : 0;
-            return `${sent} ${t("sent")} · ${share}% ${t("delivered")}`;
-          },
+          (r) => r.result,
         ),
       ];
 
@@ -173,7 +231,13 @@ export default function BroadcastsPage({
       </button>
     </HideIfNotPermitted>
   );
-  const openKey = batchKey ? decodeBatchKey(batchKey) : null;
+  const callBatchId = batchKey ? agentCallBatchId(batchKey) : null;
+  const openKey = batchKey && !callBatchId ? decodeBatchKey(batchKey) : null;
+  const panelProps = {
+    place: placeIn([...byKey.keys()], batchKey),
+    onGo: onOpen,
+    onClose: () => onOpen(null),
+  };
 
   return (
     <ListPage
@@ -203,28 +267,15 @@ export default function BroadcastsPage({
       }
       isLoading={isLoading}
       error={error}
-      rows={shown.map(({ batch, key, name }) => {
-        const total = batch.batches_total ?? 1;
-        return {
-          kind: "item",
-          key,
-          name,
-          aside: (
-            <RowIcon icon={batch.service === "email" ? Mail : Megaphone} />
-          ),
-          subtitle: [
-            isMobile
-              ? when(batch)
-              : batch.service === "email"
-                ? t("Email")
-                : t("WhatsApp"),
-            total > 1 &&
-              `${t("Batch")} ${(batch.batch_index ?? 0) + 1}/${total}`,
-          ]
-            .filter(Boolean)
-            .join(" · "),
-        };
-      })}
+      rows={shown.map((row) => ({
+        kind: "item",
+        key: row.key,
+        name: row.name,
+        aside: <RowIcon icon={row.icon} />,
+        subtitle: [isMobile ? row.when : row.kind, row.part]
+          .filter(Boolean)
+          .join(" · "),
+      }))}
       columns={columns}
       nameLabel={t("Broadcast")}
       scrollResetKey={`${activeTab} ${search}`}
@@ -252,15 +303,21 @@ export default function BroadcastsPage({
         </Empty>
       }
       panel={
-        openKey && (
-          <BroadcastBatchDetail
+        callBatchId ? (
+          <AgentCallBatchDetail
             key={batchKey}
-            createdAt={openKey.createdAt}
-            scheduledDate={openKey.scheduledDate}
-            place={placeIn([...byKey.keys()], batchKey)}
-            onGo={onOpen}
-            onClose={() => onOpen(null)}
+            batchId={callBatchId}
+            {...panelProps}
           />
+        ) : (
+          openKey && (
+            <BroadcastBatchDetail
+              key={batchKey}
+              createdAt={openKey.createdAt}
+              scheduledDate={openKey.scheduledDate}
+              {...panelProps}
+            />
+          )
         )
       }
     />

@@ -35,6 +35,8 @@ export type ItemRow = {
   name: string;
   subtitle: ReactNode;
   aside: ReactNode;
+  /** Only shown: there is nothing to open. */
+  isStatic?: boolean;
 };
 
 export type ContactListRow =
@@ -249,7 +251,11 @@ export default function ContactList({
                       dense={dense}
                       isTable={isTable}
                       active={row.key === activeKey}
-                      onOpen={onOpen ? () => onOpen(row.key) : undefined}
+                      onOpen={
+                        onOpen && !row.isStatic
+                          ? () => onOpen(row.key)
+                          : undefined
+                      }
                     >
                       {cells}
                     </ListRow>

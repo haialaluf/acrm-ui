@@ -95,6 +95,19 @@ export const queryKeys = {
     contact: (orgId: NullableId, contactId: NullableId) =>
       [orgId, "calls", "contact", contactId] as const,
   },
+  agentCalls: {
+    /** The voice agent that makes calls, when this workspace has one. */
+    agent: (orgId: NullableId) => [orgId, "voice_agent"] as const,
+    settings: () => ["agent_calls", "settings"] as const,
+    all: (orgId: NullableId) => [orgId, "agent_calls"] as const,
+    batches: (orgId: NullableId) => [orgId, "agent_calls", "batches"] as const,
+    batch: (orgId: NullableId, batchId: NullableId) =>
+      [orgId, "agent_calls", "batches", batchId] as const,
+    contact: (orgId: NullableId, contactId: NullableId) =>
+      [orgId, "agent_calls", "contact", contactId] as const,
+    /** Who asked not to be called, and who already has a callback. */
+    notes: (orgId: NullableId) => [orgId, "agent_calls", "notes"] as const,
+  },
   conversations: {
     /** Paginated sidebar list; every server-side filter is part of the key. */
     page: (orgId: NullableId, filter: string, search: string, tags: string[]) =>

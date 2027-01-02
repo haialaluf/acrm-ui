@@ -12,6 +12,7 @@ import {
   User,
   X,
 } from "lucide-react";
+import StarredHeadphones from "@/components/agentCalls/StarredHeadphones";
 import ConfirmModal from "@/components/ConfirmModal";
 import ContactTagSelect from "@/components/ContactTagSelect";
 import HideIfNotPermitted from "@/components/HideIfNotPermitted";
@@ -25,6 +26,7 @@ import { TickContext } from "@/contexts/useTick";
 import { useAssignees } from "@/hooks/useAssignees";
 import { useScrollEdgeFade } from "@/hooks/useScrollEdgeFade";
 import { useTranslation } from "@/hooks/useTranslation";
+import { useVoiceAgent } from "@/queries/useAgentCalls";
 import { useAutomations } from "@/queries/useAutomations";
 import {
   useAddContactTags,
@@ -40,6 +42,7 @@ import {
   type BulkUpdateInput,
 } from "@/queries/useLeads";
 import type { LeadFlow, LeadNext } from "@/supabase/client";
+import { callableAddresses } from "@/utils/agentCalls";
 import { fill } from "@/utils/fill";
 import { isOpenPhase, newPipeline, stageOf } from "@/utils/leads";
 import { fieldValue, type Person } from "@/utils/people";
@@ -154,6 +157,7 @@ export default function BulkBar({
   const { assigneeOf } = useAssignees();
   const archivePeople = useArchiveContacts();
   const restorePeople = useRestoreContacts();
+  const voiceAgent = useVoiceAgent();
   const [askingFor, setAskingFor] = useState<string | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -311,6 +315,14 @@ export default function BulkBar({
     });
   }
 
+  function callWithAgent() {
+    if (!chosen.some((p) => callableAddresses(p.contact).length)) {
+      setError(t("Nobody chosen has a phone number"));
+      return;
+    }
+    void navigate({ to: "/contacts/call", state: { contactIds: ids } });
+  }
+
   const archive = () =>
     run(async () => {
       await archivePeople.mutateAsync(ids);
@@ -423,6 +435,17 @@ export default function BulkBar({
               {t("Send a broadcast")}
             </Btn>
           </HideIfNotPermitted>
+          {voiceAgent && (
+            <Btn
+              kind="tonal"
+              className={`${BTN} border border-primary`}
+              disabled={isDisabled}
+              onClick={callWithAgent}
+            >
+              <StarredHeadphones className="w-[21px] h-[16px]" />
+              {fill(t, "Call with {name}", { name: voiceAgent.name })}
+            </Btn>
+          )}
           {isTherapy ? (
             <Btn
               className={BTN}

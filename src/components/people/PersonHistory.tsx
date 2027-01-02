@@ -8,6 +8,7 @@ import {
   Send,
   UserPlus,
 } from "lucide-react";
+import StarredHeadphones from "@/components/agentCalls/StarredHeadphones";
 import CallRecording from "@/components/calls/CallRecording";
 import ConfirmModal from "@/components/ConfirmModal";
 import { canChangeNote, NoteItem } from "@/components/contacts/ContactNotesTab";
@@ -19,7 +20,12 @@ import {
 import { TickContext } from "@/contexts/useTick";
 import { useTranslation } from "@/hooks/useTranslation";
 import { useCurrentAgent, useCurrentAgents } from "@/queries/useAgents";
-import { useContactCalls } from "@/queries/useCalls";
+import { fetchCallRecording, useContactCalls } from "@/queries/useCalls";
+import {
+  fetchAgentCallRecording,
+  useContactAgentCalls,
+  useVoiceAgent,
+} from "@/queries/useAgentCalls";
 import { useContactAppointments } from "@/queries/useContactAppointments";
 import {
   useAddContactNote,
@@ -30,6 +36,7 @@ import {
 import { useSourceLabel } from "@/queries/useContactSources";
 import { useLeadHistory } from "@/queries/useLeadHistory";
 import type { LeadFlow } from "@/supabase/client";
+import { agentCallLook } from "@/utils/agentCalls";
 import { CALL_STATUS_LABELS, formatCallDuration } from "@/utils/calls";
 import type { Person } from "@/utils/people";
 import HistoryEvent, { type HistoryEntry } from "./HistoryEvent";
@@ -65,6 +72,8 @@ export default function PersonHistory({
   const leads = useLeadHistory(contact.id);
   const appointments = useContactAppointments(contact.id);
   const { data: calls } = useContactCalls(contact.id);
+  const voiceAgent = useVoiceAgent();
+  const { data: agentCalls } = useContactAgentCalls(contact.id);
   const addNote = useAddContactNote(contact.id);
   const deleteNote = useDeleteContactNote(contact.id);
   const [deleting, setDeleting] = useState<ContactNote | null>(null);
@@ -230,7 +239,40 @@ export default function PersonHistory({
         >
           {call.recording_sid && (
             <CallRecording
-              callId={call.id}
+              load={() => fetchCallRecording(call.id)}
+              seconds={call.duration_seconds ?? 0}
+            />
+          )}
+        </HistoryEvent>
+      ),
+    })),
+    ...(agentCalls ?? []).map((call) => ({
+      key: call.id,
+      at: call.started_at!,
+      content: (
+        <HistoryEvent
+          icon={<StarredHeadphones className="w-[20px] h-[16px]" />}
+          meta={[
+            voiceAgent?.name,
+            when(call.started_at!),
+            call.duration_seconds != null
+              ? formatCallDuration(call.duration_seconds)
+              : null,
+          ]}
+          title={
+            <span
+              className={
+                call.result === "failed" ? "text-destructive" : undefined
+              }
+            >
+              {t(agentCallLook(call).label)}
+              {call.callback_at && `: ${when(call.callback_at)}`}
+            </span>
+          }
+        >
+          {call.has_recording && (
+            <CallRecording
+              load={() => fetchAgentCallRecording(call.id)}
               seconds={call.duration_seconds ?? 0}
             />
           )}

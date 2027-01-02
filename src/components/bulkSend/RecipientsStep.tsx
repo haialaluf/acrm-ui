@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useMemo, useState, type ReactNode } from "react";
 
 import HeaderButton from "@/components/HeaderButton";
 import SectionFooter from "@/components/SectionFooter";
@@ -7,6 +7,7 @@ import ContactList, {
 } from "@/components/contacts/ContactList";
 import ContactListToolbar from "@/components/contacts/ContactListToolbar";
 import { useTranslation } from "@/hooks/useTranslation";
+import type { ListedContact } from "@/supabase/client";
 import { useContacts } from "@/queries/useContacts";
 import { useContactActivityMatch } from "@/queries/useContactActivity";
 import ContactFilter from "@/components/ContactFilter";
@@ -56,6 +57,8 @@ export default function RecipientsStep({
   onNext,
   dailyLimit,
   tier,
+  recipientsOf,
+  noteOf,
 }: {
   place: WizardPlace;
   /** Fixed by the template chosen in step 1, and it decides what is listed at
@@ -70,6 +73,10 @@ export default function RecipientsStep({
   onNext: () => void;
   dailyLimit: number | null;
   tier?: string | null;
+  /** Instead of everyone with an address on the channel. */
+  recipientsOf?: (contact: ListedContact) => Recipient[];
+  /** Shown beside the name. Nobody is left out then: whoever picks decides. */
+  noteOf?: (recipient: Recipient) => ReactNode;
 }) {
   const { translate: t } = useTranslation();
   const { data: contacts } = useContacts();
@@ -92,10 +99,15 @@ export default function RecipientsStep({
     [t],
   );
 
+  const listOf = useCallback(
+    (contact: ListedContact) =>
+      recipientsOf?.(contact) ?? contactRecipients(contact, channel),
+    [recipientsOf, channel],
+  );
+
   const withAddress = useMemo(
-    () =>
-      (contacts ?? []).filter((c) => contactRecipients(c, channel).length > 0),
-    [contacts, channel],
+    () => (contacts ?? []).filter((c) => listOf(c).length > 0),
+    [contacts, listOf],
   );
 
   const filtered = useMemo(
@@ -118,15 +130,16 @@ export default function RecipientsStep({
   const rows = useMemo<ContactRow[]>(
     () =>
       ordered.flatMap((c) =>
-        contactRecipients(c, channel).map((r) => ({
+        listOf(c).map((r) => ({
           kind: "contact" as const,
           key: r.address,
           contact: r.contact,
           subtitle: recipientAddressLabel(r.address, channel),
-          disabledReason: disabledReason(r),
+          badge: noteOf?.(r),
+          disabledReason: noteOf ? undefined : disabledReason(r),
         })),
       ),
-    [ordered, channel, disabledReason],
+    [ordered, channel, disabledReason, listOf, noteOf],
   );
 
   const selectable = useMemo(

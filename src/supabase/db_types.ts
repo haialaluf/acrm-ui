@@ -587,6 +587,127 @@ export type Database = {
   }
   public: {
     Tables: {
+      agent_call_batches: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          finished_at: string | null
+          id: string
+          organization_id: string
+          status: string
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          finished_at?: string | null
+          id?: string
+          organization_id: string
+          status?: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          finished_at?: string | null
+          id?: string
+          organization_id?: string
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "agent_call_batches_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "agents"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "agent_call_batches_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      agent_calls: {
+        Row: {
+          batch_id: string
+          callback_at: string | null
+          contact_id: string
+          conversation_id: string | null
+          created_at: string
+          duration_seconds: number | null
+          ended_at: string | null
+          has_recording: boolean
+          id: string
+          organization_id: string
+          position: number
+          recording_region: string | null
+          result: string | null
+          started_at: string | null
+          status: string
+          to_number: string
+        }
+        Insert: {
+          batch_id: string
+          callback_at?: string | null
+          contact_id: string
+          conversation_id?: string | null
+          created_at?: string
+          duration_seconds?: number | null
+          ended_at?: string | null
+          has_recording?: boolean
+          id?: string
+          organization_id: string
+          position: number
+          recording_region?: string | null
+          result?: string | null
+          started_at?: string | null
+          status?: string
+          to_number: string
+        }
+        Update: {
+          batch_id?: string
+          callback_at?: string | null
+          contact_id?: string
+          conversation_id?: string | null
+          created_at?: string
+          duration_seconds?: number | null
+          ended_at?: string | null
+          has_recording?: boolean
+          id?: string
+          organization_id?: string
+          position?: number
+          recording_region?: string | null
+          result?: string | null
+          started_at?: string | null
+          status?: string
+          to_number?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "agent_calls_batch_id_fkey"
+            columns: ["organization_id", "batch_id"]
+            isOneToOne: false
+            referencedRelation: "agent_call_batches"
+            referencedColumns: ["organization_id", "id"]
+          },
+          {
+            foreignKeyName: "agent_calls_contact_id_fkey"
+            columns: ["organization_id", "contact_id"]
+            isOneToOne: false
+            referencedRelation: "contacts"
+            referencedColumns: ["organization_id", "id"]
+          },
+          {
+            foreignKeyName: "agent_calls_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       agents: {
         Row: {
           ai: boolean
@@ -2668,6 +2789,51 @@ export type Database = {
           },
         ]
       }
+      voice_agents: {
+        Row: {
+          calendar_id: string | null
+          caller_id: string
+          created_at: string
+          name: string
+          organization_id: string
+          provider_agent_id: string
+          provider_phone_id: string
+        }
+        Insert: {
+          calendar_id?: string | null
+          caller_id: string
+          created_at?: string
+          name: string
+          organization_id: string
+          provider_agent_id: string
+          provider_phone_id: string
+        }
+        Update: {
+          calendar_id?: string | null
+          caller_id?: string
+          created_at?: string
+          name?: string
+          organization_id?: string
+          provider_agent_id?: string
+          provider_phone_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "voice_agents_calendar_id_fkey"
+            columns: ["calendar_id"]
+            isOneToOne: false
+            referencedRelation: "calendars"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "voice_agents_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: true
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       voice_lines: {
         Row: {
           announce_recording: boolean
@@ -2977,6 +3143,32 @@ export type Database = {
         }
         Returns: number
       }
+      claim_agent_calls: {
+        Args: { p_limit: number }
+        Returns: {
+          batch_id: string
+          callback_at: string | null
+          contact_id: string
+          conversation_id: string | null
+          created_at: string
+          duration_seconds: number | null
+          ended_at: string | null
+          has_recording: boolean
+          id: string
+          organization_id: string
+          position: number
+          result: string | null
+          started_at: string | null
+          status: string
+          to_number: string
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "agent_calls"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
       claim_automation_runs: {
         Args: { p_lease_seconds?: number; p_limit?: number }
         Returns: {
@@ -3167,6 +3359,7 @@ export type Database = {
         Args: { p_address: string; p_organization_id: string }
         Returns: string
       }
+      finish_agent_call_batches: { Args: never; Returns: undefined }
       fold_contact_fields: {
         Args: {
           p_extra: Json

@@ -2,15 +2,14 @@ import { useEffect, useRef, useState } from "react";
 import { Pause, Play } from "lucide-react";
 import Spinner from "@/components/Spinner";
 import { useTranslation } from "@/hooks/useTranslation";
-import { fetchCallRecording } from "@/queries/useCalls";
 import { formatCallDuration } from "@/utils/calls";
 
 /** Plays one call's recording, downloaded on the first press. */
 export default function CallRecording({
-  callId,
+  load,
   seconds,
 }: {
-  callId: string;
+  load: () => Promise<Blob>;
   seconds: number;
 }) {
   const { translate: t } = useTranslation();
@@ -37,7 +36,7 @@ export default function CallRecording({
     }
     setStatus("loading");
     try {
-      setSrc(URL.createObjectURL(await fetchCallRecording(callId)));
+      setSrc(URL.createObjectURL(await load()));
       setStatus("idle");
     } catch {
       setStatus("failed");

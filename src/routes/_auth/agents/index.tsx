@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { Bot, Plus } from "lucide-react";
+import { Bot, Headphones, Plus } from "lucide-react";
 import Avatar from "@/components/Avatar";
 import type { ContactColumn } from "@/components/contacts/ContactList";
 import ListPage, { RowIcon } from "@/components/ListPage";
@@ -9,6 +9,7 @@ import StatusBadge, { type StatusTone } from "@/components/StatusBadge";
 import Tabs, { Tab } from "@/components/Tabs";
 import { useIsMobile } from "@/hooks/useIsMobile";
 import { useTranslation } from "@/hooks/useTranslation";
+import { useVoiceAgent } from "@/queries/useAgentCalls";
 import { useCurrentAgent, useCurrentAgents } from "@/queries/useAgents";
 import { isAdminRole } from "@/utils/roles";
 
@@ -31,6 +32,8 @@ const KIND_LABELS: Record<string, string> = {
   personal_assistant: "Personal assistant",
 };
 
+const VOICE_AGENT_KEY = "voice-agent";
+
 function ListAgents() {
   const { translate: t } = useTranslation();
   const navigate = useNavigate();
@@ -40,6 +43,7 @@ function ListAgents() {
   const { data: everyone, isLoading, error } = useCurrentAgents();
   const { data: currentAgent } = useCurrentAgent();
   const isAdmin = isAdminRole(currentAgent?.extra?.role);
+  const voiceAgent = useVoiceAgent();
 
   const words = search.trim().toLowerCase();
   const agents = (everyone ?? [])
@@ -48,6 +52,10 @@ function ListAgents() {
   const active = agents.filter((a) => a.extra?.mode === "active");
   const shown = tab === "active" ? active : agents;
   const byId = new Map(shown.map((a) => [a.id, a]));
+  const voiceRows =
+    voiceAgent && voiceAgent.name.toLowerCase().includes(words)
+      ? [voiceAgent]
+      : [];
 
   const setTab = (next?: "active") =>
     void navigate({ to: "/agents", search: { tab: next }, replace: true });
@@ -59,7 +67,12 @@ function ListAgents() {
     label: t("Status"),
     width: 140,
     render: (key) => {
-      const mode = MODES[byId.get(key)?.extra?.mode ?? ""];
+      const mode =
+        MODES[
+          key === VOICE_AGENT_KEY
+            ? "active"
+            : (byId.get(key)?.extra?.mode ?? "")
+        ];
       return mode && <StatusBadge label={t(mode.label)} tone={mode.tone} />;
     },
   };
@@ -87,12 +100,16 @@ function ListAgents() {
       action={newButton}
       tabs={
         <Tabs label={t("Status")}>
-          <Tab active={!tab} count={agents.length} onClick={() => setTab()}>
+          <Tab
+            active={!tab}
+            count={agents.length + voiceRows.length}
+            onClick={() => setTab()}
+          >
             {t("All")}
           </Tab>
           <Tab
             active={tab === "active"}
-            count={active.length}
+            count={active.length + voiceRows.length}
             onClick={() => setTab("active")}
           >
             {t("Active")}
@@ -101,21 +118,31 @@ function ListAgents() {
       }
       isLoading={isLoading}
       error={error}
-      rows={shown.map((agent) => ({
-        kind: "item",
-        key: agent.id,
-        name: agent.name,
-        subtitle: kindOf(agent.kind),
-        aside: agent.picture ? (
-          <Avatar
-            src={agent.picture}
-            size={isMobile ? 40 : 34}
-            className="shrink-0 bg-muted text-muted-foreground"
-          />
-        ) : (
-          <RowIcon icon={Bot} />
-        ),
-      }))}
+      rows={[
+        ...voiceRows.map(({ name }) => ({
+          kind: "item" as const,
+          key: VOICE_AGENT_KEY,
+          name,
+          subtitle: t("Voice agent, managed by Delacrm"),
+          aside: <RowIcon icon={Headphones} />,
+          isStatic: true,
+        })),
+        ...shown.map((agent) => ({
+          kind: "item" as const,
+          key: agent.id,
+          name: agent.name,
+          subtitle: kindOf(agent.kind),
+          aside: agent.picture ? (
+            <Avatar
+              src={agent.picture}
+              size={isMobile ? 40 : 34}
+              className="shrink-0 bg-muted text-muted-foreground"
+            />
+          ) : (
+            <RowIcon icon={Bot} />
+          ),
+        })),
+      ]}
       columns={[status]}
       nameLabel={t("Agent")}
       scrollResetKey={`${tab} ${search}`}
